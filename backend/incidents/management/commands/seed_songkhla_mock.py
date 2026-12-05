@@ -19,16 +19,46 @@ NAMESPACE = uuid.UUID("ecb835de-b51f-4265-aaf0-4081a7ffbfb1")
 START = datetime(2026, 1, 1, 8, tzinfo=ZoneInfo("Asia/Bangkok"))
 # Demo staging point for resources whose actual depot coordinates are missing.
 HAT_YAI_STAGING = ("7.001800", "100.470800")
+BASE_RESOURCE_CSV = DATA / "songkhla_resources_2569.csv"
+# Simulated staging locations, based on coordinates from the local mock fixtures.
+REINFORCEMENT_HUBS = {
+    "HY": ("คลองแห", "หาดใหญ่", "7.060530", "100.474165"),
+    "MS": ("เขารูปช้าง", "เมืองสงขลา", "7.198618", "100.595691"),
+    "SD": ("พังลา", "สะเดา", "6.636455", "100.422482"),
+}
+# Pump, boat and truck totals follow the published flood response scale.
+# The split between hubs and all other quantities are scenario assumptions.
+REINFORCEMENT_STOCK = (
+    ("PUMP", "เครื่องสูบน้ำ", (36, 22, 18)),
+    ("BOAT", "เรือท้องแบน", (15, 8, 6)),
+    ("TRUCK", "รถยกสูง", (26, 14, 12)),
+    ("WATER", "รถบรรทุกน้ำ", (7, 5, 4)),
+    ("EMS", "ทีมแพทย์ฉุกเฉิน (EMS)", (6, 4, 3)),
+    ("GEN", "เครื่องกำเนิดไฟฟ้า", (8, 5, 4)),
+    ("RELIEF", "ถุงยังชีพ", (600, 400, 300)),
+)
+# Administrative areas for demo records whose CSV lists a broad coverage area.
+MOCK_RESOURCE_AREAS = {
+    "SK-TAC-001": ("คอหงส์", "หาดใหญ่"),
+    "SK-TAC-002": ("กระดังงา", "สทิงพระ"),
+    "SK-TAC-003": ("บ่อยาง", "เมืองสงขลา"),
+    "SK-TAC-004": ("หาดใหญ่", "หาดใหญ่"),
+    "SK-TAC-005": ("เขารูปช้าง", "เมืองสงขลา"),
+    "SK-TAC-006": ("บางเหรียง", "ควนเนียง"),
+    "SK-TAC-007": ("คอหงส์", "หาดใหญ่"),
+    "SK-TAC-008": ("หาดใหญ่", "หาดใหญ่"),
+    "SK-SUP-001": ("คอหงส์", "หาดใหญ่"),
+}
 SCENARIOS = (
     ("น้ำท่วมขัง", "น้ำท่วมขังในชุมชน ต้องการสูบน้ำออก", "เครื่องสูบน้ำ", 2, "MEDIUM"),
     ("ขาดน้ำสะอาด", "น้ำประปาใช้ไม่ได้ ต้องการรถบรรทุกน้ำ", "รถบรรทุกน้ำ", 1, "MEDIUM"),
-    ("ติดค้างในพื้นที่น้ำท่วม", "น้ำสูงและรถเข้าไม่ได้ ต้องการเรืออพยพ", "ชุดปฏิบัติการทางเรือและกู้ภัย", 1, "HIGH"),
+    ("ติดค้างในพื้นที่น้ำท่วม", "น้ำสูงและรถเข้าไม่ได้ ต้องการเรืออพยพ", "เรือท้องแบน", 1, "HIGH"),
     ("ต้องการความช่วยเหลือฉุกเฉิน", "เส้นทางถูกตัด ต้องการทีมเคลื่อนที่เร็ว", "ชุดปฏิบัติการเคลื่อนที่เร็ว/อากาศ", 1, "HIGH"),
-    ("ต้องการอพยพทางบก", "ต้องการทีมกู้ภัยและรถยกสูงช่วยอพยพ", "ชุดปฏิบัติการกู้ภัยและบรรเทาสาธารณภัย", 1, "HIGH"),
+    ("ต้องการอพยพทางบก", "ต้องการทีมกู้ภัยและรถยกสูงช่วยอพยพ", "รถยกสูง", 1, "HIGH"),
     ("ผู้ป่วยต้องการความช่วยเหลือ", "มีผู้ป่วยอาการทรุด ต้องการทีมแพทย์ฉุกเฉิน", "ทีมแพทย์ฉุกเฉิน (EMS)", 1, "CRITICAL"),
     ("ไฟฟ้าดับ", "ไฟฟ้าดับและต้องการเครื่องกำเนิดไฟฟ้า", "เครื่องกำเนิดไฟฟ้า", 1, "HIGH"),
     ("ต้องการศูนย์พักพิง", "บ้านถูกน้ำท่วม ต้องการจุดพักพิงชั่วคราว", "ศูนย์พักพิงชั่วคราว", 1, "LOW"),
-    ("อาหารใกล้หมด", "อาหารใกล้หมด ต้องการถุงยังชีพ", "", None, "LOW"),
+    ("อาหารใกล้หมด", "อาหารใกล้หมด ต้องการถุงยังชีพ", "ถุงยังชีพ", 1, "LOW"),
     ("ถนนเข้าไม่ได้", "สะพานชำรุด รถบรรทุกผ่านไม่ได้", "", 0, "HIGH"),
 )
 
@@ -60,8 +90,13 @@ def read_resources(path, use_mock_coordinates):
             coordinates = re.search(r"Lat:\s*(-?\d+(?:\.\d+)?),\s*Long:\s*(-?\d+(?:\.\d+)?)", area)
             mock = coordinates is None and use_mock_coordinates and status == "Available"
             lat, lon = coordinates.groups() if coordinates else HAT_YAI_STAGING if mock else (None, None)
-            tambon = re.search(r"ต\.([^\s,]+)", area)
-            amphoes = re.findall(r"อ\.([^\s,]+)", area)
+            tambon_match = re.search(r"ต\.([^\s,()]+)", area)
+            amphoes = re.findall(r"อ\.([^\s,()]+)", area)
+            default_tambon, default_amphoe = MOCK_RESOURCE_AREAS.get(resource_id, ("", ""))
+            tambon = tambon_match.group(1) if tambon_match else default_tambon
+            amphoe = amphoes[0] if len(amphoes) == 1 else default_amphoe
+            if not tambon or not amphoe:
+                raise CommandError(f"Missing tambon or amphoe for {resource_id}")
             records.append((resource_id, {
                 "resource_name": kind, "category": row["Category"],
                 "specification": row["Type / Spec (ขนาด/ขีดความสามารถ)"],
@@ -70,8 +105,7 @@ def read_resources(path, use_mock_coordinates):
                 "area_location": area,
                 "coordinator_contact": row["Coordinator & Contact (ผู้ประสานงาน/วิทยุ)"],
                 "status": status, "province": "สงขลา",
-                "tambon": tambon.group(1) if tambon else "",
-                "amphoe": amphoes[0] if len(amphoes) == 1 else "",
+                "tambon": tambon, "amphoe": amphoe,
                 "latitude": Decimal(lat) if lat else None, "longitude": Decimal(lon) if lon else None,
                 "mock_coordinates": mock,
             }))
@@ -105,11 +139,29 @@ def make_incidents():
         }
 
 
+def make_reinforcements():
+    for index, (hub, (tambon, amphoe, lat, lon)) in enumerate(REINFORCEMENT_HUBS.items()):
+        for code, kind, quantities in REINFORCEMENT_STOCK:
+            yield f"SK-SIM-{hub}-{code}", {
+                "resource_name": kind,
+                "category": "Support" if code in {"GEN", "RELIEF"} else "Tactical",
+                "specification": "ทรัพยากรเสริมสำหรับสถานการณ์จำลอง",
+                "quantity": quantities[index], "unit": RESOURCE_CATALOG[kind],
+                "owner_agency": "ศูนย์ระดมทรัพยากรจำลอง",
+                "area_location": f"จุดรวมพลจำลอง ต.{tambon} อ.{amphoe} จ.สงขลา",
+                "coordinator_contact": "",
+                "status": "Available", "province": "สงขลา",
+                "tambon": tambon, "amphoe": amphoe,
+                "latitude": Decimal(lat), "longitude": Decimal(lon),
+                "mock_coordinates": True,
+            }
+
+
 class Command(BaseCommand):
     help = "Seed 50 synthetic incidents and import the Songkhla resource inventory"
 
     def add_arguments(self, parser):
-        parser.add_argument("--resources", type=Path, default=DATA / "songkhla_resources_2569.csv")
+        parser.add_argument("--resources", type=Path, help="Use a custom CSV in place of the bundled stock and scenario reinforcements")
         parser.add_argument("--mock-coordinates", action="store_true")
         parser.add_argument("--replace-legacy-resources", action="store_true")
         parser.add_argument("--dry-run", action="store_true")
@@ -117,7 +169,10 @@ class Command(BaseCommand):
     @transaction.atomic
     def handle(self, *args, **options):
         try:
-            resources = read_resources(options["resources"], options["mock_coordinates"])
+            resource_path = options["resources"]
+            resources = read_resources(resource_path or BASE_RESOURCE_CSV, options["mock_coordinates"])
+            if resource_path is None:
+                resources.extend(make_reinforcements())
             incidents = list(make_incidents())
             legacy_ids = []
             if options["replace_legacy_resources"]:

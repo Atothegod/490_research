@@ -1,6 +1,9 @@
 """Resource names and units shared by intake, stock import, and planning."""
 
 RESOURCE_CATALOG = {
+    "เรือท้องแบน": "ลำ",
+    "รถยกสูง": "คัน",
+    "ถุงยังชีพ": "ชุด",
     "เครื่องสูบน้ำ": "เครื่อง",
     "รถบรรทุกน้ำ": "คัน",
     "ชุดปฏิบัติการทางเรือและกู้ภัย": "ชุด",

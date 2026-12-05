@@ -12,6 +12,9 @@ from .schemas import (
 
 PRIORITY_WEIGHT = {"CRITICAL": 400, "HIGH": 300, "MEDIUM": 200, "LOW": 100}
 MISSION_BY_RESOURCE = {
+    "เรือท้องแบน": "RESCUE", "รถยกสูง": "RESCUE",
+    "ถุงยังชีพ": "RELIEF", "รถบรรทุกน้ำ": "RELIEF",
+    "ทีมแพทย์ฉุกเฉิน (EMS)": "MEDICAL", "เครื่องสูบน้ำ": "CLEARANCE",
     "การแพทย์": "MEDICAL", "ยานพาหนะทางน้ำ": "RESCUE", "ยานพาหนะทางบก": "RESCUE",
     "อาหารและสิ่งของยังชีพ": "RELIEF", "เครื่องกำเนิดไฟฟ้า": "POWER_COMMS", "กำลังคน": "OTHER",
 }
