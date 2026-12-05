@@ -44,7 +44,7 @@ docker compose up --build
 
 Set `TAXONOMY_API_KEY` in `.env` before using the Taxonomy explorer. Django creates an in-memory `case_id,problem` CSV from current incidents and proxies it to the configured API without exposing the key to the browser.
 
-`TAXONOMY_API_URL` points to the external Taxonomy API running from Colab/ngrok. The local ngrok service is used only for the LINE webhook.
+`TAXONOMY_API_URL` defaults to the LAN Taxonomy API at `http://192.168.24.30:8000/v1/taxonomy`. The backend container needs network access to that host. The local ngrok service is used only for the LINE webhook.
 
 ## LINE webhook
 
