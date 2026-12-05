@@ -1,7 +1,8 @@
 from collections import defaultdict
 
 from ...models import Resource
-from ..v1.service import distance_km, estimate_demand, infer_resource
+from ...resource_catalog import RESOURCE_CATALOG
+from ..v1.service import distance_km, recorded_demand
 from .demand_agent import extract_assessments, review_plan
 from .routing import road_route
 from .schemas import (
@@ -17,16 +18,17 @@ MISSION_BY_RESOURCE = {
 
 
 def _fallback_assessment(incident):
-    resource = infer_resource(incident.problem)
-    quantity = estimate_demand(incident)
+    resource, quantity = recorded_demand(incident)
+    demands = [] if incident.qty_needed == 0 else [ResourceDemand(
+        resource_type=resource, quantity=min(quantity, 100),
+        unit=RESOURCE_CATALOG.get(resource, "หน่วย"), basis="ข้อมูลเหตุหรือกฎ v1",
+        confidence=0.35,
+    )]
     return IncidentAssessment(
-        incident_id=incident.id, mission_type=MISSION_BY_RESOURCE[resource],
+        incident_id=incident.id, mission_type=MISSION_BY_RESOURCE.get(resource, "OTHER"),
         situation_summary=incident.problem, inferred_priority=incident.priority,
-        demands=[ResourceDemand(
-            resource_type=resource, quantity=quantity, basis="fallback จากกฎ v1",
-            confidence=0.35,
-        )],
-        constraints=["ยังไม่ได้วิเคราะห์ constraints ด้วย LLM"],
+        demands=demands,
+        constraints=incident.access_constraints,
         missing_information=["ควรให้เจ้าหน้าที่ตรวจสอบประเภทและจำนวนทรัพยากร"],
         evidence=[incident.problem], confidence=0.35,
     )
@@ -43,7 +45,9 @@ def _assess(incidents):
     valid = []
     for incident in incidents:
         item = by_id.get(incident.id)
-        if not item or not item.demands:
+        if incident.qty_needed == 0:
+            item = _fallback_assessment(incident)
+        elif not item or not item.demands:
             item = _fallback_assessment(incident)
             llm_used = False
         valid.append(item)
@@ -67,7 +71,7 @@ def build_area_plan(incidents, scope=None):
     incidents = list(incidents)
     incident_by_id = {row.id: row for row in incidents}
     assessments, llm_used = _assess(incidents)
-    resources = list(Resource.objects.filter(quantity__gt=0).order_by("resource_id"))
+    resources = list(Resource.dispatchable().order_by("resource_id"))
     remaining, initial = {r.id: r.quantity for r in resources}, {r.id: r.quantity for r in resources}
     score_by_id, components_by_id = {}, {}
     for assessment in assessments:

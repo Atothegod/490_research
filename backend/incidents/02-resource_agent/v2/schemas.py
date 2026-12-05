@@ -3,10 +3,10 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 
-ResourceType = Literal[
-    "การแพทย์", "กำลังคน", "ยานพาหนะทางน้ำ", "ยานพาหนะทางบก",
-    "อาหารและสิ่งของยังชีพ", "เครื่องกำเนิดไฟฟ้า",
-]
+from ...resource_catalog import LEGACY_RESOURCE_TYPES, RESOURCE_CATALOG
+
+
+ResourceType = Literal[*RESOURCE_CATALOG, *LEGACY_RESOURCE_TYPES]
 
 
 class ResourceDemand(BaseModel):

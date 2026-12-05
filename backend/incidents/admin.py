@@ -4,16 +4,20 @@ from .models import Conversation, Incident, IncidentClassification, Message, Res
 
 @admin.register(Incident)
 class IncidentAdmin(admin.ModelAdmin):
-    list_display = ("id", "priority", "tambon", "amphoe", "province", "location", "updated_at")
+    list_display = (
+        "id", "external_incident_id", "priority", "tambon", "amphoe", "province",
+        "location", "reported_at", "updated_at",
+    )
     list_filter = ("priority", "province", "amphoe", "tambon", "is_same_as_login_location")
-    search_fields = ("tambon", "amphoe", "province", "location", "problem", "vulnerable_people")
+    search_fields = ("external_incident_id", "tambon", "amphoe", "province", "location", "problem", "problem_desc", "vulnerable_people")
     readonly_fields = ("updated_at",)
 
 
 @admin.register(Conversation)
 class ConversationAdmin(admin.ModelAdmin):
-    list_display = ("id", "created_at", "updated_at")
-    readonly_fields = ("created_at", "updated_at")
+    list_display = ("id", "channel", "created_at", "updated_at")
+    list_filter = ("channel",)
+    readonly_fields = ("channel", "line_user_id", "created_at", "updated_at")
 
 
 @admin.register(Message)
@@ -25,8 +29,8 @@ class MessageAdmin(admin.ModelAdmin):
 
 @admin.register(Resource)
 class ResourceAdmin(admin.ModelAdmin):
-    list_display = ("resource_id", "resource_name", "quantity", "tambon", "amphoe", "province")
-    list_filter = ("province", "amphoe", "tambon", "resource_name")
+    list_display = ("resource_id", "resource_name", "quantity", "unit", "status", "tambon", "amphoe", "province")
+    list_filter = ("province", "amphoe", "tambon", "resource_name", "category", "mock_coordinates")
     search_fields = ("resource_id", "resource_name", "tambon", "amphoe", "province", "status")
 
 

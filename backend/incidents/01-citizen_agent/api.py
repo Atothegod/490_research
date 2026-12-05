@@ -8,7 +8,7 @@ from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
 from ..models import Conversation, Incident, Message
-from .agent import run_agent
+from .agent import resource_fields, run_agent
 from .line import handle_line_webhook
 
 
@@ -37,9 +37,13 @@ def chat_api(request):
     conversation = None
     conversation_id = data.get("conversation_id")
     if conversation_id:
-        conversation = Conversation.objects.filter(id=conversation_id).first()
+        conversation = (
+            Conversation.objects.filter(id=conversation_id)
+            .exclude(channel=Conversation.Channel.LINE)
+            .first()
+        )
     if conversation is None:
-        conversation = Conversation.objects.create()
+        conversation = Conversation.objects.create(channel=Conversation.Channel.WEB)
 
     previous = list(conversation.messages.all())
     history = "\n".join(f"{m.role}: {m.content}" for m in previous[-20:])
@@ -62,6 +66,7 @@ def chat_api(request):
             "location": result.location or "", "problem": result.problem,
             "vulnerable_people": list(result.vulnerable_people),
             "priority": result.priority,
+            **resource_fields(result),
             "is_same_as_login_location": result.is_same_as_login_location,
         },
     )

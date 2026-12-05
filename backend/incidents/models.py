@@ -1,8 +1,18 @@
 import uuid
 from django.db import models
+from django.utils import timezone
+
+from .resource_catalog import FIXED_RESOURCE_TYPES
 
 class Conversation(models.Model):
+    class Channel(models.TextChoices):
+        WEB = "WEB", "Web"
+        LINE = "LINE", "LINE"
+        UNKNOWN = "UNKNOWN", "Unknown"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    channel = models.CharField(max_length=7, choices=Channel.choices, default=Channel.UNKNOWN)
+    line_user_id = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -18,6 +28,8 @@ class Message(models.Model):
 class Incident(models.Model):
     PRIORITIES = [(x, x) for x in ("CRITICAL", "HIGH", "MEDIUM", "LOW")]
     conversation = models.OneToOneField(Conversation, on_delete=models.CASCADE, related_name="incident")
+    external_incident_id = models.CharField(max_length=80, unique=True, null=True, blank=True)
+    reported_at = models.DateTimeField(default=timezone.now, null=True, blank=True)
     latitude = models.DecimalField(max_digits=10, decimal_places=7)
     longitude = models.DecimalField(max_digits=10, decimal_places=7)
     tambon = models.CharField(max_length=120, blank=True)
@@ -25,7 +37,15 @@ class Incident(models.Model):
     province = models.CharField(max_length=120, blank=True)
     location = models.TextField(blank=True)
     problem = models.TextField()
+    problem_desc = models.TextField(blank=True)
+    baseline_tax_id = models.CharField(max_length=80, blank=True)
     vulnerable_people = models.JSONField(default=list)
+    vulnerable_groups = models.JSONField(default=dict, blank=True)
+    affected_people = models.PositiveIntegerField(null=True, blank=True)
+    explicit_request = models.CharField(max_length=120, blank=True)
+    inferred_resource = models.CharField(max_length=120, blank=True)
+    qty_needed = models.PositiveIntegerField(null=True, blank=True)
+    access_constraints = models.JSONField(default=list, blank=True)
     priority = models.CharField(max_length=10, choices=PRIORITIES, default="LOW")
     is_same_as_login_location = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -37,10 +57,27 @@ class Resource(models.Model):
     tambon = models.CharField(max_length=120)
     amphoe = models.CharField(max_length=120)
     province = models.CharField(max_length=120)
+    category = models.CharField(max_length=40, blank=True)
+    specification = models.TextField(blank=True)
+    unit = models.CharField(max_length=40, blank=True)
+    owner_agency = models.TextField(blank=True)
+    area_location = models.TextField(blank=True)
+    coordinator_contact = models.TextField(blank=True)
+    mock_coordinates = models.BooleanField(default=False)
     quantity = models.PositiveIntegerField(default=0)
     status = models.TextField()
-    latitude = models.DecimalField(max_digits=10, decimal_places=7)
-    longitude = models.DecimalField(max_digits=10, decimal_places=7)
+    latitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+
+    @classmethod
+    def mapped_available(cls):
+        return cls.objects.filter(
+            quantity__gt=0, latitude__isnull=False, longitude__isnull=False,
+        ).exclude(status__in=["Assigned", "Archived"])
+
+    @classmethod
+    def dispatchable(cls):
+        return cls.mapped_available().exclude(resource_name__in=FIXED_RESOURCE_TYPES)
 
     class Meta:
         ordering = ["province", "amphoe", "tambon", "resource_id"]
