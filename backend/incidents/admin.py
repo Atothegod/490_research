@@ -4,9 +4,12 @@ from .models import Conversation, Incident, IncidentClassification, Message, Res
 
 @admin.register(Incident)
 class IncidentAdmin(admin.ModelAdmin):
-    list_display = ("id", "priority", "tambon", "amphoe", "province", "location", "updated_at")
+    list_display = (
+        "id", "external_incident_id", "priority", "tambon", "amphoe", "province",
+        "location", "reported_at", "updated_at",
+    )
     list_filter = ("priority", "province", "amphoe", "tambon", "is_same_as_login_location")
-    search_fields = ("tambon", "amphoe", "province", "location", "problem", "vulnerable_people")
+    search_fields = ("external_incident_id", "tambon", "amphoe", "province", "location", "problem", "problem_desc", "vulnerable_people")
     readonly_fields = ("updated_at",)
 
 

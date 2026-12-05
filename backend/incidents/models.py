@@ -1,5 +1,6 @@
 import uuid
 from django.db import models
+from django.utils import timezone
 
 class Conversation(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
@@ -18,6 +19,8 @@ class Message(models.Model):
 class Incident(models.Model):
     PRIORITIES = [(x, x) for x in ("CRITICAL", "HIGH", "MEDIUM", "LOW")]
     conversation = models.OneToOneField(Conversation, on_delete=models.CASCADE, related_name="incident")
+    external_incident_id = models.CharField(max_length=80, unique=True, null=True, blank=True)
+    reported_at = models.DateTimeField(default=timezone.now, null=True, blank=True)
     latitude = models.DecimalField(max_digits=10, decimal_places=7)
     longitude = models.DecimalField(max_digits=10, decimal_places=7)
     tambon = models.CharField(max_length=120, blank=True)
@@ -25,7 +28,15 @@ class Incident(models.Model):
     province = models.CharField(max_length=120, blank=True)
     location = models.TextField(blank=True)
     problem = models.TextField()
+    problem_desc = models.TextField(blank=True)
+    baseline_tax_id = models.CharField(max_length=80, blank=True)
     vulnerable_people = models.JSONField(default=list)
+    vulnerable_groups = models.JSONField(default=dict, blank=True)
+    affected_people = models.PositiveIntegerField(null=True, blank=True)
+    explicit_request = models.CharField(max_length=120, blank=True)
+    inferred_resource = models.CharField(max_length=120, blank=True)
+    qty_needed = models.PositiveIntegerField(null=True, blank=True)
+    access_constraints = models.JSONField(default=list, blank=True)
     priority = models.CharField(max_length=10, choices=PRIORITIES, default="LOW")
     is_same_as_login_location = models.BooleanField(default=True)
     updated_at = models.DateTimeField(auto_now=True)

@@ -7,6 +7,12 @@
 
 Each agent registers its endpoints in its own `urls.py`. The dashboard, taxonomy workflow, and database models are in the shared [incidents app](backend/incidents/).
 
+## Baseline demand data
+
+Store the dataset's `incident_id` in `external_incident_id` and its `timestamp` in `reported_at`. A time such as `08:00:12` needs a dataset date and timezone. Use `latitude`/`longitude` for `lat`/`lon`, `tambon`/`amphoe` for subdistrict/district, and `baseline_tax_id` for the dataset's `tax_id`. Normalize priority to `LOW`, `MEDIUM`, `HIGH`, or `CRITICAL`.
+
+Use `problem` for the short label and `problem_desc` for the full report. Keep `explicit_request` (what the citizen asked for) and `inferred_resource`/`qty_needed` (the baseline assessment) separate. A road constraint such as `CONSTRAINT_NO_TRUCK` goes in `access_constraints`, with no resource code and a quantity of zero for a constraint-only report. For `affected_people` and `qty_needed`, use null for unknown and zero for a confirmed zero. `vulnerable_groups` stores counts by group, while `vulnerable_people` retains the list used by existing intake and planning code.
+
 ## Run
 
 ```bash
