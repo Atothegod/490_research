@@ -37,9 +37,13 @@ def chat_api(request):
     conversation = None
     conversation_id = data.get("conversation_id")
     if conversation_id:
-        conversation = Conversation.objects.filter(id=conversation_id).first()
+        conversation = (
+            Conversation.objects.filter(id=conversation_id)
+            .exclude(channel=Conversation.Channel.LINE)
+            .first()
+        )
     if conversation is None:
-        conversation = Conversation.objects.create()
+        conversation = Conversation.objects.create(channel=Conversation.Channel.WEB)
 
     previous = list(conversation.messages.all())
     history = "\n".join(f"{m.role}: {m.content}" for m in previous[-20:])

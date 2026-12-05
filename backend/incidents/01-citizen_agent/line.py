@@ -41,19 +41,27 @@ def _reply(reply_token, text, access_token):
     response.raise_for_status()
 
 
-def _get_session(external_id):
+def _get_session(external_id, line_user_id):
     session = LineSession.objects.filter(external_id=external_id).select_related("conversation").first()
     if session:
+        if line_user_id and session.conversation.line_user_id != line_user_id:
+            session.conversation.line_user_id = line_user_id
+            session.conversation.save(update_fields=["line_user_id"])
         return session
-    return LineSession.objects.create(external_id=external_id, conversation=Conversation.objects.create())
+    conversation = Conversation.objects.create(
+        channel=Conversation.Channel.LINE,
+        line_user_id=line_user_id,
+    )
+    return LineSession.objects.create(external_id=external_id, conversation=conversation)
 
 
 def _handle_event(event, access_token):
     reply_token = event.get("replyToken")
-    external_id = _source_id(event.get("source", {}))
+    source = event.get("source", {})
+    external_id = _source_id(source)
     if not external_id:
         return
-    session = _get_session(external_id)
+    session = _get_session(external_id, source.get("userId") or "")
     event_type = event.get("type")
     if event_type == "follow":
         _reply(reply_token, "สวัสดีค่ะ ฉันคือเจ้าหน้าที่ AI รับแจ้งเหตุ กรุณาส่งตำแหน่งผ่านปุ่ม + > ตำแหน่ง แล้วเล่าสถานการณ์ที่เกิดขึ้นค่ะ", access_token)
