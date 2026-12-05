@@ -1,0 +1,63 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-citizen_agent}
+      POSTGRES_USER: ${POSTGRES_USER:-citizen}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-citizen} -d ${POSTGRES_DB:-citizen_agent}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      TAXONOMY_API_URL: ${TAXONOMY_API_URL:-https://unstagy-partingly-leola.ngrok-free.dev/v1/taxonomy}
+    ports:
+      - "${BACKEND_HOST_PORT:-8002}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: >
+      sh -c "python manage.py migrate --noinput &&
+             python manage.py runserver 0.0.0.0:8000"
+
+  line-gateway:
+    image: python:3.12-alpine
+    working_dir: /gateway
+    command: ["python", "line_webhook_gateway.py"]
+    environment:
+      LINE_GATEWAY_HOST: 0.0.0.0
+      LINE_GATEWAY_PORT: 8001
+      LINE_WEBHOOK_UPSTREAM: http://backend:8000/webhooks/line/
+    volumes:
+      - ./line_webhook_gateway.py:/gateway/line_webhook_gateway.py:ro
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+  ngrok:
+    image: ngrok/ngrok:latest
+    command:
+      - http
+      - line-gateway:8001
+      - --url
+      - https://${NGROK_DOMAIN:-ofelia-unruminative-unpolemically.ngrok-free.dev}
+    environment:
+      NGROK_AUTHTOKEN: ${NGROK_AUTHTOKEN:-}
+    depends_on:
+      - line-gateway
+    ports:
+      - "4040:4040"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

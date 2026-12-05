@@ -1,0 +1,114 @@
+import uuid
+from django.db import models
+
+class Conversation(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+class Message(models.Model):
+    conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="messages")
+    role = models.CharField(max_length=16, choices=[("user", "User"), ("assistant", "Assistant")])
+    content = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at"]
+
+class Incident(models.Model):
+    PRIORITIES = [(x, x) for x in ("CRITICAL", "HIGH", "MEDIUM", "LOW")]
+    conversation = models.OneToOneField(Conversation, on_delete=models.CASCADE, related_name="incident")
+    latitude = models.DecimalField(max_digits=10, decimal_places=7)
+    longitude = models.DecimalField(max_digits=10, decimal_places=7)
+    tambon = models.CharField(max_length=120, blank=True)
+    amphoe = models.CharField(max_length=120, blank=True)
+    province = models.CharField(max_length=120, blank=True)
+    location = models.TextField(blank=True)
+    problem = models.TextField()
+    vulnerable_people = models.JSONField(default=list)
+    priority = models.CharField(max_length=10, choices=PRIORITIES, default="LOW")
+    is_same_as_login_location = models.BooleanField(default=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+
+class Resource(models.Model):
+    resource_id = models.CharField(max_length=20, unique=True)
+    resource_name = models.CharField(max_length=200)
+    tambon = models.CharField(max_length=120)
+    amphoe = models.CharField(max_length=120)
+    province = models.CharField(max_length=120)
+    quantity = models.PositiveIntegerField(default=0)
+    status = models.TextField()
+    latitude = models.DecimalField(max_digits=10, decimal_places=7)
+    longitude = models.DecimalField(max_digits=10, decimal_places=7)
+
+    class Meta:
+        ordering = ["province", "amphoe", "tambon", "resource_id"]
+
+    def __str__(self):
+        return f"{self.resource_id} - {self.resource_name} ({self.tambon})"
+
+
+class LineSession(models.Model):
+    external_id = models.CharField(max_length=200, unique=True)
+    conversation = models.OneToOneField(Conversation, on_delete=models.CASCADE, related_name="line_session")
+    latitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    location_label = models.TextField(blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return self.external_id
+
+
+class TaxonomyRun(models.Model):
+    STATUSES = [
+        ("DRAFT", "Draft"),
+        ("PUBLISHED", "Published"),
+        ("ARCHIVED", "Archived"),
+        ("CANCELLED", "Cancelled"),
+    ]
+    version = models.PositiveIntegerField(unique=True)
+    status = models.CharField(max_length=12, choices=STATUSES, default="DRAFT")
+    prompt = models.TextField()
+    model_name = models.CharField(max_length=120, blank=True)
+    source_incident_count = models.PositiveIntegerField(default=0)
+    metadata = models.JSONField(default=dict)
+    raw_response = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-version"]
+
+    def __str__(self):
+        return f"Taxonomy v{self.version} ({self.status})"
+
+
+class TaxonomyCategory(models.Model):
+    run = models.ForeignKey(TaxonomyRun, on_delete=models.CASCADE, related_name="categories")
+    external_cluster_id = models.CharField(max_length=80)
+    name = models.CharField(max_length=240)
+    description = models.TextField(blank=True)
+    color = models.CharField(max_length=16, default="#1268a8")
+
+    class Meta:
+        ordering = ["external_cluster_id"]
+        constraints = [models.UniqueConstraint(fields=["run", "external_cluster_id"], name="unique_taxonomy_cluster_per_run")]
+
+    def __str__(self):
+        return self.name
+
+
+class IncidentClassification(models.Model):
+    run = models.ForeignKey(TaxonomyRun, on_delete=models.CASCADE, related_name="classifications")
+    incident = models.ForeignKey(Incident, on_delete=models.CASCADE, related_name="classifications")
+    category = models.ForeignKey(TaxonomyCategory, on_delete=models.CASCADE, related_name="classifications")
+    confidence = models.FloatField(null=True, blank=True)
+    x = models.FloatField(null=True, blank=True)
+    y = models.FloatField(null=True, blank=True)
+    source_text = models.TextField(blank=True)
+    manually_overridden = models.BooleanField(default=False)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["run", "incident"], name="unique_incident_classification_per_run")]

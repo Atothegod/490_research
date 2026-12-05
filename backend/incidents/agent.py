@@ -1,0 +1,44 @@
+import os
+from typing import List, Literal, Optional
+
+import dspy
+
+
+class DisasterAgentSignature(dspy.Signature):
+    """คุณคือเจ้าหน้าที่รับแจ้งเหตุภัยพิบัติฉุกเฉิน ระบบได้ดึงพิกัด GPS ปัจจุบันของผู้ใช้มาแล้ว
+
+    หน้าที่ของคุณคือ:
+    1. สรุปปัญหาที่เกิดขึ้นจริงในพื้นที่เป็นข้อความเดียวที่กระชับและมีข้อเท็จจริงสำคัญ
+    2. ตรวจสอบข้อมูลสำคัญ: ปัญหา, การยืนยันจุดเกิดเหตุ, เบอร์ติดต่อ
+       หากมี GPS ให้ถามยืนยันสั้นๆ และขอจุดสังเกต เช่น ชั้น/ซอย/สีหลังคา
+       ถามเฉพาะส่วนที่ยังขาด ไม่เกิน 2 คำถาม และห้ามถามซ้ำ
+    """
+
+    current_time: str = dspy.InputField(desc="เวลาปัจจุบันในเขตเวลา Asia/Bangkok")
+    chat_history: str = dspy.InputField(desc="ประวัติการคุยกันก่อนหน้าทั้งหมด")
+    user_message: str = dspy.InputField(desc="ข้อความล่าสุดที่ผู้ประสบภัยพิมพ์มา")
+    login_gps_info: str = dspy.InputField(desc="พิกัด GPS/พื้นที่จากระบบ Login หรือ 'ไม่มีข้อมูล'")
+
+    problem: str = dspy.OutputField(desc="ข้อความสรุปสถานการณ์ทางกายภาพที่เกิดขึ้นจริงเพียงข้อความเดียว")
+    vulnerable_people: List[str] = dspy.OutputField(desc="กลุ่มเปราะบาง; ไม่มีให้คืน []")
+    is_same_as_login_location: bool = dspy.OutputField(desc="ยืนยันว่าเกิดเหตุที่พิกัด Login หรือยังไม่ปฏิเสธ")
+    location: Optional[str] = dspy.OutputField(desc="จุดสังเกตหรือที่อยู่ใหม่")
+    priority: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"] = dspy.OutputField(desc="ระดับความเร่งด่วน")
+    agent_reply: str = dspy.OutputField(desc="คำตอบสั้น สุภาพ ถามข้อมูลที่ขาดไม่เกิน 2 คำถาม")
+
+
+def run_agent(*, current_time: str, history: str, message: str, lat: float, lon: float):
+    api_key = os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is not configured")
+    lm = dspy.LM(
+        os.getenv("GEMINI_MODEL", "gemini/gemini-2.5-flash"),
+        api_key=api_key,
+    )
+    with dspy.context(lm=lm):
+        return dspy.Predict(DisasterAgentSignature)(
+            current_time=current_time,
+            chat_history=history or "ยังไม่มีประวัติ",
+            user_message=message,
+            login_gps_info=f"Lat: {lat:.7f}, Lon: {lon:.7f}",
+        )

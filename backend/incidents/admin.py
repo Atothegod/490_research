@@ -1,0 +1,49 @@
+from django.contrib import admin
+from .models import Conversation, Incident, IncidentClassification, Message, Resource, TaxonomyCategory, TaxonomyRun
+
+
+@admin.register(Incident)
+class IncidentAdmin(admin.ModelAdmin):
+    list_display = ("id", "priority", "tambon", "amphoe", "province", "location", "updated_at")
+    list_filter = ("priority", "province", "amphoe", "tambon", "is_same_as_login_location")
+    search_fields = ("tambon", "amphoe", "province", "location", "problem", "vulnerable_people")
+    readonly_fields = ("updated_at",)
+
+
+@admin.register(Conversation)
+class ConversationAdmin(admin.ModelAdmin):
+    list_display = ("id", "created_at", "updated_at")
+    readonly_fields = ("created_at", "updated_at")
+
+
+@admin.register(Message)
+class MessageAdmin(admin.ModelAdmin):
+    list_display = ("id", "conversation", "role", "created_at")
+    list_filter = ("role",)
+    search_fields = ("content",)
+
+
+@admin.register(Resource)
+class ResourceAdmin(admin.ModelAdmin):
+    list_display = ("resource_id", "resource_name", "quantity", "tambon", "amphoe", "province")
+    list_filter = ("province", "amphoe", "tambon", "resource_name")
+    search_fields = ("resource_id", "resource_name", "tambon", "amphoe", "province", "status")
+
+
+@admin.register(TaxonomyRun)
+class TaxonomyRunAdmin(admin.ModelAdmin):
+    list_display = ("version", "status", "source_incident_count", "model_name", "created_at", "published_at")
+    list_filter = ("status", "model_name")
+    readonly_fields = ("created_at", "published_at")
+
+
+@admin.register(TaxonomyCategory)
+class TaxonomyCategoryAdmin(admin.ModelAdmin):
+    list_display = ("name", "external_cluster_id", "run", "color")
+    list_filter = ("run",)
+
+
+@admin.register(IncidentClassification)
+class IncidentClassificationAdmin(admin.ModelAdmin):
+    list_display = ("incident", "category", "run", "confidence", "manually_overridden")
+    list_filter = ("run", "category", "manually_overridden")
