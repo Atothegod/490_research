@@ -1,7 +1,10 @@
+import json
 import os
 from typing import List, Literal, Optional
 
 import dspy
+
+from ..resource_catalog import RESOURCE_CATALOG
 
 
 class DisasterAgentSignature(dspy.Signature):
@@ -19,11 +22,15 @@ class DisasterAgentSignature(dspy.Signature):
     user_message: str = dspy.InputField(desc="ข้อความล่าสุดที่ผู้ประสบภัยพิมพ์มา")
     login_gps_info: str = dspy.InputField(desc="พิกัด GPS/พื้นที่จากระบบ Login หรือ 'ไม่มีข้อมูล'")
 
+    resource_catalog: str = dspy.InputField(desc="ชนิดทรัพยากรที่เลือกได้และหน่วยนับ")
+
     problem: str = dspy.OutputField(desc="ข้อความสรุปสถานการณ์ทางกายภาพที่เกิดขึ้นจริงเพียงข้อความเดียว")
     vulnerable_people: List[str] = dspy.OutputField(desc="กลุ่มเปราะบาง; ไม่มีให้คืน []")
     is_same_as_login_location: bool = dspy.OutputField(desc="ยืนยันว่าเกิดเหตุที่พิกัด Login หรือยังไม่ปฏิเสธ")
     location: Optional[str] = dspy.OutputField(desc="จุดสังเกตหรือที่อยู่ใหม่")
     priority: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"] = dspy.OutputField(desc="ระดับความเร่งด่วน")
+    inferred_resource: Optional[str] = dspy.OutputField(desc="ชนิดทรัพยากรหลักตามชื่อใน catalog เท่านั้น ไม่มีที่เหมาะสมให้คืน null")
+    qty_needed: Optional[int] = dspy.OutputField(desc="จำนวนทรัพยากรตามหน่วยใน catalog หากข้อมูลไม่พอให้คืน null ห้ามใช้จำนวนคนแทนจำนวนอุปกรณ์")
     agent_reply: str = dspy.OutputField(desc="คำตอบสั้น สุภาพ ถามข้อมูลที่ขาดไม่เกิน 2 คำถาม")
 
 
@@ -40,5 +47,16 @@ def run_agent(*, current_time: str, history: str, message: str, lat: float, lon:
             current_time=current_time,
             chat_history=history or "ยังไม่มีประวัติ",
             user_message=message,
+            resource_catalog=json.dumps(RESOURCE_CATALOG, ensure_ascii=False),
             login_gps_info=f"Lat: {lat:.7f}, Lon: {lon:.7f}",
         )
+
+
+def resource_fields(result):
+    kind = getattr(result, "inferred_resource", None)
+    if not isinstance(kind, str) or kind not in RESOURCE_CATALOG:
+        return {}
+    quantity = getattr(result, "qty_needed", None)
+    if type(quantity) is not int or not 1 <= quantity <= 2147483647:
+        quantity = None
+    return {"inferred_resource": kind, "qty_needed": quantity}

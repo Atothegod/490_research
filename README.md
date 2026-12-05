@@ -15,6 +15,19 @@ Use `problem` for the short label and `problem_desc` for the full report. Keep `
 
 Each incident links to a conversation that records its intake channel. Web chat uses the existing `conversation_id` as its session identifier. LINE records `line_user_id` when the verified webhook provides a user ID. Leave reporter identifiers out of research exports unless the analysis requires linking repeated reports.
 
+## Songkhla mock data
+
+After rebuilding the backend with `docker compose up -d --build backend`, preview and load the mock dataset:
+
+```bash
+docker compose exec backend python manage.py seed_songkhla_mock --dry-run
+docker compose exec backend python manage.py seed_songkhla_mock --mock-coordinates --replace-legacy-resources
+```
+
+The command upserts 50 incidents with IDs `SK-MOCK-001` through `SK-MOCK-050` and imports the 13 inventory rows from `backend/incidents/data/songkhla_resources_2569.csv`. It preserves existing incidents. The optional `--replace-legacy-resources` flag archives stock identified by the old fixture's resource IDs. The source CSV contains coordinates for two shelters. For simulation, `--mock-coordinates` places available stock with missing coordinates at one sample staging point in Hat Yai and flags those rows with `mock_coordinates`. The planners skip assigned or archived stock, stock with unknown coordinates, and fixed facilities such as shelters.
+
+The Citizen Agent receives the list in `backend/incidents/resource_catalog.py` and saves its primary resource assessment to `Incident.inferred_resource`, with `Incident.qty_needed` when a quantity is supported by the report. `Incident.explicit_request` is reserved for what the citizen asked for.
+
 ## Run
 
 ```bash

@@ -2,6 +2,8 @@ import uuid
 from django.db import models
 from django.utils import timezone
 
+from .resource_catalog import FIXED_RESOURCE_TYPES
+
 class Conversation(models.Model):
     class Channel(models.TextChoices):
         WEB = "WEB", "Web"
@@ -55,10 +57,27 @@ class Resource(models.Model):
     tambon = models.CharField(max_length=120)
     amphoe = models.CharField(max_length=120)
     province = models.CharField(max_length=120)
+    category = models.CharField(max_length=40, blank=True)
+    specification = models.TextField(blank=True)
+    unit = models.CharField(max_length=40, blank=True)
+    owner_agency = models.TextField(blank=True)
+    area_location = models.TextField(blank=True)
+    coordinator_contact = models.TextField(blank=True)
+    mock_coordinates = models.BooleanField(default=False)
     quantity = models.PositiveIntegerField(default=0)
     status = models.TextField()
-    latitude = models.DecimalField(max_digits=10, decimal_places=7)
-    longitude = models.DecimalField(max_digits=10, decimal_places=7)
+    latitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+
+    @classmethod
+    def mapped_available(cls):
+        return cls.objects.filter(
+            quantity__gt=0, latitude__isnull=False, longitude__isnull=False,
+        ).exclude(status__in=["Assigned", "Archived"])
+
+    @classmethod
+    def dispatchable(cls):
+        return cls.mapped_available().exclude(resource_name__in=FIXED_RESOURCE_TYPES)
 
     class Meta:
         ordering = ["province", "amphoe", "tambon", "resource_id"]

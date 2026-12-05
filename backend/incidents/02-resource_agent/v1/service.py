@@ -12,6 +12,7 @@ from collections import defaultdict
 from pydantic import BaseModel, Field
 
 from ...models import Incident, Resource
+from ...resource_catalog import RESOURCE_CATALOG
 
 
 PRIORITY_WEIGHT = {"CRITICAL": 4, "HIGH": 3, "MEDIUM": 2, "LOW": 1}
@@ -81,6 +82,12 @@ def estimate_demand(incident):
     return {"CRITICAL": 10, "HIGH": 6, "MEDIUM": 3, "LOW": 1}.get(incident.priority, 1)
 
 
+def recorded_demand(incident):
+    if incident.inferred_resource in RESOURCE_CATALOG:
+        return incident.inferred_resource, incident.qty_needed or 1
+    return infer_resource(incident.problem), estimate_demand(incident)
+
+
 def urgency_score(incident):
     vulnerable = len(incident.vulnerable_people or [])
     return PRIORITY_WEIGHT.get(incident.priority, 1) * 100 + min(vulnerable, 10) * 5
@@ -88,7 +95,7 @@ def urgency_score(incident):
 
 def build_area_plan(incidents, scope=None):
     incidents = list(incidents)
-    resources = list(Resource.objects.filter(quantity__gt=0).order_by("resource_id"))
+    resources = list(Resource.dispatchable().order_by("resource_id"))
     remaining = {r.id: r.quantity for r in resources}
     initial = dict(remaining)
     steps, unmet = [], []
@@ -96,8 +103,9 @@ def build_area_plan(incidents, scope=None):
     # Life-safety priority is a hard ordering constraint; distance breaks ties.
     ordered = sorted(incidents, key=lambda i: (-urgency_score(i), i.updated_at, i.id))
     for incident in ordered:
-        resource_name = infer_resource(incident.problem)
-        needed = estimate_demand(incident)
+        if incident.qty_needed == 0:
+            continue
+        resource_name, needed = recorded_demand(incident)
         candidates = [r for r in resources if r.resource_name == resource_name and remaining[r.id] > 0]
         candidates.sort(key=lambda r: (
             distance_km(r.latitude, r.longitude, incident.latitude, incident.longitude),

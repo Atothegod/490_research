@@ -29,8 +29,8 @@ class MessageAdmin(admin.ModelAdmin):
 
 @admin.register(Resource)
 class ResourceAdmin(admin.ModelAdmin):
-    list_display = ("resource_id", "resource_name", "quantity", "tambon", "amphoe", "province")
-    list_filter = ("province", "amphoe", "tambon", "resource_name")
+    list_display = ("resource_id", "resource_name", "quantity", "unit", "status", "tambon", "amphoe", "province")
+    list_filter = ("province", "amphoe", "tambon", "resource_name", "category", "mock_coordinates")
     search_fields = ("resource_id", "resource_name", "tambon", "amphoe", "province", "status")
 
 

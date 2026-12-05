@@ -3,6 +3,7 @@ import os
 
 import dspy
 
+from ...resource_catalog import LEGACY_RESOURCE_TYPES, RESOURCE_CATALOG
 from .schemas import IncidentAssessment, PlanReview
 
 
@@ -12,6 +13,7 @@ class DemandExtractionSignature(dspy.Signature):
     quantity ต้องอิงจำนวนคน/สิ่งของในข้อความ ถ้าไม่ระบุให้ประมาณอย่างอนุรักษ์นิยมตามความเร่งด่วน
     แยก constraints, missing_information และ evidence ที่เป็นข้อความสั้นจากข้อมูลต้นฉบับ
     ห้ามเปิดเผย chain-of-thought ให้คืนเฉพาะเหตุผลเชิงหลักฐานในฟิลด์ที่กำหนด
+    หากเป็นรายงานข้อจำกัดการเข้าถึงอย่างเดียว ให้คืน demands ว่าง
     ต้องคืน assessment ให้ครบทุก incident_id และห้ามเปลี่ยน incident_id
     """
     incidents_json: str = dspy.InputField()
@@ -44,8 +46,11 @@ def extract_assessments(incidents):
         "incident_id": row.id, "problem": row.problem, "reported_priority": row.priority,
         "vulnerable_people": row.vulnerable_people, "location": row.location,
         "tambon": row.tambon, "amphoe": row.amphoe,
+        "problem_desc": row.problem_desc, "explicit_request": row.explicit_request,
+        "affected_people": row.affected_people, "access_constraints": row.access_constraints,
+        "inferred_resource": row.inferred_resource, "qty_needed": row.qty_needed,
     } for row in incidents]
-    catalog = ["การแพทย์", "กำลังคน", "ยานพาหนะทางน้ำ", "ยานพาหนะทางบก", "อาหารและสิ่งของยังชีพ", "เครื่องกำเนิดไฟฟ้า"]
+    catalog = {**dict.fromkeys(LEGACY_RESOURCE_TYPES, "หน่วย"), **RESOURCE_CATALOG}
     with dspy.context(lm=lm):
         result = dspy.Predict(DemandExtractionSignature)(
             incidents_json=json.dumps(payload, ensure_ascii=False),

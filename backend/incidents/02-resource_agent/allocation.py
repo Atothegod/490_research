@@ -8,6 +8,7 @@ import dspy
 from pydantic import BaseModel, Field
 
 from ..models import Incident, Resource
+from ..resource_catalog import RESOURCE_CATALOG
 
 
 CATEGORY_RESOURCES = {
@@ -88,7 +89,7 @@ def _ai_explanation(incident, allocations, unmet):
 
 def build_proposal(incident_id):
     incident = Incident.objects.get(pk=incident_id)
-    resources = list(Resource.objects.filter(quantity__gt=0))
+    resources = list(Resource.dispatchable())
     remaining = {r.resource_id: r.quantity for r in resources}
     allocations, unmet = [], []
     problem = incident.problem
@@ -104,10 +105,18 @@ def build_proposal(incident_id):
         category = "Other"
     detail = problem
     quantities = re.findall(r"\d+", problem)
-    requested = max(int(quantities[0]) if quantities else 1, 1)
+    requested = incident.qty_needed if incident.qty_needed is not None else max(int(quantities[0]) if quantities else 1, 1)
     for _ in [0]:
-        accepted = CATEGORY_RESOURCES.get(category, set())
-        candidates = [r for r in resources if (not accepted or r.resource_name in accepted) and remaining[r.resource_id] > 0]
+        accepted = (
+            {incident.inferred_resource}
+            if incident.inferred_resource in RESOURCE_CATALOG
+            else CATEGORY_RESOURCES.get(category, set())
+        )
+        candidates = [
+            r for r in resources
+            if (r.resource_name in accepted or (not accepted and r.resource_name not in RESOURCE_CATALOG))
+            and remaining[r.resource_id] > 0
+        ]
         ranked = sorted(((r, *_score(incident, r)) for r in candidates), key=lambda x: (-x[1], x[2], x[0].resource_id))[:10]
         still_needed = requested
         for resource, score, distance in ranked:

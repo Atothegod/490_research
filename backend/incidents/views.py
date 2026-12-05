@@ -63,7 +63,7 @@ def dashboard(request):
     categories = list(published.categories.values("id", "name", "color")) if published else []
     center_map = {}
     provinces = {row["province"] for row in incidents}
-    for resource in Resource.objects.filter(province__in=provinces, quantity__gt=0):
+    for resource in Resource.mapped_available().filter(province__in=provinces):
         key = (float(resource.latitude), float(resource.longitude))
         center = center_map.setdefault(key, {
             "id": f"center-{len(center_map) + 1}", "lat": key[0], "lon": key[1],
