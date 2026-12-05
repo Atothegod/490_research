@@ -95,7 +95,7 @@ def taxonomy_page(request):
 @require_POST
 def taxonomy_api(request):
     api_key = os.getenv("TAXONOMY_API_KEY", "").strip()
-    api_url = os.getenv("TAXONOMY_API_URL", "https://unstagy-partingly-leola.ngrok-free.dev/v1/taxonomy")
+    api_url = os.getenv("TAXONOMY_API_URL", "http://192.168.24.30:8000/v1/taxonomy")
     if not api_key:
         return JsonResponse({"error": "ยังไม่ได้ตั้งค่า TAXONOMY_API_KEY ในไฟล์ .env"}, status=503)
     try:

@@ -20,7 +20,7 @@ services:
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
-      TAXONOMY_API_URL: ${TAXONOMY_API_URL:-https://unstagy-partingly-leola.ngrok-free.dev/v1/taxonomy}
+      TAXONOMY_API_URL: ${TAXONOMY_API_URL:-http://192.168.24.30:8000/v1/taxonomy}
     ports:
       - "${BACKEND_HOST_PORT:-8002}:8000"
     depends_on:
