@@ -1,5 +1,12 @@
 # Citizen Disaster Agent
 
+## Agent code
+
+- [Citizen Agent](backend/incidents/01-citizen_agent/) receives citizen reports from web chat and LINE. Edit the DSPy prompt in `agent.py`, the web and webhook entry points in `api.py`, and LINE message handling in `line.py`. Its URLs are `/`, `/api/chat/`, and `/webhooks/line/`.
+- [Resource Planning Agent](backend/incidents/02-resource_agent/) proposes allocations for one incident or a selected area. Edit the API in `api.py`, single-incident planning in `allocation.py`, the rules-based area planner in `v1/service.py`, or V2 planning in `v2/service.py`. The V2 DSPy prompts are in `v2/demand_agent.py`. Its URLs are `/api/allocation-proposal/<incident_id>/` and `/api/resource-agent/v1/plan/` or `/api/resource-agent/v2/plan/`.
+
+Each agent registers its endpoints in its own `urls.py`. The dashboard, taxonomy workflow, and database models are in the shared [incidents app](backend/incidents/).
+
 ## Run
 
 ```bash

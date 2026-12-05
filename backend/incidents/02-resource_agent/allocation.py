@@ -7,7 +7,7 @@ from typing import Literal
 import dspy
 from pydantic import BaseModel, Field
 
-from .models import Incident, Resource
+from ..models import Incident, Resource
 
 
 CATEGORY_RESOURCES = {

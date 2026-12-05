@@ -2,7 +2,6 @@ import csv
 import io
 import json
 import os
-from decimal import Decimal, InvalidOperation
 
 import requests
 from django.db import transaction
@@ -10,15 +9,10 @@ from django.db.models import Max
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
-from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from .agent import run_agent
-from .allocation import build_proposal
-from .line import handle_line_webhook
-from .models import Conversation, Incident, IncidentClassification, Message, Resource, TaxonomyCategory, TaxonomyRun
-from .resource_agents.v1 import build_area_plan as build_v1_plan
-from .resource_agents.v2 import build_area_plan as build_v2_plan
+from .models import Incident, IncidentClassification, Resource, TaxonomyCategory, TaxonomyRun
 
 
 TAXONOMY_COLORS = ["#e84a5f", "#f39c35", "#f1c40f", "#73d055", "#20bf6b", "#25b7c7", "#3498db", "#5267df", "#8e5bd9", "#d63cc4"]
@@ -36,11 +30,6 @@ def _run_summary(run):
         "created_at": timezone.localtime(run.created_at).isoformat(),
         "published_at": timezone.localtime(run.published_at).isoformat() if run.published_at else None,
     }
-
-
-@ensure_csrf_cookie
-def chat_page(request):
-    return render(request, "incidents/chat.html")
 
 
 def dashboard(request):
@@ -210,107 +199,4 @@ def taxonomy_run_detail(request, run_id):
         "run": _run_summary(run),
         "has_published": TaxonomyRun.objects.filter(status="PUBLISHED").exclude(id=run.id).exists(),
         "result": run.raw_response,
-    })
-
-
-@csrf_exempt
-@require_POST
-def line_webhook(request):
-    return handle_line_webhook(request)
-
-
-def allocation_proposal_api(request, incident_id):
-    try:
-        proposal = build_proposal(incident_id)
-    except Incident.DoesNotExist:
-        return JsonResponse({"error": "ไม่พบเหตุการณ์ที่เลือก"}, status=404)
-    return JsonResponse(proposal.model_dump())
-
-
-@require_POST
-def area_allocation_plan_api(request):
-    try:
-        payload = json.loads(request.body or "{}")
-        incident_ids = list(dict.fromkeys(int(value) for value in payload.get("incident_ids", [])))
-    except (TypeError, ValueError, json.JSONDecodeError):
-        return JsonResponse({"error": "incident_ids ต้องเป็นรายการตัวเลข"}, status=400)
-    if not incident_ids or len(incident_ids) > 500:
-        return JsonResponse({"error": "กรุณาเลือกเหตุการณ์ 1–500 รายการ"}, status=400)
-    incidents = list(Incident.objects.filter(id__in=incident_ids))
-    if not incidents:
-        return JsonResponse({"error": "ไม่พบเหตุการณ์ในขอบเขตที่เลือก"}, status=404)
-    scope = payload.get("scope") if isinstance(payload.get("scope"), dict) else {}
-    plan = build_v1_plan(incidents, scope={
-        "level": str(scope.get("level") or "selection")[:30],
-        "value": str(scope.get("value") or "เหตุที่ผ่านตัวกรอง")[:200],
-    })
-    return JsonResponse(plan.model_dump())
-
-
-@require_POST
-def area_allocation_plan_v2_api(request):
-    try:
-        payload = json.loads(request.body or "{}")
-        incident_ids = list(dict.fromkeys(int(value) for value in payload.get("incident_ids", [])))
-    except (TypeError, ValueError, json.JSONDecodeError):
-        return JsonResponse({"error": "incident_ids ต้องเป็นรายการตัวเลข"}, status=400)
-    if not incident_ids or len(incident_ids) > 100:
-        return JsonResponse({"error": "Resource Agent v2 รองรับเหตุการณ์ 1–100 รายการต่อร่าง"}, status=400)
-    incidents = list(Incident.objects.filter(id__in=incident_ids))
-    if not incidents:
-        return JsonResponse({"error": "ไม่พบเหตุการณ์ในขอบเขตที่เลือก"}, status=404)
-    scope = payload.get("scope") if isinstance(payload.get("scope"), dict) else {}
-    plan = build_v2_plan(incidents, scope={
-        "level": str(scope.get("level") or "selection")[:30],
-        "value": str(scope.get("value") or "เหตุที่ผ่านตัวกรอง")[:200],
-    })
-    return JsonResponse(plan.model_dump())
-
-
-@require_POST
-def chat_api(request):
-    try:
-        data = json.loads(request.body)
-        message = str(data["message"]).strip()
-        lat, lon = Decimal(str(data["latitude"])), Decimal(str(data["longitude"]))
-        if not message or not (-90 <= lat <= 90 and -180 <= lon <= 180):
-            raise ValueError("Invalid message or coordinates")
-    except (KeyError, TypeError, ValueError, InvalidOperation, json.JSONDecodeError):
-        return JsonResponse({"error": "กรุณาส่งข้อความและพิกัด latitude/longitude ที่ถูกต้อง"}, status=400)
-
-    conversation = None
-    conversation_id = data.get("conversation_id")
-    if conversation_id:
-        conversation = Conversation.objects.filter(id=conversation_id).first()
-    if conversation is None:
-        conversation = Conversation.objects.create()
-
-    previous = list(conversation.messages.all())
-    history = "\n".join(f"{m.role}: {m.content}" for m in previous[-20:])
-    Message.objects.create(conversation=conversation, role="user", content=message)
-
-    try:
-        result = run_agent(
-            current_time=timezone.localtime().isoformat(), history=history,
-            message=message, lat=float(lat), lon=float(lon),
-        )
-    except Exception as exc:
-        return JsonResponse({"error": f"Agent error: {exc}"}, status=502)
-
-    reply = str(result.agent_reply)
-    Message.objects.create(conversation=conversation, role="assistant", content=reply)
-    incident, _ = Incident.objects.update_or_create(
-        conversation=conversation,
-        defaults={
-            "latitude": lat, "longitude": lon,
-            "location": result.location or "", "problem": result.problem,
-            "vulnerable_people": list(result.vulnerable_people),
-            "priority": result.priority,
-            "is_same_as_login_location": result.is_same_as_login_location,
-        },
-    )
-    return JsonResponse({
-        "conversation_id": str(conversation.id), "incident_id": incident.id,
-        "reply": reply, "priority": result.priority, "problem": result.problem,
-        "vulnerable_people": list(result.vulnerable_people),
     })

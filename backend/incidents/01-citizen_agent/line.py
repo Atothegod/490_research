@@ -11,7 +11,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 from .agent import run_agent
-from .models import Conversation, Incident, LineSession, Message
+from ..models import Conversation, Incident, LineSession, Message
 
 logger = logging.getLogger(__name__)
 REPLY_URL = "https://api.line.me/v2/bot/message/reply"
