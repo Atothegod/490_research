@@ -29,8 +29,11 @@ class MessageAdmin(admin.ModelAdmin):
 
 @admin.register(Resource)
 class ResourceAdmin(admin.ModelAdmin):
-    list_display = ("resource_id", "resource_name", "quantity", "unit", "status", "tambon", "amphoe", "province")
-    list_filter = ("province", "amphoe", "tambon", "resource_name", "category", "mock_coordinates")
+    list_display = (
+        "resource_id", "resource_name", "quantity", "unit", "status", "transport_mode",
+        "payload_kg_per_unit", "weight_kg_per_unit", "tambon", "amphoe", "province",
+    )
+    list_filter = ("province", "amphoe", "tambon", "resource_name", "category", "transport_mode", "mock_coordinates")
     search_fields = ("resource_id", "resource_name", "tambon", "amphoe", "province", "status")
 
 

@@ -4,12 +4,13 @@ import os
 import dspy
 
 from ...resource_catalog import LEGACY_RESOURCE_TYPES, RESOURCE_CATALOG
-from .schemas import IncidentAssessment, PlanReview
+from .schemas import CARGO_TYPES, IncidentAssessment, PlanReview
 
 
 class DemandExtractionSignature(dspy.Signature):
     """คุณเป็นนักวิเคราะห์ภารกิจภัยพิบัติ แปลงรายงานเหตุเป็นความต้องการทรัพยากรแบบมีโครงสร้าง
     ใช้เฉพาะ resource_type ใน catalog ห้ามสร้างทรัพยากรหรือข้อเท็จจริงใหม่
+    ใช้หน่วยจาก catalog ถ้าระบุว่าหน่วยตามรายงาน ให้คงหน่วยที่พบในรายงาน
     quantity ต้องอิงจำนวนคน/สิ่งของในข้อความ ถ้าไม่ระบุให้ประมาณอย่างอนุรักษ์นิยมตามความเร่งด่วน
     แยก constraints, missing_information และ evidence ที่เป็นข้อความสั้นจากข้อมูลต้นฉบับ
     ห้ามเปิดเผย chain-of-thought ให้คืนเฉพาะเหตุผลเชิงหลักฐานในฟิลด์ที่กำหนด
@@ -24,6 +25,7 @@ class DemandExtractionSignature(dspy.Signature):
 class PlanReviewSignature(dspy.Signature):
     """ตรวจร่างแผนจัดสรรภัยพิบัติจากข้อมูลที่คำนวณแล้ว อธิบายภาษาไทยกระชับ
     ห้ามแก้จำนวน Resource ID ลำดับ หรือพิกัด ห้ามสร้างข้อเท็จจริงใหม่
+    ศูนย์พักพิงที่มีสถานะ PENDING_CAPACITY_CHECK เป็นคำแนะนำรอตรวจสอบที่ว่าง
     ระบุความเสี่ยง สมมติฐาน และสิ่งที่เจ้าหน้าที่ควรตรวจสอบก่อนอนุมัติ
     ไม่แสดง chain-of-thought ให้แสดงเฉพาะ audit rationale ที่อ้างอิงข้อมูลในร่างแผน
     """
@@ -51,6 +53,7 @@ def extract_assessments(incidents):
         "inferred_resource": row.inferred_resource, "qty_needed": row.qty_needed,
     } for row in incidents]
     catalog = {**dict.fromkeys(LEGACY_RESOURCE_TYPES, "หน่วย"), **RESOURCE_CATALOG}
+    catalog.update({kind: "หน่วยตามรายงาน" for kind in sorted(CARGO_TYPES - catalog.keys())})
     with dspy.context(lm=lm):
         result = dspy.Predict(DemandExtractionSignature)(
             incidents_json=json.dumps(payload, ensure_ascii=False),
