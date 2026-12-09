@@ -4,3 +4,5 @@ __pycache__/
 *.csv
 !backend/incidents/data/songkhla_resources_2569.csv
 backend/data/*.csv
+
+!notebooks/data_ssot/*.csv

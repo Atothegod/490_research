@@ -1,7 +1,11 @@
 from django.urls import include, path
-from . import views
+from . import access, views
 
 urlpatterns = [
+    path("", access.landing, name="landing"),
+    path("login/citizen/", access.role_login, {"role": "citizen"}, name="citizen_login"),
+    path("login/staff/", access.role_login, {"role": "staff"}, name="staff_login"),
+    path("logout/", access.logout, name="portal_logout"),
     path("", include("incidents.01-citizen_agent.urls")),
     path("", include("incidents.02-resource_agent.urls")),
     path("dashboard/", views.dashboard, name="dashboard"),

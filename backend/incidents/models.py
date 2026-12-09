@@ -15,6 +15,7 @@ class Conversation(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     channel = models.CharField(max_length=7, choices=Channel.choices, default=Channel.UNKNOWN)
+    citizen_session_id = models.UUIDField(null=True, blank=True, editable=False)
     line_user_id = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

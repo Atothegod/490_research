@@ -3,12 +3,14 @@ import json
 from django.http import JsonResponse
 from django.views.decorators.http import require_POST
 
+from ..access import require_role
 from ..models import Incident
 from .allocation import build_proposal
 from .v1 import build_area_plan as build_v1_plan
 from .v2 import build_area_plan as build_v2_plan
 
 
+@require_role("staff", api=True)
 def allocation_proposal_api(request, incident_id):
     try:
         proposal = build_proposal(incident_id)
@@ -17,6 +19,7 @@ def allocation_proposal_api(request, incident_id):
     return JsonResponse(proposal.model_dump())
 
 
+@require_role("staff", api=True)
 @require_POST
 def area_allocation_plan_api(request):
     try:
@@ -37,6 +40,7 @@ def area_allocation_plan_api(request):
     return JsonResponse(plan.model_dump())
 
 
+@require_role("staff", api=True)
 @require_POST
 def area_allocation_plan_v2_api(request):
     try:

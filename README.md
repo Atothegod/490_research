@@ -2,7 +2,7 @@
 
 ## Agent code
 
-- [Citizen Agent](backend/incidents/01-citizen_agent/) receives citizen reports from web chat and LINE. Edit the DSPy prompt in `agent.py`, the web and webhook entry points in `api.py`, and LINE message handling in `line.py`. Its URLs are `/`, `/api/chat/`, and `/webhooks/line/`.
+- [Citizen Agent](backend/incidents/01-citizen_agent/) receives citizen reports from web chat and LINE. Edit the DSPy prompt in `agent.py`, the web and webhook entry points in `api.py`, and LINE message handling in `line.py`. Its URLs are `/chat/`, `/api/chat/`, and `/webhooks/line/`.
 - [Resource Planning Agent](backend/incidents/02-resource_agent/) proposes allocations for one incident or a selected area. Edit the API in `api.py`, single-incident planning in `allocation.py`, the rules-based area planner in `v1/service.py`, or V2 planning in `v2/service.py`. The V2 DSPy prompts are in `v2/demand_agent.py`. Its URLs are `/api/allocation-proposal/<incident_id>/` and `/api/resource-agent/v1/plan/` or `/api/resource-agent/v2/plan/`.
 
 Each agent registers its endpoints in its own `urls.py`. The dashboard, taxonomy workflow, and database models are in the shared [incidents app](backend/incidents/).
@@ -13,7 +13,7 @@ Store the dataset's `incident_id` in `external_incident_id` and its `timestamp` 
 
 Use `problem` for the short label and `problem_desc` for the full report. Keep `explicit_request` (what the citizen asked for) and `inferred_resource`/`qty_needed` (the baseline assessment) separate. A road constraint such as `CONSTRAINT_NO_TRUCK` goes in `access_constraints`, with no resource code and a quantity of zero for a constraint-only report. For `affected_people` and `qty_needed`, use null for unknown and zero for a confirmed zero. `vulnerable_groups` stores counts by group, while `vulnerable_people` retains the list used by existing intake and planning code.
 
-Each incident links to a conversation that records its intake channel. Web chat uses the existing `conversation_id` as its session identifier. LINE records `line_user_id` when the verified webhook provides a user ID. Leave reporter identifiers out of research exports unless the analysis requires linking repeated reports.
+Each incident links to a conversation that records its intake channel. Web chat attaches each `conversation_id` to a Django citizen session. LINE records `line_user_id` when the verified webhook provides a user ID. Leave reporter identifiers out of research exports unless the analysis requires linking repeated reports.
 
 ## Songkhla mock data
 
@@ -76,9 +76,12 @@ cp .env.example .env
 docker compose up --build
 ```
 
-- Chat: http://localhost:8002/
+- Role selection: http://localhost:8002/
+- Citizen chat: http://localhost:8002/chat/
 - Incident map: http://localhost:8002/dashboard/
 - Taxonomy explorer: http://localhost:8002/taxonomy/
+
+Both roles accept any non-empty code for the demo. Citizen sessions open chat, and staff sessions open the dashboard.
 
 Set `TAXONOMY_API_KEY` in `.env` before using the Taxonomy explorer. Django creates an in-memory `case_id,problem` CSV from current incidents and proxies it to the configured API without exposing the key to the browser.
 

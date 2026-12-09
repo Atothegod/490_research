@@ -12,6 +12,7 @@ from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
+from .access import require_role
 from .models import Incident, IncidentClassification, Resource, TaxonomyCategory, TaxonomyRun
 
 
@@ -32,6 +33,7 @@ def _run_summary(run):
     }
 
 
+@require_role("staff")
 def dashboard(request):
     preview_run_id = request.GET.get("preview_run")
     published = TaxonomyRun.objects.filter(id=preview_run_id, status="DRAFT").first() if preview_run_id else TaxonomyRun.objects.filter(status="PUBLISHED").first()
@@ -84,6 +86,7 @@ def dashboard(request):
     })
 
 
+@require_role("staff")
 @ensure_csrf_cookie
 def taxonomy_page(request):
     incident_rows = [{"case_id": row.id, "area": f"ต.{row.tambon} อ.{row.amphoe} จ.{row.province}", "priority": row.priority, "problem": row.problem} for row in Incident.objects.all()]
@@ -92,6 +95,7 @@ def taxonomy_page(request):
     return render(request, "incidents/taxonomy.html", {"incident_rows": incident_rows, "taxonomy_runs": runs, "published_run": published})
 
 
+@require_role("staff", api=True)
 @require_POST
 def taxonomy_api(request):
     api_key = os.getenv("TAXONOMY_API_KEY", "").strip()
@@ -164,6 +168,7 @@ def taxonomy_api(request):
     return JsonResponse({"input_count": len(incidents), "prompt": prompt, "run": _run_summary(run), "has_published": TaxonomyRun.objects.filter(status="PUBLISHED").exists(), "result": result})
 
 
+@require_role("staff", api=True)
 @require_POST
 def taxonomy_run_action(request, run_id):
     run = get_object_or_404(TaxonomyRun, id=run_id)
@@ -190,6 +195,7 @@ def taxonomy_run_action(request, run_id):
     return JsonResponse({"run": _run_summary(run)})
 
 
+@require_role("staff", api=True)
 @require_GET
 def taxonomy_run_detail(request, run_id):
     run = get_object_or_404(TaxonomyRun, id=run_id)

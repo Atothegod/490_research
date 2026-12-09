@@ -1,5 +1,6 @@
 import json
 from decimal import Decimal, InvalidOperation
+from uuid import UUID
 
 from django.http import JsonResponse
 from django.shortcuts import render
@@ -7,14 +8,18 @@ from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
+from ..access import require_role
 from ..models import Conversation, Incident, Message
 from .agent import resource_fields, run_agent
 from .line import handle_line_webhook
 
 
+@require_role("citizen")
 @ensure_csrf_cookie
 def chat_page(request):
-    return render(request, "incidents/chat.html")
+    return render(request, "incidents/chat.html", {
+        "citizen_session_id": request.session["citizen_session_id"],
+    })
 
 
 @csrf_exempt
@@ -23,6 +28,7 @@ def line_webhook(request):
     return handle_line_webhook(request)
 
 
+@require_role("citizen", api=True)
 @require_POST
 def chat_api(request):
     try:
@@ -34,16 +40,25 @@ def chat_api(request):
     except (KeyError, TypeError, ValueError, InvalidOperation, json.JSONDecodeError):
         return JsonResponse({"error": "กรุณาส่งข้อความและพิกัด latitude/longitude ที่ถูกต้อง"}, status=400)
 
-    conversation = None
+    citizen_session_id = request.session["citizen_session_id"]
     conversation_id = data.get("conversation_id")
-    if conversation_id:
-        conversation = (
-            Conversation.objects.filter(id=conversation_id)
-            .exclude(channel=Conversation.Channel.LINE)
-            .first()
+    if conversation_id is not None:
+        try:
+            conversation_id = UUID(str(conversation_id))
+        except ValueError:
+            return JsonResponse({"error": "รหัสการสนทนาไม่ถูกต้อง"}, status=400)
+        conversation = Conversation.objects.filter(
+            id=conversation_id,
+            channel=Conversation.Channel.WEB,
+            citizen_session_id=citizen_session_id,
+        ).first()
+        if conversation is None:
+            return JsonResponse({"error": "ไม่พบการสนทนาในเซสชันนี้"}, status=404)
+    else:
+        conversation = Conversation.objects.create(
+            channel=Conversation.Channel.WEB,
+            citizen_session_id=citizen_session_id,
         )
-    if conversation is None:
-        conversation = Conversation.objects.create(channel=Conversation.Channel.WEB)
 
     previous = list(conversation.messages.all())
     history = "\n".join(f"{m.role}: {m.content}" for m in previous[-20:])

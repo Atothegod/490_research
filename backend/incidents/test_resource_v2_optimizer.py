@@ -33,6 +33,7 @@ WATER = "น้ำดื่ม"
 )
 class ResourceV2OptimizerTests(TestCase):
     def setUp(self):
+        self.client.post("/login/staff/", {"code": "demo"})
         Resource.objects.all().delete()  # Migrations contain demo inventory.
         self.now = timezone.now()
         self.route_costs = {}
@@ -98,6 +99,11 @@ class ResourceV2OptimizerTests(TestCase):
         case = self.incident()
         self.stock("S")
         browser = Client(enforce_csrf_checks=True)
+        browser.get("/login/staff/")
+        login = browser.post("/login/staff/", {
+            "code": "demo", "csrfmiddlewaretoken": browser.cookies["csrftoken"].value,
+        })
+        self.assertRedirects(login, "/dashboard/", fetch_redirect_response=False)
         page = browser.get("/dashboard/")
         self.assertEqual(page.status_code, 200)
         rendered = re.search(
