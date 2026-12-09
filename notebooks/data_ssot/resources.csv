@@ -1,0 +1,10 @@
+resource_id,depot_id,resource_type,unit,quantity,mode,payload_kg,weight_kg,cargo
+SK-SIM-HY-TRUCK,HY,รถยกสูง,คัน,26,ROAD,1000,,0
+SK-SIM-MS-TRUCK,MS,รถยกสูง,คัน,14,ROAD,1000,,0
+SK-SIM-SD-TRUCK,SD,รถยกสูง,คัน,12,ROAD,1000,,0
+SK-SIM-HY-PUMP,HY,เครื่องสูบน้ำ,เครื่อง,36,ROAD,,350,1
+SK-SIM-MS-PUMP,MS,เครื่องสูบน้ำ,เครื่อง,22,ROAD,,350,1
+SK-SIM-SD-PUMP,SD,เครื่องสูบน้ำ,เครื่อง,18,ROAD,,350,1
+SK-SIM-HY-RELIEF,HY,ถุงยังชีพ,ชุด,600,ROAD,,8,1
+SK-SIM-MS-RELIEF,MS,ถุงยังชีพ,ชุด,400,ROAD,,8,1
+SK-SIM-SD-RELIEF,SD,ถุงยังชีพ,ชุด,300,ROAD,,8,1

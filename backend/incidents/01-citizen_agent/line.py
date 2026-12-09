@@ -12,6 +12,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 from .agent import resource_fields, run_agent, summarize_status
+from ..access_reports import record_access_report
 from ..models import Conversation, Incident, LineEvent, LineSession, Message
 
 logger = logging.getLogger(__name__)
@@ -151,6 +152,7 @@ def _run_intake(session, latest):
                   "priority": result.priority, "is_same_as_login_location": result.is_same_as_login_location,
                   **resource_fields(result)},
     )
+    record_access_report(incident, latest.content)
     reply = str(result.agent_reply)
     Message.objects.create(conversation=conversation, role="assistant", content=reply)
     return _text(f"รับแจ้งเคส #{incident.pk} แล้วค่ะ\n{reply}" if created else reply)

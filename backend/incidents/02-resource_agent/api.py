@@ -1,14 +1,19 @@
 import json
 
 from django.http import JsonResponse
-from django.views.decorators.http import require_POST
+from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
+from django.views.decorators.http import require_POST, require_safe
 
-from ..models import Incident
+from ..access import require_role
+from ..access_reports import plan_access_alerts
+from ..models import Incident, ResourcePlanDraft
 from .allocation import build_proposal
 from .v1 import build_area_plan as build_v1_plan
 from .v2 import build_area_plan as build_v2_plan
 
 
+@require_role("staff", api=True)
 def allocation_proposal_api(request, incident_id):
     try:
         proposal = build_proposal(incident_id)
@@ -17,6 +22,7 @@ def allocation_proposal_api(request, incident_id):
     return JsonResponse(proposal.model_dump())
 
 
+@require_role("staff", api=True)
 @require_POST
 def area_allocation_plan_api(request):
     try:
@@ -37,6 +43,7 @@ def area_allocation_plan_api(request):
     return JsonResponse(plan.model_dump())
 
 
+@require_role("staff", api=True)
 @require_POST
 def area_allocation_plan_v2_api(request):
     try:
@@ -54,4 +61,42 @@ def area_allocation_plan_v2_api(request):
         "level": str(scope.get("level") or "selection")[:30],
         "value": str(scope.get("value") or "เหตุที่ผ่านตัวกรอง")[:200],
     })
-    return JsonResponse(plan.model_dump())
+    document = plan.model_dump(mode="json")
+    draft = ResourcePlanDraft.objects.create(payload=document)
+    return JsonResponse({
+        **document,
+        "draft_id": draft.pk,
+        "draft_url": reverse("resource_plan_document", args=[draft.pk]),
+    })
+
+
+@require_role("staff")
+@require_safe
+def resource_plan_documents(request):
+    drafts = ResourcePlanDraft.objects.order_by("-pk")[:50]
+    return render(request, "incidents/resource_plan.html", {"drafts": drafts})
+
+
+@require_role("staff")
+@require_safe
+def resource_plan_document(request, draft_id):
+    draft = get_object_or_404(ResourcePlanDraft, pk=draft_id)
+    return render(request, "incidents/resource_plan.html", {
+        "draft": draft, "plan": draft.payload, "access_alerts": plan_access_alerts(draft),
+    })
+
+
+@require_role("staff")
+@require_POST
+def resource_plan_status(request, draft_id):
+    draft = get_object_or_404(ResourcePlanDraft, pk=draft_id)
+    status = ResourcePlanDraft.Status
+    transitions = {"approve": (status.DRAFT, status.APPROVED), "close": (status.APPROVED, status.CLOSED)}
+    transition = transitions.get(request.POST.get("action"))
+    if transition is None:
+        return JsonResponse({"error": "ไม่รู้จักการเปลี่ยนสถานะแผน"}, status=400)
+    previous, next_status = transition
+    changed = ResourcePlanDraft.objects.filter(pk=draft.pk, status=previous).update(status=next_status)
+    if not changed and not ResourcePlanDraft.objects.filter(pk=draft.pk, status=next_status).exists():
+        return JsonResponse({"error": "สถานะแผนเปลี่ยนแล้ว กรุณาเปิดเอกสารอีกครั้ง"}, status=409)
+    return redirect("resource_plan_document", draft_id=draft.pk)

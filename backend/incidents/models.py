@@ -1,7 +1,7 @@
 import uuid
 from decimal import Decimal
 
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -15,6 +15,7 @@ class Conversation(models.Model):
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     channel = models.CharField(max_length=7, choices=Channel.choices, default=Channel.UNKNOWN)
+    citizen_session_id = models.UUIDField(null=True, blank=True, editable=False)
     line_user_id = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -199,3 +200,53 @@ class IncidentClassification(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["run", "incident"], name="unique_incident_classification_per_run")]
+
+
+class EvacuationShelter(models.Model):
+    class Status(models.TextChoices):
+        UNKNOWN = "unknown", "ยังไม่ยืนยัน"
+        OPEN = "open", "เปิดรับ"
+        FULL = "full", "เต็ม"
+        CLOSED = "closed", "ปิด"
+
+    name = models.CharField(max_length=200)
+    address = models.TextField()
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, validators=[MinValueValidator(-90), MaxValueValidator(90)])
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, validators=[MinValueValidator(-180), MaxValueValidator(180)])
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.UNKNOWN)
+    available_spaces = models.PositiveIntegerField(null=True, blank=True)
+    contact = models.CharField(max_length=120, blank=True)
+    accessibility = models.TextField(blank=True)
+    source = models.CharField(max_length=200, help_text="หน่วยงานหรือผู้ยืนยันข้อมูล")
+    source_url = models.URLField(blank=True)
+    status_verified_at = models.DateTimeField(null=True, blank=True)
+    access_notes = models.TextField(blank=True, help_text="ข้อจำกัดหรือทางเข้าที่หน่วยงานแจ้ง")
+    access_verified_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return self.name
+
+
+class ResourcePlanDraft(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "ร่าง"
+        APPROVED = "APPROVED", "อนุมัติแล้ว"
+        CLOSED = "CLOSED", "ปิดแผน"
+
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    payload = models.JSONField()
+
+
+class AccessReport(models.Model):
+    class Status(models.TextChoices):
+        REPORTED = "REPORTED", "รอยืนยัน"
+        CONFIRMED = "CONFIRMED", "ยืนยันแล้ว"
+        RESOLVED = "RESOLVED", "หมดผล"
+
+    incident = models.OneToOneField(Incident, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=100)
+    latitude = models.DecimalField(max_digits=10, decimal_places=7, db_index=True)
+    longitude = models.DecimalField(max_digits=10, decimal_places=7)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.REPORTED)
+    updated_at = models.DateTimeField(auto_now=True)

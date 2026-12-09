@@ -1,0 +1,63 @@
+{% extends "incidents/index.html" %}
+{% block title %}{% if selected %}เข้าสู่ระบบ{{ selected.label }}{% else %}เลือกบทบาท{% endif %} · ศูนย์ประสานเหตุประชาชน{% endblock %}
+{% block head %}
+<style>
+.portal { max-width: 960px; margin: 0 auto; padding: clamp(48px, 10vh, 112px) 24px 56px; }
+.portal-intro { max-width: 600px; margin: 0 auto 36px; text-align: center; }
+.portal h1 { margin: 0 0 12px; font-size: clamp(28px, 5vw, 48px); line-height: 1.25; }
+.portal p { color: #4d6176; line-height: 1.7; margin: 0; }
+.portal-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.portal-card { display: block; padding: clamp(24px, 5vw, 38px); border: 1px solid #dce6ef; border-radius: 22px; background: #fff; box-shadow: 0 8px 30px #0b253f0a; }
+a.portal-card:hover { border-color: #4389b9; box-shadow: 0 12px 32px #0b253f18; }
+.portal-icon { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 15px; color: #12598e; background: #e9f5ff; font-size: 24px; }
+.portal-staff .portal-icon { color: #1e6557; background: #e7f5ef; }
+.portal h2 { margin: 20px 0 6px; font-size: 26px; }
+.portal-action { display: block; color: #12598e; font-weight: 700; margin-top: 22px; }
+.portal-login { max-width: 460px; margin: 0 auto; }
+.portal-login label { display: block; font-weight: 700; margin: 22px 0 8px; }
+.portal-login input, .portal-login button { width: 100%; min-height: 48px; border-radius: 10px; font: inherit; }
+.portal-login input { border: 1px solid #8fa5b8; padding: 10px 14px; }
+.portal-login button { margin-top: 18px; border: 0; background: #12598e; color: #fff; font-weight: 700; cursor: pointer; }
+.portal-login .portal-error { color: #a32020; margin-top: 8px; }
+.portal a:focus-visible, .portal input:focus-visible, .portal button:focus-visible { outline: 3px solid #1268a8; outline-offset: 4px; }
+@media (max-width: 620px) { .portal-grid { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+{% block content %}
+<section class="portal">
+  {% if selected %}
+    <div class="portal-intro">
+      <h1>เข้าสู่ระบบ{{ selected.label }}</h1>
+      <p>กรอกรหัสใดก็ได้เพื่อทดลองใช้งาน</p>
+    </div>
+    <form class="portal-card portal-login" method="post">
+      {% csrf_token %}
+      <label for="portal-code">รหัสเข้าใช้งาน</label>
+      <input type="password" id="portal-code" name="code" required autofocus
+             {% if error %}aria-invalid="true" aria-describedby="portal-error"{% endif %}>
+      {% if error %}<p id="portal-error" class="portal-error" role="alert">{{ error }}</p>{% endif %}
+      <button type="submit">เข้าสู่ระบบ</button>
+      <a class="portal-action" href="{% url 'landing' %}">← กลับไปเลือกบทบาท</a>
+    </form>
+  {% else %}
+    <div class="portal-intro">
+      <h1>เลือกบทบาทเพื่อเข้าใช้งาน</h1>
+      <p>แจ้งเหตุและขอความช่วยเหลือ หรือติดตามสถานการณ์ผ่านแดชบอร์ด</p>
+    </div>
+    <div class="portal-grid">
+      <a class="portal-card" href="{% url 'citizen_login' %}">
+        <span class="portal-icon" aria-hidden="true">☏</span>
+        <h2>ประชาชน</h2>
+        <p>แจ้งเหตุและขอความช่วยเหลือผ่านแชต</p>
+        <span class="portal-action">เข้าสู่ระบบประชาชน →</span>
+      </a>
+      <a class="portal-card portal-staff" href="{% url 'staff_login' %}">
+        <span class="portal-icon" aria-hidden="true">▦</span>
+        <h2>เจ้าหน้าที่</h2>
+        <p>ดูภาพรวมเหตุการณ์และแผนที่สถานการณ์</p>
+        <span class="portal-action">เข้าสู่ระบบเจ้าหน้าที่ →</span>
+      </a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

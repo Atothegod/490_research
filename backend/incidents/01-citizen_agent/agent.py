@@ -5,6 +5,7 @@ from typing import List, Literal, Optional
 import dspy
 
 from ..resource_catalog import RESOURCE_CATALOG
+from .recommendations import GUIDANCE, LocalRecommendations
 
 
 class DisasterAgentSignature(dspy.Signature):
@@ -15,6 +16,8 @@ class DisasterAgentSignature(dspy.Signature):
     2. ตรวจสอบข้อมูลสำคัญ: ปัญหา, การยืนยันจุดเกิดเหตุ, เบอร์ติดต่อ
        หากมี GPS ให้ถามยืนยันสั้นๆ และขอจุดสังเกต เช่น ชั้น/ซอย/สีหลังคา
        ถามเฉพาะส่วนที่ยังขาด ไม่เกิน 2 คำถาม และห้ามถามซ้ำ
+    3. ใช้ข้อมูลพื้นที่จาก local_context ตามคำแนะนำใน recommendation_guidance
+       ถ้าเป็นการขอข้อมูลทั่วไปโดยไม่มีการแจ้งเหตุจริง ให้ตั้ง reports_incident เป็น false
     """
 
     current_time: str = dspy.InputField(desc="เวลาปัจจุบันในเขตเวลา Asia/Bangkok")
@@ -23,7 +26,10 @@ class DisasterAgentSignature(dspy.Signature):
     login_gps_info: str = dspy.InputField(desc="พิกัด GPS/พื้นที่จากระบบ Login หรือ 'ไม่มีข้อมูล'")
 
     resource_catalog: str = dspy.InputField(desc="ชนิดทรัพยากรที่เลือกได้และหน่วยนับ")
+    local_context: str = dspy.InputField(desc="ข้อมูลศูนย์พักพิง ระดับน้ำ และประกาศทางเข้าตามพิกัดอุปกรณ์")
+    recommendation_guidance: str = dspy.InputField(desc="ข้อกำหนดสำหรับการตอบคำถามโดยใช้ข้อมูลพื้นที่")
 
+    reports_incident: bool = dspy.OutputField(desc="true เมื่อแจ้งเหตุจริงหรือให้ข้อมูลเพิ่มในเคส false เมื่อถามข้อมูลอย่างเดียว")
     problem: str = dspy.OutputField(desc="ข้อความสรุปสถานการณ์ทางกายภาพที่เกิดขึ้นจริงเพียงข้อความเดียว")
     vulnerable_people: List[str] = dspy.OutputField(desc="กลุ่มเปราะบาง; ไม่มีให้คืน []")
     is_same_as_login_location: bool = dspy.OutputField(desc="ยืนยันว่าเกิดเหตุที่พิกัด Login หรือยังไม่ปฏิเสธ")
@@ -48,6 +54,8 @@ def run_agent(*, current_time: str, history: str, message: str, lat: float, lon:
             chat_history=history or "ยังไม่มีประวัติ",
             user_message=message,
             resource_catalog=json.dumps(RESOURCE_CATALOG, ensure_ascii=False),
+            local_context=json.dumps(LocalRecommendations(lat, lon).context(), ensure_ascii=False),
+            recommendation_guidance=GUIDANCE,
             login_gps_info=f"Lat: {lat:.7f}, Lon: {lon:.7f}",
         )
 
