@@ -4,6 +4,7 @@ import hmac
 import json
 import os
 import logging
+import re
 from decimal import Decimal
 
 import requests
@@ -14,6 +15,7 @@ from django.utils import timezone
 from .agent import resource_fields, run_agent, summarize_status
 from ..access_reports import record_access_report
 from ..admin_geography import incident_area
+from ..case_ids import ensure_case_reference, find_owned_case
 from ..models import Conversation, Incident, LineEvent, LineSession, Message
 
 logger = logging.getLogger(__name__)
@@ -88,16 +90,17 @@ def _cases(user_id):
 
 
 def _case_picker(cases, command):
-    return [(f"เคส #{case.pk}", f"{command} {case.pk}") for case in cases[:10]]
+    return [(f"เคส {ensure_case_reference(case)}", f"{command} {ensure_case_reference(case)}") for case in cases[:10]]
 
 
-def _status(cases, case_id):
-    case = cases.filter(pk=case_id).first() if case_id else cases.first()
+def _status(cases, case_id=None, reference=None):
+    case = find_owned_case(cases, reference) if reference else (cases.filter(pk=case_id).first() if case_id else cases.first())
     if case is None:
         return _text("ไม่พบเคสที่แจ้งผ่าน LINE บัญชีนี้ค่ะ")
+    reference = ensure_case_reference(case)
     status = case.get_status_display()
     updated = case.status_updated_at or case.reported_at
-    reply = f"เคส #{case.pk} · {status}"
+    reply = f"เคส {reference} · {status}"
     if updated:
         reply += f"\nอัปเดตสถานะ {timezone.localtime(updated):%d/%m/%Y %H:%M} น."
     if case.public_status_note:
@@ -142,7 +145,7 @@ def _resume(session):
         choices = [(RESUME, RESUME), (EDIT, EDIT), (NEW, NEW)]
         last = session.conversation.messages.filter(role="assistant").last()
         prompt = last.content if last else "พิมพ์รายละเอียดเพิ่มเติมเกี่ยวกับเคสนี้ได้เลยค่ะ"
-        return _text(f"คุยต่อเรื่องเคส #{case.pk}\n{prompt}", choices)
+        return _text(f"คุยต่อเรื่องเคส {ensure_case_reference(case)}\n{prompt}", choices)
     choices = [(EDIT, EDIT)] if _cases(session.conversation.line_user_id).exists() else []
     if latest and latest.role == "user":
         return _text(ASK_VULNERABLE, choices)
@@ -182,9 +185,10 @@ def _run_intake(session, latest):
                   "priority": result.priority, "is_same_as_login_location": result.is_same_as_login_location,
                   **resource_fields(result)},
     )
+    reference = ensure_case_reference(incident)
     record_access_report(incident, latest.content)
     reply = str(result.agent_reply)
-    acknowledgement = f"รับแจ้งเคส #{incident.pk} แล้วค่ะ"
+    acknowledgement = f"รับแจ้งเคส {reference} แล้วค่ะ"
     response = f"{acknowledgement}\n{reply}" if created else reply
     if not incident.location:
         response += "\nถ้าทราบ ช่วยพิมพ์จุดสังเกตคร่าว ๆ เช่น ชื่อซอยหรืออาคารใกล้เคียงค่ะ"
@@ -214,7 +218,7 @@ def _intake(session, message, text):
                 "ถ้าจุดสังเกตเปลี่ยน พิมพ์จุดสังเกตใหม่ได้ค่ะ" if case.location
                 else "ถ้าทราบ ช่วยพิมพ์จุดสังเกตคร่าว ๆ เช่น ชื่อซอยหรืออาคารใกล้เคียงค่ะ"
             )
-            return _text(f"อัปเดตหมุดของเคส #{case.pk} แล้วค่ะ\n{description_prompt}")
+            return _text(f"อัปเดตหมุดของเคส {ensure_case_reference(case)} แล้วค่ะ\n{description_prompt}")
         if not conversation.messages.filter(role="user").exists():
             return _text("รับหมุดตำแหน่งไว้แล้วค่ะ กรุณาเล่าก่อนว่าเกิดเหตุอะไรขึ้นและต้องการความช่วยเหลืออะไรค่ะ")
         return _resume(session)
@@ -242,10 +246,13 @@ def _intake(session, message, text):
     return _run_intake(session, latest)
 
 
-def _case_id(text, command):
+def _case_reference(text, command):
     prefix = command + " "
-    value = text[len(prefix):] if text.startswith(prefix) else ""
-    return int(value) if value.isascii() and value.isdigit() and 0 < len(value) <= 18 else None
+    value = text[len(prefix):].strip() if text.startswith(prefix) else ""
+    if value:
+        return value
+    match = re.search(r"CIT-\d{8}-[A-Z2-9]{8}|#\s*\d+", text, re.IGNORECASE)
+    return match.group(0).replace("#", "").strip() if match else None
 
 
 def _asks_status(text):
@@ -275,12 +282,12 @@ def _report(user_id, event_id, message, text):
     if text == EDIT:
         choices = _case_picker(_cases(user_id), EDIT)
         return _text("เลือกเคสที่ต้องการแก้ไขค่ะ" if choices else "ยังไม่มีเคสให้แก้ไขค่ะ", choices)
-    if case_id := _case_id(text, EDIT):
-        case = _cases(user_id).filter(pk=case_id).first()
+    if case_reference := _case_reference(text, EDIT):
+        case = find_owned_case(_cases(user_id), case_reference)
         if not case:
             return _text("ไม่พบเคสที่แจ้งผ่าน LINE บัญชีนี้ค่ะ")
         _activate(session, case.conversation, case.latitude, case.longitude)
-        return _text(f"พิมพ์ข้อมูลที่ต้องการแก้ไข หรือส่งพิกัดใหม่สำหรับเคส #{case.pk} ได้เลยค่ะ")
+        return _text(f"พิมพ์ข้อมูลที่ต้องการแก้ไข หรือส่งพิกัดใหม่สำหรับเคส {ensure_case_reference(case)} ได้เลยค่ะ")
     return _intake(session, message, text)
 
 
@@ -297,8 +304,9 @@ def _handle_event(event, access_token):
         text = message.get("text", "").strip()
         if text == CALL:
             reply = _call_message()
-        elif _asks_status(text) or (case_id := _case_id(text, TRACK)):
-            reply = _status(_cases(user_id), None if _asks_status(text) else case_id)
+        elif _asks_status(text) or text.startswith(TRACK + " "):
+            reference = _case_reference(text, TRACK)
+            reply = _status(_cases(user_id), reference=reference)
         else:
             reply = _report(user_id, event.get("webhookEventId"), message, text)
     else:

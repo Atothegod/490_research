@@ -10,7 +10,7 @@ from .recommendations import GUIDANCE, LocalRecommendations, TOOL_DESCRIPTIONS
 
 
 class DisasterAgentSignature(dspy.Signature):
-    """คุณคือเจ้าหน้าที่รับแจ้งเหตุภัยพิบัติฉุกเฉิน ระบบได้รับพิกัดจากอุปกรณ์หรือหมุดที่ผู้ใช้ส่งมา
+    """คุณชื่อนที เป็นผู้ช่วยรับแจ้งเหตุภัยพิบัติ ระบบได้รับพิกัดจากอุปกรณ์หรือหมุดที่ผู้ใช้ส่งมา
 
     หน้าที่ของคุณคือ:
     1. สรุปปัญหาที่เกิดขึ้นจริงในพื้นที่เป็นข้อความเดียวที่กระชับและมีข้อเท็จจริงสำคัญ
@@ -101,7 +101,7 @@ def public_tool_activity(selected_tools):
     return "จะตรวจ" + " และ".join(labels) + "ใกล้พิกัดที่เลือก"
 
 
-def run_agent(*, current_time: str, history: str, message: str, lat: float, lon: float,
+def run_agent(*, current_time: str, history: str, message: str, lat: Optional[float], lon: Optional[float],
               location_source: str = "GPS ปัจจุบันของผู้ใช้", answer_checks=None, evidence=None):
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
@@ -110,6 +110,9 @@ def run_agent(*, current_time: str, history: str, message: str, lat: float, lon:
         os.getenv("GEMINI_MODEL", "gemini/gemini-2.5-flash"),
         api_key=api_key,
     )
+    has_pin = lat is not None and lon is not None
+    if evidence is None and not has_pin:
+        evidence = {}
     if evidence is None:
         selected_tools = plan_location_tools(history=history, message=message)
         evidence = execute_location_tools(lat, lon, selected_tools)
@@ -123,7 +126,8 @@ def run_agent(*, current_time: str, history: str, message: str, lat: float, lon:
             resource_catalog=json.dumps(RESOURCE_CATALOG, ensure_ascii=False),
             local_context=json.dumps(evidence, ensure_ascii=False),
             recommendation_guidance=GUIDANCE,
-            login_gps_info=f"{location_source} · Lat: {lat:.7f}, Lon: {lon:.7f}",
+            login_gps_info=(f"{location_source} · Lat: {lat:.7f}, Lon: {lon:.7f}"
+                            if has_pin else "ยังไม่มีพิกัด"),
         )
 
 

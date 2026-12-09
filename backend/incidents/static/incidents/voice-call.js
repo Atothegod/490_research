@@ -6,6 +6,33 @@
     const confirm = $('voiceConfirm');
     let call;
     let reviewChat;
+    const transcriptWrites = new WeakMap();
+
+    window.waitForVoiceTranscript = chat => transcriptWrites.get(chat);
+
+    function ingestTranscript(chat, role, content) {
+        const pin = chat.pin;
+        const write = (transcriptWrites.get(chat) || Promise.resolve()).then(async () => {
+            const response = await fetch('/api/chat/voice-transcript/', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+                body: JSON.stringify({conversation_id: chat.conversationId, role, content, pin}),
+            });
+            if (!response.ok) throw Error('บันทึกข้อความจากสายไม่สำเร็จ');
+            const data = await response.json();
+            chat.conversationId = data.conversation_id;
+            chat.voiceDraft = data.draft;
+            if (data.case) chat.incident = data.case;
+            save();
+            if (activeChat() === chat) {
+                renderCaseSummary(chat);
+                if (data.extraction_failed) status('บันทึกข้อความแล้ว แต่ยังสกัดร่างไม่ได้');
+            }
+        }).catch(() => {
+            if (activeChat() === chat) status('บันทึกข้อความจากสายไม่สำเร็จ ข้อความยังอยู่ในแชตนี้');
+        });
+        transcriptWrites.set(chat, write);
+    }
 
     function clearReview() {
         reviewChat = undefined;
@@ -38,6 +65,7 @@
     window.notifyVoicePin = chat => {
         if (!call?.ready || call.chat !== chat) return false;
         const landmark = chat.pin.landmark;
+        ingestTranscript(chat, 'user', landmark ? `จุดเกิดเหตุ: ${landmark}` : 'ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว');
         send(call, {realtimeInput: {text: landmark
             ? `ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว จุดสังเกต: ${landmark} ให้ถามต่อเฉพาะข้อมูลที่ยังขาด`
             : 'ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว ให้ถามต่อเฉพาะข้อมูลที่ยังขาด'}});
@@ -51,10 +79,14 @@
     }
 
     function appendTranscript(session, role) {
-        const content = session.transcript[role].trim();
+        let content = session.transcript[role].trim();
         session.transcript[role] = '';
+        const needsPin = role === 'assistant' && session.locationRequested && !session.chat.pin;
+        if (role === 'assistant') session.locationRequested = false;
+        if (needsPin && !content) content = 'กรุณาเลือกจุดเกิดเหตุจากปุ่มด้านล่างค่ะ';
         if (!content) return;
-        session.chat.messages.push({role, content});
+        session.chat.messages.push({role, content, ...(needsPin && {action: 'choose_location'})});
+        ingestTranscript(session.chat, role, content);
         if (role === 'user' && session.chat.title === 'แชตใหม่') {
             session.chat.title = content.slice(0, 40);
         }
@@ -120,8 +152,39 @@
         if (name === 'request_incident_location') {
             if (pin) return {id, name, response: {status: 'pin_available'}};
             if (activeChat() !== session.chat) return {id, name, response: {status: 'chat_not_open'}};
-            appendTranscript(session, 'user');
-            requestIncidentLocation(session.chat);
+            if (session.locating) return {id, name, response: {status: 'locating'}};
+            if (args?.use_current_location === true && navigator.geolocation && !session.chat.incident) {
+                session.locating = true;
+                const position = await new Promise(resolve => {
+                    navigator.geolocation.getCurrentPosition(resolve, () => resolve(null), {timeout: 8000});
+                });
+                session.locating = false;
+                if (call !== session || session.cancelledTools.has(id)) {
+                    return {id, name, response: {status: 'cancelled'}};
+                }
+                if (session.chat.pin) return {id, name, response: {status: 'pin_available'}};
+                if (position) {
+                    const {latitude, longitude} = position.coords;
+                    const currentPin = {latitude, longitude, landmark: ''};
+                    appendTranscript(session, 'user');
+                    for (const entry of session.chat.messages) {
+                        if (entry.action === 'choose_location') entry.completed = true;
+                    }
+                    session.chat.pin = currentPin;
+                    session.chat.messages.push({
+                        role: 'user', content: 'จุดเกิดเหตุ: ตำแหน่งปัจจุบัน',
+                        pin: currentPin, action: 'saved_location',
+                    });
+                    ingestTranscript(session.chat, 'user', 'จุดเกิดเหตุ: ตำแหน่งปัจจุบัน');
+                    save();
+                    if (activeChat() === session.chat) render();
+                    return {id, name, response: {status: 'pin_saved'}};
+                }
+            }
+            if (session.locationRequested || session.chat.messages.some(
+                entry => entry.action === 'choose_location' && !entry.completed
+            )) return {id, name, response: {status: 'already_requested'}};
+            session.locationRequested = true;
             return {id, name, response: {status: 'requested'}};
         }
         if (!pin) return {id, name, response: {status: 'location_unavailable'}};
@@ -152,7 +215,6 @@
         if (content) {
             if (content.interrupted) {
                 stopPlayback(session);
-                appendTranscript(session, 'assistant');
             }
             for (const [role, transcription] of [
                 ['user', content.inputTranscription],
@@ -160,7 +222,7 @@
             ]) {
                 if (!transcription) continue;
                 session.transcript[role] += transcription.text || '';
-                if (transcription.finished) appendTranscript(session, role);
+                if (role === 'user' && transcription.finished) appendTranscript(session, role);
             }
             if (!content.interrupted) {
                 for (const part of content.modelTurn?.parts || []) {
@@ -196,7 +258,7 @@
         ).join('\n');
         const locationContext = chat.pin
             ? `มีหมุดจุดเกิดเหตุแล้ว${chat.pin.landmark ? ` จุดสังเกตที่ผู้ใช้ระบุ: ${chat.pin.landmark}` : ''}`
-            : 'ยังไม่มีหมุดจุดเกิดเหตุ ให้ฟังรายละเอียดเหตุก่อน แล้วเรียก request_incident_location';
+            : 'ยังไม่มีหมุดจุดเกิดเหตุ ให้ฟังรายละเอียดเหตุก่อน แล้วถามว่าผู้ใช้อยู่ที่จุดเกิดเหตุและอนุญาตให้ใช้ตำแหน่งปัจจุบันไหม';
         const session = {
             chat, playing: new Set(), playAt: 0, transcript: {user: '', assistant: ''},
             cancelledTools: new Set(),

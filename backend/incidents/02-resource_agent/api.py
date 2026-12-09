@@ -15,6 +15,10 @@ from .v2 import build_area_plan as build_v2_plan
 
 @require_role("staff", api=True)
 def allocation_proposal_api(request, incident_id):
+    if Incident.objects.filter(pk=incident_id, latitude__isnull=True).exists() or Incident.objects.filter(
+        pk=incident_id, longitude__isnull=True,
+    ).exists():
+        return JsonResponse({"error": "เคสนี้ยังไม่มีพิกัดจุดเกิดเหตุ"}, status=400)
     try:
         proposal = build_proposal(incident_id)
     except Incident.DoesNotExist:
@@ -35,6 +39,8 @@ def area_allocation_plan_api(request):
     incidents = list(Incident.objects.filter(id__in=incident_ids))
     if not incidents:
         return JsonResponse({"error": "ไม่พบเหตุการณ์ในขอบเขตที่เลือก"}, status=404)
+    if any(row.latitude is None or row.longitude is None for row in incidents):
+        return JsonResponse({"error": "บางเคสยังไม่มีพิกัดจุดเกิดเหตุ กรุณาเลือกเคสที่มีพิกัด"}, status=400)
     scope = payload.get("scope") if isinstance(payload.get("scope"), dict) else {}
     plan = build_v1_plan(incidents, scope={
         "level": str(scope.get("level") or "selection")[:30],
@@ -56,6 +62,8 @@ def area_allocation_plan_v2_api(request):
     incidents = list(Incident.objects.filter(id__in=incident_ids))
     if not incidents:
         return JsonResponse({"error": "ไม่พบเหตุการณ์ในขอบเขตที่เลือก"}, status=404)
+    if any(row.latitude is None or row.longitude is None for row in incidents):
+        return JsonResponse({"error": "บางเคสยังไม่มีพิกัดจุดเกิดเหตุ กรุณาเลือกเคสที่มีพิกัด"}, status=400)
     scope = payload.get("scope") if isinstance(payload.get("scope"), dict) else {}
     plan = build_v2_plan(incidents, scope={
         "level": str(scope.get("level") or "selection")[:30],

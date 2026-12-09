@@ -17,6 +17,7 @@ class Conversation(models.Model):
     channel = models.CharField(max_length=7, choices=Channel.choices, default=Channel.UNKNOWN)
     citizen_session_id = models.UUIDField(null=True, blank=True, editable=False)
     line_user_id = models.CharField(max_length=200, blank=True)
+    voice_draft = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -40,8 +41,8 @@ class Incident(models.Model):
     conversation = models.OneToOneField(Conversation, on_delete=models.CASCADE, related_name="incident")
     external_incident_id = models.CharField(max_length=80, unique=True, null=True, blank=True)
     reported_at = models.DateTimeField(default=timezone.now, null=True, blank=True)
-    latitude = models.DecimalField(max_digits=10, decimal_places=7)
-    longitude = models.DecimalField(max_digits=10, decimal_places=7)
+    latitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
     tambon = models.CharField(max_length=120, blank=True)
     amphoe = models.CharField(max_length=120, blank=True)
     province = models.CharField(max_length=120, blank=True)

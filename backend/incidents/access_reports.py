@@ -25,7 +25,7 @@ def record_access_report(incident, message):
     kind = next((label for label, pattern in BLOCKAGES.items() if re.search(pattern, message)), None)
     if not kind or NON_REPORT.search(message):
         return {"should_check_plan_impact": False, "reason": "ไม่พบข้อมูลการปิดกั้นทางเข้าที่ชัดเจน"}
-    if not incident.is_same_as_login_location:
+    if not incident.is_same_as_login_location or incident.latitude is None or incident.longitude is None:
         return {"should_check_plan_impact": False, "reason": "ยังไม่มีพิกัดจุดที่ได้รับผลกระทบ"}
 
     report, created = AccessReport.objects.get_or_create(

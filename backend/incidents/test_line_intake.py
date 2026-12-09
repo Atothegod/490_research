@@ -34,8 +34,8 @@ class LineIntakeTests(TestCase):
             acknowledgement = self.send(location)
             self.assertEqual(agent.call_args.kwargs["message"], "น้ำท่วมหน้าบ้าน")
             first = Incident.objects.get(conversation__line_user_id="reporter")
-            self.assertIn(f"#{first.pk}", acknowledgement["text"])
-            self.assertIn(f"#{first.pk}", self.send("แจ้งเหตุน้ำท่วม")["text"])
+            self.assertIn(first.external_incident_id, acknowledgement["text"])
+            self.assertIn(first.external_incident_id, self.send("แจ้งเหตุน้ำท่วม")["text"])
             self.send("แจ้งเคสใหม่", event_id="new-1")
             self.assertIsNone(self.send("แจ้งเคสใหม่", event_id="new-1"))
             self.send(location)
@@ -134,11 +134,15 @@ class LineIntakeTests(TestCase):
             status=Incident.Status.REVIEWING, public_status_note="กำลังตรวจพิกัด",
         )
         with patch.object(line, "summarize_status", return_value="เจ้าหน้าที่กำลังตรวจพิกัด") as summarize:
-            self.assertIn("เจ้าหน้าที่กำลังตรวจพิกัด", self.send("ติดตามสถานะ")["text"])
+            latest = self.send("ติดตามสถานะ")
+            case.refresh_from_db()
+            self.assertIn("เจ้าหน้าที่กำลังตรวจพิกัด", latest["text"])
+            self.assertIn(case.external_incident_id, latest["text"])
             self.assertIn("กำลังตรวจสอบ", self.send("สถานะเคสของฉันเป็นอย่างไร")["text"])
+            self.assertIn(case.external_incident_id, self.send(f"ติดตามสถานะ {case.external_incident_id}")["text"])
             foreign_reply = self.send(f"ติดตามสถานะ {case.pk}", user_id="other")
             self.assertIn("ไม่พบเคส", foreign_reply["text"])
-            self.assertEqual(summarize.call_count, 2)
+            self.assertEqual(summarize.call_count, 3)
 
     def test_call_replies_with_blue_tel_button(self):
         message = self.send("โทรขอความช่วยเหลือ")

@@ -34,7 +34,7 @@ class IncidentAdmin(admin.ModelAdmin):
 class ConversationAdmin(admin.ModelAdmin):
     list_display = ("id", "channel", "created_at", "updated_at")
     list_filter = ("channel",)
-    readonly_fields = ("channel", "line_user_id", "created_at", "updated_at")
+    readonly_fields = ("channel", "line_user_id", "voice_draft", "created_at", "updated_at")
 
 
 @admin.register(Message)

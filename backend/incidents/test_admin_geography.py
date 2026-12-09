@@ -39,14 +39,15 @@ class IncidentAreaTests(TestCase):
             result = self.client.post(reverse("chat_api"), {
                 "message": "น้ำท่วมหน้าตลาด", "latitude": 7.00633, "longitude": 100.472435,
             }, content_type="application/json").json()
-        self.assertIn(f"เคส #{result['incident_id']}", result["reply"])
+        self.assertIn(result["case_reference"], result["reply"])
+        self.assertRegex(result["case_reference"], r"^CIT-\d{8}-[A-Z2-9]{8}$")
         self.assertEqual(result["area"], HAT_YAI)
         case = Incident.objects.get(pk=result["incident_id"])
         self.assertEqual(case.tambon, "หาดใหญ่")
         status = self.client.post(reverse("chat_api"), {
             "conversation_id": result["conversation_id"], "message": "สถานะเคสของฉันเป็นอย่างไร",
         }, content_type="application/json").json()
-        self.assertIn(f"เคส #{case.pk}", status["reply"])
+        self.assertIn(result["case_reference"], status["reply"])
         self.assertIn(case.get_status_display(), status["reply"])
         response = self.client.post(reverse("chat_api"), {
             "conversation_id": result["conversation_id"], "message": "หน้าตลาด",
