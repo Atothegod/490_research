@@ -1,6 +1,589 @@
-<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Citizen AI Chat</title><style>
-:root{--bg:#212121;--sidebar:#171717;--surface:#303030;--text:#ececec;--muted:#999}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text)}button,textarea{font:inherit}button{cursor:pointer}.app{display:flex;height:100dvh}.sidebar{width:260px;flex-shrink:0;background:var(--sidebar);padding:16px 12px;display:flex;flex-direction:column}.logo{font-size:19px;font-weight:700;padding:8px 12px 24px}.new-chat,.history-item,.side-link{color:var(--text);border:0;background:transparent;padding:12px;text-align:left;border-radius:10px;width:100%;display:block}.new-chat:hover,.history-item:hover,.side-link:hover,.history-item.active{background:#292929}.history-title{margin:28px 12px 10px;font-size:12px;color:var(--muted)}.history{overflow-y:auto;flex:1}.history-item{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.side-nav{padding-top:10px;border-top:1px solid #333}.side-link{font-size:13px;text-decoration:none}.profile{padding:14px 12px 4px;color:#bbb;font-size:12px}.main{flex:1;min-width:0;display:flex;flex-direction:column}.header{height:60px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;font-weight:600}.header-title{display:flex;align-items:center;gap:10px}.gps{font-size:11px;color:var(--muted);font-weight:400}.gps.ready{color:#53c783}.menu{display:none;background:none;border:none;color:#fff;font-size:22px}.messages{flex:1;overflow-y:auto;padding:24px;scroll-behavior:smooth}.chat-content{max-width:760px;margin:auto}.welcome{min-height:55vh;display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:center;text-align:center}.welcome strong{font-size:26px}.welcome span{font-size:14px;color:var(--muted);max-width:440px;line-height:1.6}.message{display:flex;margin-bottom:26px;line-height:1.8;font-size:15px}.message.user{justify-content:flex-end}.message.assistant{justify-content:flex-start}.message.user .bubble{background:var(--surface);border-radius:20px;padding:10px 17px;max-width:80%;white-space:pre-wrap;overflow-wrap:anywhere}.message.assistant .bubble{width:100%;white-space:pre-wrap;overflow-wrap:anywhere}.typing{color:var(--muted)}.composer-wrapper{max-width:800px;width:100%;margin:auto;padding:0 18px 14px}.composer{background:var(--surface);border-radius:24px;padding:15px}textarea{width:100%;color:#fff;background:transparent;border:0;outline:none;resize:none;font-size:15px;max-height:180px;min-height:45px;display:block}.composer-bottom{display:flex;align-items:center;justify-content:space-between}.tool-btn{background:transparent;color:#ccc;border:0;font-size:20px}.send-btn{background:#fff;color:#111;border:0;border-radius:50%;width:34px;height:34px;font-size:20px;font-weight:bold}.send-btn:disabled{opacity:.4}.notice{color:#858585;text-align:center;font-size:11px;margin-top:10px}.overlay{display:none}@media(max-width:700px){.sidebar{position:fixed;z-index:20;height:100%;transform:translateX(-100%);transition:transform .25s}.sidebar.open{transform:none}.sidebar.open+.overlay{display:block;position:fixed;z-index:15;inset:0;background:#0008}.menu{display:block}.header{padding:0 16px}.messages{padding:18px}.welcome strong{font-size:22px}.gps{display:none}}
-</style></head><body><div class="app"><aside class="sidebar" id="sidebar"><div class="logo">✳ Citizen AI</div><button class="new-chat" onclick="newChat()">✎ &nbsp; แชตใหม่</button><div class="history-title">แชตของคุณ</div><div class="history" id="history"></div><nav class="side-nav"><a class="side-link" href="/dashboard/">⌖ &nbsp; แผนที่สถานการณ์</a><a class="side-link" href="/taxonomy/">◉ &nbsp; Taxonomy Explorer</a></nav><div class="profile">ศูนย์ประสานเหตุประชาชน</div></aside><div class="overlay" onclick="toggleSidebar()"></div><main class="main"><header class="header"><button class="menu" onclick="toggleSidebar()">☰</button><div class="header-title"><span>เจ้าหน้าที่รับแจ้งเหตุ AI ▾</span><span class="gps" id="status">กำลังขอพิกัด…</span></div><button class="tool-btn" onclick="newChat()" title="แชตใหม่">✎</button></header><section class="messages" id="messages"><div class="chat-content" id="chatContent"></div></section><div class="composer-wrapper"><form class="composer" id="chatForm"><textarea id="prompt" placeholder="เล่าสถานการณ์และความช่วยเหลือที่ต้องการ" rows="2"></textarea><div class="composer-bottom"><button class="tool-btn" type="button" title="พิกัดปัจจุบัน">⌖</button><button class="send-btn" id="sendBtn" type="submit">↑</button></div></form><div class="notice">AI อาจให้ข้อมูลผิดพลาด โปรดตรวจสอบข้อมูลสำคัญ • กรณีอันตรายถึงชีวิตให้โทรสายด่วนในพื้นที่</div></div></main></div><script>
-const STORAGE_KEY='citizen-ai-chat-v2',START_MESSAGE='สวัสดีค่ะ ฉันคือเจ้าหน้าที่ช่วยรับแจ้งเหตุ กรุณาเล่าสถานการณ์ที่เกิดขึ้นและความช่วยเหลือที่ต้องการได้เลยค่ะ ระบบกำลังตรวจสอบพิกัดของคุณเพื่อช่วยระบุตำแหน่งเหตุ';let chats=[],currentId=null,coords=null,busy=false;const $=id=>document.getElementById(id);function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify({chats,currentId}))}function load(){try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY));chats=Array.isArray(s?.chats)?s.chats:[];currentId=s?.currentId||null}catch{chats=[]}if(!chats.some(c=>c.id===currentId))currentId=chats[0]?.id||null;if(!currentId)newChat();else render()}function activeChat(){return chats.find(c=>c.id===currentId)}function newChat(){currentId=crypto.randomUUID();chats.unshift({id:currentId,title:'แชตใหม่',conversationId:null,messages:[{role:'assistant',content:START_MESSAGE}]});save();render();$('sidebar').classList.remove('open');$('prompt').focus()}function switchChat(id){currentId=id;save();render();$('sidebar').classList.remove('open')}function toggleSidebar(){$('sidebar').classList.toggle('open')}function render(){const history=$('history');history.replaceChildren();for(const chat of chats){const btn=document.createElement('button');btn.className='history-item'+(chat.id===currentId?' active':'');btn.textContent=chat.title;btn.onclick=()=>switchChat(chat.id);history.appendChild(btn)}const content=$('chatContent');content.replaceChildren();const chat=activeChat();if(!chat?.messages.length){const welcome=document.createElement('div');welcome.className='welcome';welcome.innerHTML='<strong>มีอะไรให้ช่วยไหม?</strong><span>เล่าสถานการณ์ ความต้องการ และจำนวนผู้ประสบเหตุให้ฉันทราบได้เลย</span>';content.appendChild(welcome);return}for(const m of chat.messages)appendMessage(m.role,m.content);scrollBottom()}function appendMessage(role,text,typing=false){const wrap=document.createElement('div');wrap.className='message '+(role==='user'?'user':'assistant');const bubble=document.createElement('div');bubble.className='bubble'+(typing?' typing':'');bubble.textContent=text;wrap.appendChild(bubble);$('chatContent').appendChild(wrap);return bubble}function scrollBottom(){const area=$('messages');area.scrollTop=area.scrollHeight}function csrf(){return document.cookie.split('; ').find(x=>x.startsWith('csrftoken='))?.split('=')[1]||''}
-navigator.geolocation.getCurrentPosition(p=>{coords={latitude:p.coords.latitude,longitude:p.coords.longitude};$('status').textContent=`● ${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`;$('status').classList.add('ready')},()=>{$('status').textContent='ไม่สามารถอ่าน GPS ได้'});$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendMessage()}});$('chatForm').onsubmit=e=>{e.preventDefault();sendMessage()};async function sendMessage(){const input=$('prompt'),text=input.value.trim();if(!text||busy)return;if(!coords){alert('กรุณาอนุญาตการเข้าถึงพิกัดก่อน');return}busy=true;$('sendBtn').disabled=true;const chatId=currentId,chat=activeChat();chat.messages.push({role:'user',content:text});if(chat.title==='แชตใหม่')chat.title=text.slice(0,40);input.value='';render();const bubble=appendMessage('assistant','กำลังประมวลผลข้อมูล…',true);scrollBottom();try{const r=await fetch('/api/chat/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({...coords,message:text,conversation_id:chat.conversationId})}),data=await r.json();if(!r.ok)throw Error(data.error||'เกิดข้อผิดพลาด');chat.conversationId=data.conversation_id;chat.messages.push({role:'assistant',content:data.reply});if(currentId===chatId){bubble.classList.remove('typing');bubble.textContent=data.reply;scrollBottom()}save()}catch(error){if(currentId===chatId){bubble.classList.remove('typing');bubble.textContent=error.message}}finally{busy=false;$('sendBtn').disabled=false;save()}}load();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+  content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#FFFFFF">
+<title>แจ้งเหตุน้ำท่วม · ศูนย์ประสานเหตุประชาชน</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --ink: #121A4A; --ink-2: #38406A; --muted: #5A6387; --edge: #8A93A5; --line: #E6EAF4; --line-2: #D5DCE7;
+  --soft: #F3F5FA; --bubble: #F6F8FC; --blue: #2F55F4; --blue-d: #2443D6; --blue-50: #EEF2FF; --navy: #16205C;
+  --ok: #16A34A; --warn: #6B5200; --err: #B91C1C; --open: #1D4FC4; --open-bg: #E8F0FF;
+  --r-sm: 8px; --r: 16px; --full: 999px; --app-h: 100dvh;
+  --shadow: 0 1px 2px rgba(18, 26, 74, .04), 0 16px 40px rgba(30, 50, 140, .07);
+  --ui: "Outfit", "Anuphan", "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, sans-serif;
+  --read: "IBM Plex Sans Thai Looped", "Noto Sans Thai Looped", "Outfit", system-ui, sans-serif;
+  font-family: var(--ui);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; overscroll-behavior: none; }
+body { margin: 0; color: var(--ink); overflow: hidden; }
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; line-height: 1.5; } button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--blue-d); outline-offset: 3px; }
+button { transition: transform .18s ease, background-color .18s ease, color .18s ease; }
+button:active:not(:disabled) { transform: scale(.97); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
+  stroke-linejoin: round; flex-shrink: 0; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes rpl { to { transform: scale(1); opacity: 0; } }
+@keyframes popin { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes nudge { 40% { transform: translateY(-4px); } }
+@keyframes fly { 35% { transform: translateX(5px) scale(.96); } }
+@keyframes hop { 40% { transform: translateY(-5px); opacity: 1; } 0%, 80% { opacity: .3; } }
+
+.bg { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none;
+  background: linear-gradient(100deg, #8593F3 0%, #C3CBFA 9%, #F0F2FF 24%, #FBFCFF 40%, #FBFDFF 60%, #EDF7FE 78%, #B9E1F9 92%, #86C8F1 100%); }
+.blob { position: absolute; border-radius: 50%; filter: blur(240px); }
+.blob.b1 { left: -560px; top: -300px; width: 1100px; height: 1100px; background: #3F4FE0; opacity: .14; }
+.blob.b2 { right: -560px; top: 120px; width: 1100px; height: 1100px; background: #2FA4EC; opacity: .13; }
+.blob.b3 { display: none; }
+.water { position: fixed; z-index: 0; inset: auto 0 0; height: 170px; pointer-events: none; opacity: .7; }
+.waves { position: absolute; inset: 0; width: 100%; height: 100%; }
+.send, .new-case, .links a { position: relative; overflow: hidden; }
+.rpl { position: absolute; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .2;
+  transform: scale(0); animation: rpl .6s ease-out forwards; }
+
+.stage { position: relative; z-index: 1; height: var(--app-h); transform: translateY(var(--vv-top, 0px)); max-width: 1480px; margin: 0 auto; padding: 20px;
+  display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; }
+.panel { background: rgba(255, 255, 255, .92); border: 1px solid rgba(255, 255, 255, .9); border-radius: var(--r);
+  box-shadow: var(--shadow); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.avatar { --accent: #7FC4FF; width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center;
+  border-radius: var(--r-sm); color: #fff; background: var(--navy); }
+.avatar svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.avatar.xs { --accent: #5AA9F0; width: 32px; height: 32px; border-radius: var(--full); color: var(--blue-d);
+  background: #fff; border: 1px solid var(--line-2); }
+.avatar.xs svg { width: 22px; height: 22px; stroke-width: 2.4; }
+.icon-btn { width: 44px; height: 44px; display: none; place-items: center; flex-shrink: 0; border: 1px solid var(--line-2);
+  border-radius: var(--r-sm); background: #fff; color: var(--ink); }
+
+.side { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 24px; }
+.side-head { display: flex; align-items: center; gap: 14px; padding-bottom: 20px; }
+.who { flex: 1; min-width: 0; }
+.side-head h1 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.35; }
+.online { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.online::before { content: ""; width: 8px; height: 8px; border-radius: var(--full); background: var(--ok);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, .18); }
+.blk { display: grid; gap: 8px; padding: 18px 0; border-top: 1px solid var(--line); }
+.lbl { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.ticket { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.ticket.on { font-size: 32px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.ticket-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.copy { min-height: 44px; padding: 0 14px; border-radius: var(--full); border: 1px solid var(--line-2); background: #fff;
+  font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.copy:hover { border-color: var(--blue-d); color: var(--blue-d); }
+.copy[hidden] { display: none; }
+.sub { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.sub:empty { display: none; }
+.pill { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--full);
+  font-size: 15px; font-weight: 600; line-height: 1.6; background: var(--soft); color: var(--ink-2); }
+.pill[data-s="open"] { background: var(--open-bg); color: var(--open); }
+.pill[data-s="open"]::before { content: ""; width: 8px; height: 8px; border-radius: var(--full); background: currentColor; }
+.new-case { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+  border: 1px solid var(--line-2); border-radius: var(--r-sm); background: transparent; font-size: 15px; font-weight: 600;
+  color: var(--ink-2); }
+.new-case:hover { background: var(--soft); color: var(--ink); }
+.scrim { display: none; }
+
+main { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.chat-head { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+.links { display: flex; gap: 4px; order: 3; margin-left: auto; }
+.links a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: var(--r-sm);
+  font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.links a:hover { color: var(--blue-d); background: var(--soft); }
+.links a.active { color: var(--blue-d); background: var(--blue-50); font-weight: 600; }
+.stepper { display: flex; align-items: center; flex-shrink: 0; margin: 0; padding: 0; list-style: none; }
+.stepper li { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.stepper li + li::before { content: ""; width: 28px; height: 2px; margin: 0 10px; border-radius: 2px; background: var(--line-2); }
+.stepper li[data-st="done"] + li::before { background: var(--blue-d); }
+.stepper .dot { width: 26px; height: 26px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--full);
+  border: 2px solid var(--edge); background: #fff; font-size: 13px; font-weight: 700; color: var(--muted); }
+.stepper .dot svg { width: 14px; height: 14px; stroke-width: 3; }
+.stepper li[data-st="current"] { color: var(--ink); font-weight: 700; }
+.stepper li[data-st="current"] .dot { border-color: var(--blue-d); color: var(--blue-d); box-shadow: 0 0 0 4px rgba(36, 67, 214, .14); }
+.stepper li[data-st="done"] { color: var(--ink-2); }
+.stepper li[data-st="done"] .dot { border-color: var(--blue-d); background: var(--blue-d); color: #fff; }
+.mticket { display: none; }
+.side-links { display: none; }
+
+.messages { flex: 1; min-height: 0; overflow-y: auto; padding: 28px 24px 16px; }
+.feed { display: flex; flex-direction: column; gap: 16px; }
+.msg { display: flex; gap: 12px; align-items: flex-start; animation: rise .4s ease both; }
+.msg.user { justify-content: flex-end; }
+.msg.still { animation: none; }
+.bubble { max-width: min(65ch, 100%); min-width: 0; padding: 14px 18px; font-family: var(--read); font-size: 17px; line-height: 1.75;
+  white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 4px var(--r) var(--r); background: var(--bubble);
+  border: 1px solid var(--line); }
+.user .bubble { max-width: min(60ch, 88%); border-radius: var(--r) 4px var(--r) var(--r); background: var(--blue-d); color: #fff;
+  border-color: transparent; }
+.t { display: block; margin-top: 4px; font-family: var(--ui); font-size: 12px; text-align: right; opacity: .8; }
+.err .bubble { background: #FFF5F5; border-color: #FECACA; color: var(--err); }
+.err .bubble button { display: block; min-height: 44px; margin-top: 8px; padding: 0 16px; border-radius: var(--full);
+  border: 1px solid currentColor; background: #fff; color: var(--err); font-weight: 600; }
+.dots { display: inline-flex; gap: 4px; margin-right: 8px; }
+.dots i { width: 6px; height: 6px; border-radius: var(--full); background: var(--blue-d); animation: hop 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+.bot:not(.still) .avatar.xs { animation: popin .45s .1s ease both; }
+.pop { animation: popin .5s ease; }
+.loc.pop svg { animation: nudge .6s ease; }
+.send.fly { animation: fly .4s ease; }
+
+.foot { display: grid; gap: 10px; padding: 12px 24px 20px; border-top: 1px solid var(--line); }
+.loc { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.loc svg { color: var(--blue-d); }
+.loc span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loc[data-s="pending"] { color: var(--warn); } .loc[data-s="pending"] svg { color: var(--warn); }
+.loc[data-s="err"] { color: var(--err); } .loc[data-s="err"] svg { color: var(--err); }
+.loc button { flex-shrink: 0; min-height: 44px; padding: 0 8px; border: 0; background: none; font-size: 14px; font-weight: 600;
+  color: var(--blue-d); text-decoration: underline; text-underline-offset: 3px; }
+.loc button:hover { color: var(--navy); }
+.loc button[hidden] { display: none; }
+.composer { display: flex; gap: 10px; align-items: flex-end; }
+.composer textarea { flex: 1; min-width: 0; min-height: 56px; max-height: 160px; padding: 14px 18px; resize: none;
+  border-radius: var(--r); border: 0; box-shadow: inset 0 0 0 1.5px var(--edge); background: #fff; font-family: var(--read);
+  font-size: 17px; line-height: 1.6; outline: 0; transition: box-shadow .2s; }
+.composer textarea:focus { box-shadow: inset 0 0 0 2px var(--blue-d), 0 0 0 4px rgba(36, 67, 214, .16); }
+.composer textarea::placeholder { color: #6B7280; }
+.send { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 96px; min-height: 56px;
+  padding: 0 22px; border: 0; border-radius: var(--r); background: var(--blue-d); color: #fff; font-size: 17px; font-weight: 700; }
+.send:hover:not(:disabled) { background: var(--navy); }
+.send:disabled { background: #E5E8EF; color: var(--muted); }
+
+dialog { width: min(620px, calc(100% - 24px)); padding: 0; overflow: hidden; color: var(--ink); border: 0;
+  border-radius: var(--r); background: #fff; box-shadow: 0 30px 80px rgba(18, 26, 74, .25); }
+dialog::backdrop { background: rgba(18, 26, 74, .4); }
+dialog[open] { animation: rise .3s ease both; }
+.dlg-head { display: flex; align-items: center; gap: 12px; padding: 18px 18px 4px 24px; }
+.dlg-head h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 700; }
+.dlg-head button { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line-2);
+  border-radius: var(--r-sm); background: #fff; }
+.dlg-hint { margin: 0; padding: 0 24px 12px; font-size: 15px; color: var(--muted); }
+#pinMap { height: min(380px, 52dvh); margin: 0 24px; border-radius: var(--r-sm); overflow: hidden; background: #E2E8F0;
+  border: 1px solid var(--line-2); }
+.map-msg { display: grid; place-items: center; height: 100%; font-size: 15px; color: var(--muted); }
+.pin-read { margin: 10px 24px 0; font-size: 14px; color: var(--muted); }
+.dlg-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 24px 20px; }
+.dlg-foot .sp { flex: 1; }
+.ghost { min-height: 48px; padding: 0 18px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: #fff;
+  font-size: 15px; font-weight: 600; }
+.ghost:hover { border-color: var(--blue-d); color: var(--blue-d); }
+.ghost[hidden] { display: none; }
+.dlg-foot .send { min-height: 48px; font-size: 16px; }
+
+@media (max-width: 1440px) {
+  .stepper li:not([data-st="current"]) .lab { display: none; }
+  .stepper li + li::before { width: 16px; margin: 0 6px; }
+}
+@media (max-width: 1100px) {
+  .stage { grid-template-columns: 300px minmax(0, 1fr); gap: 14px; padding: 14px; }
+  .stepper li:not([data-st="current"]) .lab { display: none; }
+  .stepper li + li::before { width: 16px; margin: 0 6px; }
+  .links a { width: 44px; padding: 0; justify-content: center; } .links a span { display: none; }
+}
+@media (max-width: 860px) {
+  .blob { display: none; }
+  .stage { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .panel { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  main.panel { border-radius: 0; border: 0; background: #fff; }
+  .icon-btn { display: grid; }
+  .side { position: fixed; z-index: 40; inset: 0 auto 0 0; width: min(88vw, 360px); border-radius: 0 var(--r) var(--r) 0;
+    background: #fff; transform: translateX(-105%); visibility: hidden;
+    transition: transform .3s ease, visibility 0s .3s; }
+  .side.open { transform: none; visibility: visible; transition: transform .3s ease; }
+  .scrim.on { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(18, 26, 74, .35); }
+  .chat-head { gap: 6px; padding: 8px 10px; }
+  .links { gap: 0; }
+  .stepper .lab { display: none; }
+  .stepper .dot { width: 22px; height: 22px; font-size: 12px; }
+  .stepper li + li::before { width: 10px; margin: 0 4px; }
+  .mticket { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--full); border: 0;
+    background: var(--blue-50); color: var(--blue-d); font-size: 15px; font-weight: 700; }
+  .mticket[hidden] { display: none; }
+  .messages { padding: 16px 12px 12px; }
+  .msg .avatar { display: none; }
+  .bubble { max-width: 86%; font-size: 16px; padding: 12px 15px; }
+  .user .bubble { max-width: 82%; }
+  .foot { padding: 8px 10px 12px; gap: 6px; }
+  .composer { gap: 8px; }
+  .composer textarea { min-height: 52px; padding: 12px 14px; font-size: 16px; }
+  .send { min-width: 72px; min-height: 52px; padding: 0 16px; font-size: 16px; }
+  dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: var(--r) var(--r) 0 0; }
+}
+@media (max-width: 860px) {
+  body { position: fixed; inset: 0; }
+  .links { gap: 0; }
+  .links a { width: 40px; min-height: 44px; }
+  .chat-head { min-height: 60px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; gap: 10px; }
+  .mticket { margin-left: 0; }
+  .messages { background: #F5F7FB; }
+  .msg:not(.user) .bubble { background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(18, 26, 74, .04); }
+  .foot { padding: 8px 12px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+  .loc { gap: 6px; min-height: 36px; padding: 0 4px 0 10px; border-radius: var(--full); background: var(--soft); font-size: 13px; }
+  .loc[data-s="err"] { background: #FEF2F2; }
+  .loc[data-s="ok"], .loc[data-s="pin"] { background: var(--blue-50); }
+  .loc button { min-height: 36px; padding: 0 8px; font-size: 13px; }
+  .composer textarea { border-radius: 26px; padding: 13px 18px; }
+  .send { width: 52px; min-width: 52px; height: 52px; min-height: 52px; padding: 0; border-radius: 50%; }
+  .send span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .send svg { width: 22px; height: 22px; }
+  .side-links { display: none; gap: 4px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); }
+  .side-links a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: var(--r-sm);
+    color: var(--ink-2); font-size: 15px; font-weight: 500; text-decoration: none; }
+  .side-links a:hover { background: var(--soft); color: var(--blue-d); }
+  .side-links + .new-case { margin-top: 8px; }
+}
+@media (max-width: 360px) { .links a.active { display: none; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: #fff; }
+  .bg, .water { display: none; }
+  body { background: #F3F5FA; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+  <symbol id="mark" viewBox="0 0 28 28"><path d="M4 11.5c2.3-2 4.7-2 7 0s4.7 2 7 0 4.7-2 6-.6"/>
+    <path style="stroke: var(--accent, currentColor)" d="M4 17.5c2.3-2 4.7-2 7 0s4.7 2 7 0 4.7-2 6-.6"/></symbol>
+  <symbol id="chat" viewBox="0 0 24 24"><path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="currentColor" fill-opacity=".16"/><path d="M8 10h8M8 13h5"/></symbol>
+  <symbol id="map" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13L9 17z" fill="currentColor" fill-opacity=".16" stroke="none"/>
+    <path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13"/></symbol>
+  <symbol id="tree" viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="5" rx="1.5" fill="currentColor" fill-opacity=".16"/>
+    <rect x="14" y="4" width="6" height="5" rx="1.5"/><rect x="14" y="15" width="6" height="5" rx="1.5" fill="currentColor" fill-opacity=".16"/>
+    <path d="M7 9v8.5h7M17 9v6"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" fill="currentColor" fill-opacity=".16"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+<div class="bg" aria-hidden="true">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+</div>
+
+<div class="water" aria-hidden="true">
+  <svg class="waves" viewBox="0 0 400 160" preserveAspectRatio="none">
+    <path d="M0 60 C 60 30, 120 90, 200 60 S 340 30, 400 55 V160 H0 Z" fill="#2F55F4" opacity=".07"/>
+    <path d="M0 90 C 70 60, 140 120, 210 90 S 350 62, 400 88 V160 H0 Z" fill="#3B8BF5" opacity=".09"/>
+    <path d="M0 118 C 80 96, 150 140, 230 118 S 360 98, 400 116 V160 H0 Z" fill="#4FC3F7" opacity=".12"/>
+  </svg>
+</div>
+
+<div class="stage">
+  <div class="scrim" id="scrim"></div>
+  <aside class="side panel" id="sidebar" aria-label="ข้อมูลเรื่องแจ้งเหตุ">
+    <div class="side-head">
+      <span class="avatar" aria-hidden="true"><svg viewBox="0 0 28 28"><use href="#mark"/></svg></span>
+      <div class="who"><h1>แจ้งเหตุน้ำท่วม</h1><div class="online">พร้อมรับแจ้งเหตุ</div></div>
+      <button class="icon-btn" id="closeBtn" type="button" aria-label="ปิดแผงข้อมูล"><svg class="i"><use href="#x"/></svg></button>
+    </div>
+
+    <div class="blk"><h2 class="lbl">เลขแจ้งเหตุ</h2>
+      <div class="ticket-row"><p class="ticket" id="ticket"></p><button class="copy" id="copyBtn" type="button" hidden>คัดลอก</button></div>
+      <p class="sub" id="ticketSub"></p></div>
+    <div class="blk"><h2 class="lbl">สถานะเรื่อง</h2><span class="pill" id="status"></span></div>
+
+    <nav class="side-links" aria-label="หน้าอื่น">
+      <a href="/dashboard/"><svg class="i" aria-hidden="true"><use href="#map"/></svg>แผนที่สถานการณ์</a>
+      <a href="/taxonomy/"><svg class="i" aria-hidden="true"><use href="#tree"/></svg>จัดกลุ่มเหตุ</a>
+    </nav>
+    <button class="new-case" id="newBtn" type="button"><svg class="i" aria-hidden="true"><use href="#plus"/></svg>แจ้งเหตุใหม่</button>
+  </aside>
+
+  <main class="panel" id="main" aria-label="แชตแจ้งเหตุ">
+    <header class="chat-head">
+      <button class="icon-btn" id="menuBtn" type="button" aria-label="เปิดข้อมูลเรื่องแจ้งเหตุ"
+        aria-controls="sidebar" aria-expanded="false"><svg class="i"><use href="#menu"/></svg></button>
+      <nav class="links" aria-label="หน้าอื่น">
+        <a href="/" title="แจ้งเหตุ" class="active" aria-current="page"><svg class="i" aria-hidden="true"><use href="#chat"/></svg><span>แจ้งเหตุ</span></a>
+        <a href="/dashboard/" title="แผนที่สถานการณ์"><svg class="i" aria-hidden="true"><use href="#map"/></svg><span>แผนที่สถานการณ์</span></a>
+        <a href="/taxonomy/" title="จัดกลุ่มเหตุ"><svg class="i" aria-hidden="true"><use href="#tree"/></svg><span>จัดกลุ่มเหตุ</span></a>
+      </nav>
+      <button class="mticket" id="mticket" type="button" hidden aria-label="ดูข้อมูลเรื่องแจ้งเหตุ"></button>
+      <ol class="stepper" id="step" aria-label="ขั้นตอนการแจ้งเหตุ">
+        <li><span class="dot"></span><span class="lab">เล่าเหตุการณ์</span></li>
+        <li><span class="dot"></span><span class="lab">กำลังรับเรื่อง</span></li>
+        <li><span class="dot"></span><span class="lab">เปิดเรื่องแล้ว</span></li>
+      </ol>
+    </header>
+    <section class="messages" id="messages" aria-label="บทสนทนา">
+      <div class="feed" id="feed" role="log" aria-live="polite"></div>
+    </section>
+    <div class="foot">
+      <div class="loc" id="loc" role="status">
+        <svg class="i" aria-hidden="true"><use href="#pin"/></svg><span id="locText"></span>
+        <button type="button" id="locRetry" hidden>ลองอีกครั้ง</button>
+        <button type="button" id="pinBtn">ปรับหมุด</button>
+      </div>
+      <form class="composer" id="form">
+        <label class="sr-only" for="prompt">เล่าเหตุที่พบ สถานที่ และเวลาที่เกิดเหตุ</label>
+        <textarea id="prompt" rows="1" placeholder="เกิดอะไรขึ้น ที่ไหน เมื่อไร…"></textarea>
+        <button class="send" id="sendBtn" type="submit"><span>ส่ง</span><svg class="i" aria-hidden="true"><use href="#send"/></svg></button>
+      </form>
+    </div>
+  </main>
+</div>
+
+<dialog id="pinDlg" aria-labelledby="pinTitle">
+  <div class="dlg-head"><h2 id="pinTitle">ปักหมุดจุดเกิดเหตุ</h2>
+    <button type="button" data-close aria-label="ปิด"><svg class="i"><use href="#x"/></svg></button></div>
+  <p class="dlg-hint">ลากหมุดสีแดง หรือแตะบนแผนที่ให้ตรงจุดที่เกิดเหตุ</p>
+  <div id="pinMap"><div class="map-msg">กำลังโหลดแผนที่…</div></div>
+  <p class="pin-read" id="pinRead" aria-live="polite"></p>
+  <div class="dlg-foot">
+    <button class="ghost" type="button" id="pinGps">ใช้ตำแหน่งปัจจุบัน</button><span class="sp"></span>
+    <button class="ghost" type="button" data-close>ยกเลิก</button>
+    <button class="send" type="button" id="pinOk">ใช้จุดนี้</button>
+  </div>
+</dialog>
+
+<script>
+const KEY = 'flood-chat-v3';
+const START = 'สวัสดีค่ะ ผู้ช่วย AI รับแจ้งเหตุน้ำท่วมยินดีให้บริการค่ะ\n\n'
+  + 'ช่วยคุณได้ดังนี้\n'
+  + '• รับแจ้งเหตุน้ำท่วม คนติดค้าง ผู้บาดเจ็บ และผู้ที่ต้องการความช่วยเหลือ\n'
+  + '• เปิดเรื่องและออกเลขแจ้งเหตุให้ทันทีเมื่อรับทราบปัญหา\n'
+  + '• ส่งต่อตำแหน่งและรายละเอียดให้เจ้าหน้าที่\n\n'
+  + 'บอกได้เลยค่ะว่าเกิดอะไรขึ้น ที่ไหน';
+const GPS_ERR = ['', 'ไม่ได้รับอนุญาตให้เข้าถึงตำแหน่ง', 'หาตำแหน่งไม่เจอ', 'หาตำแหน่งไม่ทันเวลา'];
+const $ = id => document.getElementById(id), prompt = $('prompt');
+let shown = 0, state, coords = null, gpsErr = '', busy = false;
+
+const fresh = () => ({ conversationId: null, incident: null, messages: [{ role: 'assistant', content: START }] });
+const save = () => localStorage.setItem(KEY, JSON.stringify(state));
+const csrf = () => document.cookie.split('; ').find(x => x.startsWith('csrftoken='))?.split('=')[1] || '';
+const toBottom = () => { $('messages').scrollTop = $('messages').scrollHeight; };
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+
+const hhmm = ms => new Date(ms).toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' });
+let prevCase = '';
+function renderCase() {
+  const id = state.incident?.incident_id, started = state.messages.some(m => m.role === 'user');
+  $('ticket').textContent = id ? '#' + id : 'เริ่มสนทนาเพื่อเปิดเรื่อง';
+  $('ticket').classList.toggle('on', !!id);
+  $('copyBtn').hidden = !id;
+  $('ticketSub').textContent = id ? 'ใช้เลขนี้อ้างอิงเมื่อติดต่อเจ้าหน้าที่' : '';
+  $('mticket').hidden = !id; $('mticket').textContent = id ? '#' + id : '';
+  $('status').dataset.s = id ? 'open' : 'none';
+  $('status').textContent = id ? 'เปิดเรื่องแล้ว' + (state.openedAt ? ' · ' + hhmm(state.openedAt) : '') : 'ยังไม่เปิดเรื่อง';
+  const at = id ? 3 : started ? 1 : 0;
+  [...$('step').children].forEach((li, k) => {
+    const st = k < at ? 'done' : k === at ? 'current' : 'todo';
+    li.dataset.st = st;
+    st === 'current' ? li.setAttribute('aria-current', 'step') : li.removeAttribute('aria-current');
+    const dot = li.querySelector('.dot');
+    if (st === 'done') dot.innerHTML = '<svg class="i" aria-hidden="true"><use href="#check"/></svg>';
+    else dot.textContent = k + 1;
+  });
+  const key = [id, at].join('|');
+  if (prevCase && key !== prevCase) {
+    if (id) { pop($('ticket')); pop($('mticket')); }
+    pop($('status'));
+    const li = $('step').children[Math.min(at, 2)]; if (li) pop(li.querySelector('.dot'));
+  }
+  prevCase = key;
+}
+$('copyBtn').onclick = async () => {
+  const b = $('copyBtn');
+  try { await navigator.clipboard.writeText($('ticket').textContent); b.textContent = 'คัดลอกแล้ว'; }
+  catch { b.textContent = 'คัดลอกไม่ได้'; }
+  setTimeout(() => { b.textContent = 'คัดลอก'; }, 1600);
+};
+$('mticket').onclick = () => toggleSide(true);
+
+function add(role, text, cls = '', at = null) {
+  const m = el('div', { className: `msg ${role === 'user' ? 'user' : 'bot'} ${cls}` });
+  if (role !== 'user') {
+    const av = el('span', { className: 'avatar xs' });
+    av.innerHTML = '<svg viewBox="0 0 28 28" aria-hidden="true"><use href="#mark"/></svg>';
+    m.append(av);
+  }
+  m.append(el('div', { className: 'bubble' },
+    el('span', { className: 'sr-only', textContent: role === 'user' ? 'คุณ: ' : 'ผู้ช่วยรับแจ้งเหตุ: ' }), text,
+    ...(at ? [el('time', { className: 't', dateTime: new Date(at).toISOString(), textContent: hhmm(at) })] : [])));
+  $('feed').append(m);
+  return m;
+}
+function render() {
+  $('feed').replaceChildren();
+  state.messages.forEach((m, i) => add(m.role, m.content, i < shown ? 'still' : '', m.at));
+  shown = state.messages.length;
+  renderCase(); renderLoc(); ui(); toBottom();
+}
+function ui() { $('sendBtn').disabled = busy || !prompt.value.trim(); }
+function grow() { const m = $('messages'), keep = m.scrollHeight - m.scrollTop - m.clientHeight < 8; prompt.style.height = '0px'; prompt.style.height = Math.min(prompt.scrollHeight, 160) + 'px'; if (keep) toBottom(); }
+
+const fmt = p => `${p.latitude.toFixed(5)}, ${p.longitude.toFixed(5)}`;
+let gps = 'pending', locating = null;
+function renderLoc() {
+  const [st, text] = state.pin ? ['pin', 'หมุดที่ปักเอง ' + fmt(state.pin)]
+    : coords ? ['ok', 'ตำแหน่งของคุณ ' + fmt(coords)]
+    : gps === 'pending' ? ['pending', 'กำลังหาตำแหน่ง…'] : ['err', gpsErr];
+  if ($('loc').dataset.s !== st && (st === 'ok' || st === 'pin')) pop($('loc'));
+  $('loc').dataset.s = st;
+  $('locText').textContent = text;
+  $('locRetry').hidden = st !== 'err';
+  $('pinBtn').textContent = st === 'err' ? 'ปักหมุดเอง' : 'ปรับหมุด';
+}
+function locate() {
+  if (coords) return Promise.resolve(coords);
+  return locating ||= new Promise(ok => {
+    const done = (v, st) => { gps = st; locating = null; renderLoc(); ok(v); };
+    if (!navigator.geolocation || !isSecureContext) { gpsErr = 'อุปกรณ์นี้หาตำแหน่งไม่ได้'; return done(null, 'err'); }
+    gps = 'pending'; renderLoc();
+    navigator.geolocation.getCurrentPosition(
+      p => { coords = { latitude: +p.coords.latitude.toFixed(7), longitude: +p.coords.longitude.toFixed(7) }; gpsErr = ''; done(coords, 'ok'); },
+      e => { gpsErr = GPS_ERR[e.code] || GPS_ERR[2]; done(null, 'err'); },
+      { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 });
+  });
+}
+$('locRetry').onclick = () => locate();
+
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty', CENTER = [100.4747, 7.0086];
+let mapLib, map, marker, draft = null;
+function loadMapLib() {
+  return mapLib ||= new Promise((ok, fail) => {
+    document.head.append(el('link', { rel: 'stylesheet', href: 'https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css' }));
+    document.head.append(el('script', { src: 'https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js', onload: ok,
+      onerror: () => { mapLib = null; fail(); } }));
+  });
+}
+function paintDraft() {
+  $('pinRead').textContent = draft ? 'หมุดอยู่ที่ ' + fmt(draft) : 'ยังไม่ได้ปักหมุด แตะบนแผนที่เพื่อปัก';
+  $('pinOk').disabled = !draft;
+  $('pinGps').hidden = !coords || !state.pin;
+}
+function setDraft(ll) {
+  draft = { latitude: +ll.lat.toFixed(7), longitude: +ll.lng.toFixed(7) };
+  marker.setLngLat(ll).addTo(map); paintDraft();
+}
+async function openPin() {
+  draft = state.pin || coords;
+  paintDraft(); $('pinDlg').showModal();
+  try { await loadMapLib(); } catch { $('pinMap').innerHTML = '<div class="map-msg">โหลดแผนที่ไม่ได้ ลองใหม่อีกครั้ง</div>'; return; }
+  if (!map) {
+    $('pinMap').replaceChildren();
+    map = new maplibregl.Map({ container: 'pinMap', style: MAP_STYLE, attributionControl: { compact: true },
+      center: draft ? [draft.longitude, draft.latitude] : CENTER, zoom: draft ? 16 : 11 });
+    map.addControl(new maplibregl.NavigationControl({ showCompass: false }));
+    marker = new maplibregl.Marker({ color: '#D7263D', draggable: true });
+    marker.on('dragend', () => setDraft(marker.getLngLat()));
+    map.on('click', e => setDraft(e.lngLat));
+  } else map.resize();
+  if (draft) {
+    marker.setLngLat([draft.longitude, draft.latitude]).addTo(map);
+    map.jumpTo({ center: [draft.longitude, draft.latitude], zoom: Math.max(map.getZoom(), 15) });
+  } else marker.remove();
+}
+$('pinBtn').onclick = openPin;
+$('pinOk').onclick = () => {
+  const same = coords && draft.latitude === coords.latitude && draft.longitude === coords.longitude;
+  state.pin = same ? null : draft; save(); renderLoc(); $('pinDlg').close();
+};
+$('pinGps').onclick = () => { state.pin = null; save(); renderLoc(); $('pinDlg').close(); };
+document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('dialog').close());
+
+async function deliver(text) {
+  busy = true; ui();
+  const wait = add('assistant', 'กำลังอ่านข้อความของคุณ…', 'wait');
+  wait.querySelector('.bubble').insertAdjacentHTML('afterbegin', '<span class="dots"><i></i><i></i><i></i></span>');
+  toBottom();
+  try {
+    const point = state.pin || await locate();
+    if (!point) throw Error(`${gpsErr} กรุณาอนุญาตให้เบราว์เซอร์เข้าถึงตำแหน่ง หรือกด “ปักหมุดเอง” แล้วส่งอีกครั้ง`);
+    const r = await fetch('/api/chat/', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrf() },
+      body: JSON.stringify({ ...point, message: text, conversation_id: state.conversationId }),
+    }).catch(() => { throw Error('เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจสอบอินเทอร์เน็ตแล้วลองอีกครั้ง'); });
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(data.error || (r.status === 403 ? 'เซสชันหมดอายุ กรุณารีเฟรชหน้า' : `เกิดข้อผิดพลาด (${r.status})`));
+    state.conversationId = data.conversation_id;
+    if (data.incident_id && !state.openedAt) state.openedAt = Date.now();
+    state.incident = data;
+    state.messages.push({ role: 'assistant', content: data.reply, at: Date.now() });
+    save(); render();
+  } catch (e) {
+    wait.className = 'msg bot err'; wait.setAttribute('role', 'alert');
+    wait.querySelector('.bubble').replaceChildren(`ส่งข้อความไม่สำเร็จ: ${e.message}`,
+      el('button', { type: 'button', textContent: 'ส่งอีกครั้ง', onclick: () => { wait.remove(); deliver(text); } }));
+  } finally { busy = false; ui(); }
+}
+function send() {
+  const text = prompt.value.trim();
+  if (!text || busy) return;
+  state.messages.push({ role: 'user', content: text, at: Date.now() });
+  prompt.value = ''; grow(); save(); render(); pop($('sendBtn'), 'fly');
+  deliver(text);
+}
+
+function toggleSide(open) {
+  $('sidebar').classList.toggle('open', open);
+  $('scrim').classList.toggle('on', open);
+  $('menuBtn').setAttribute('aria-expanded', open);
+  $('main').inert = open;
+  (open ? $('closeBtn') : $('menuBtn')).focus();
+}
+$('newBtn').onclick = () => {
+  if (busy) return;
+  const id = state.incident?.incident_id;
+  if (state.messages.some(m => m.role === 'user')
+    && !confirm('เริ่มแจ้งเหตุใหม่?' + (id ? `\nเรื่อง #${id} ที่แจ้งไว้ยังอยู่ในระบบเจ้าหน้าที่` : ''))) return;
+  state = fresh(); shown = 0; save(); render();
+  if ($('sidebar').classList.contains('open')) toggleSide(false);
+  prompt.focus();
+};
+$('menuBtn').onclick = () => toggleSide(true);
+$('closeBtn').onclick = $('scrim').onclick = () => toggleSide(false);
+document.onkeydown = e => { if (e.key === 'Escape' && $('sidebar').classList.contains('open')) toggleSide(false); };
+matchMedia('(max-width: 860px)').onchange = () => $('sidebar').classList.contains('open') && toggleSide(false);
+$('form').onsubmit = e => { e.preventDefault(); send(); };
+prompt.oninput = () => { grow(); ui(); };
+prompt.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } };
+if (window.visualViewport) {
+  const vv = visualViewport, r = document.documentElement.style;
+  let raf = 0, lastH = vv.height;
+  const fit = () => {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => {
+      if (scrollY) scrollTo(0, 0);
+      r.setProperty('--app-h', vv.height + 'px');
+      r.setProperty('--vv-top', Math.max(0, vv.offsetTop) + 'px');
+      if (vv.height < lastH - 80) toBottom();
+      lastH = vv.height;
+    });
+  };
+  vv.addEventListener('resize', fit);
+  vv.addEventListener('scroll', fit);
+  fit();
+  prompt.addEventListener('touchend', e => {
+    if (document.activeElement === prompt) return;
+    e.preventDefault();
+    prompt.focus({ preventScroll: true });
+  });
+  prompt.addEventListener('focus', () => { scrollTo(0, 0); fit(); setTimeout(fit, 350); });
+}
+
+try { state = JSON.parse(localStorage.getItem(KEY)); } catch {}
+if (!Array.isArray(state?.messages)) state = fresh();
+function pop(node, cls = 'pop') { node.classList.remove(cls); void node.offsetWidth; node.classList.add(cls); }
+document.addEventListener('pointerdown', e => {
+  const host = e.target.closest('.send, .new-case, .links a, .loc button');
+  if (!host || host.disabled) return;
+  const r = host.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2;
+  const dot = el('span', { className: 'rpl' });
+  Object.assign(dot.style, { width: d + 'px', height: d + 'px', left: e.clientX - r.left - d / 2 + 'px', top: e.clientY - r.top - d / 2 + 'px' });
+  host.append(dot); dot.addEventListener('animationend', () => dot.remove());
+});
+render(); locate();
+</script>
+</body>
+</html>
