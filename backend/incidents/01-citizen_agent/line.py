@@ -23,7 +23,16 @@ CALL = "โทรขอความช่วยเหลือ"
 NEW = "แจ้งเคสใหม่"
 RESUME = "คุยต่อ"
 EDIT = "แก้ไขเคส"
-ASK_LOCATION = "กรุณาส่งพิกัดจุดเกิดเหตุทาง LINE โดยกด + แล้วเลือก ‘ตำแหน่ง’ ค่ะ"
+ASK_DETAILS = (
+    "กรุณาเล่าก่อนว่าเกิดอะไรขึ้นและต้องการความช่วยเหลืออะไรค่ะ "
+    "ถ้าทราบ ช่วยพิมพ์จุดสังเกตด้วย เช่น «ซอย 5 ข้างโรงเรียน»"
+)
+ASK_LOCATION = (
+    "กด «เลือกจุดเกิดเหตุ» เพื่อเปิดแผนที่ LINE ค่ะ\n"
+    "• ถ้าอยู่ที่จุดเกิดเหตุ ให้ใช้ตำแหน่งปัจจุบัน\n"
+    "• ถ้าอยู่คนละที่ ให้เลือกสถานที่หรือเลื่อนหมุดไปที่จุดเกิดเหตุ\n"
+    "ตรวจหมุดแล้วกดส่งตำแหน่งค่ะ"
+)
 PHONE = "0874919999"
 
 
@@ -41,6 +50,14 @@ def _text(text, choices=()):
             for label, command in choices
         ]}
     return message
+
+
+def _ask_location(prefix="", choices=()):
+    prompt = _text(f"{prefix}\n{ASK_LOCATION}" if prefix else ASK_LOCATION, choices)
+    prompt.setdefault("quickReply", {"items": []})["items"].insert(0, {
+        "type": "action", "action": {"type": "location", "label": "เลือกจุดเกิดเหตุ"},
+    })
+    return prompt
 
 
 def _reply(reply_token, message, access_token):
@@ -122,11 +139,11 @@ def _resume(session):
         prompt = last.content if last else "พิมพ์รายละเอียดเพิ่มเติมเกี่ยวกับเคสนี้ได้เลยค่ะ"
         return _text(f"คุยต่อเรื่องเคส #{case.pk}\n{prompt}", choices)
     choices = [(EDIT, EDIT)] if _cases(session.conversation.line_user_id).exists() else []
-    prompt = (
-        ASK_LOCATION if session.latitude is None or session.longitude is None
-        else "รับตำแหน่งแล้วค่ะ กรุณาเล่าสถานการณ์และความช่วยเหลือที่ต้องการ"
-    )
-    return _text(prompt, choices)
+    if latest and latest.role == "user":
+        return _ask_location(choices=choices)
+    if session.latitude is not None and session.longitude is not None:
+        return _text(f"รับหมุดแล้วค่ะ\n{ASK_DETAILS}", choices)
+    return _text(ASK_DETAILS, choices)
 
 
 def _run_intake(session, latest):
@@ -136,7 +153,7 @@ def _run_intake(session, latest):
     try:
         result = run_agent(
             current_time=timezone.localtime().isoformat(), history=history, message=latest.content,
-            lat=float(session.latitude), lon=float(session.longitude),
+            lat=float(session.latitude), lon=float(session.longitude), location_source="หมุดจุดเกิดเหตุที่ผู้ใช้ส่งใน LINE",
         )
     except Exception:
         logger.warning("LINE intake agent unavailable")
@@ -144,18 +161,25 @@ def _run_intake(session, latest):
             "บันทึกข้อความไว้แล้ว แต่ระบบยังประมวลผลการแจ้งเหตุไม่สำเร็จ กดคุยต่อเพื่อลองอีกครั้งค่ะ",
             [(RESUME, RESUME)],
         )
+    if not result.is_same_as_login_location:
+        return _ask_location("เก็บข้อความไว้แล้วค่ะ หมุดล่าสุดยังไม่ตรงกับจุดเกิดเหตุ")
+    place_description = (result.location or "").strip()
     incident, created = Incident.objects.update_or_create(
         conversation=conversation,
         defaults={"latitude": session.latitude, "longitude": session.longitude,
-                  "location": result.location or session.location_label,
+                  **({"location": place_description} if place_description else {}),
                   "problem": result.problem, "vulnerable_people": list(result.vulnerable_people),
                   "priority": result.priority, "is_same_as_login_location": result.is_same_as_login_location,
                   **resource_fields(result)},
     )
     record_access_report(incident, latest.content)
     reply = str(result.agent_reply)
-    Message.objects.create(conversation=conversation, role="assistant", content=reply)
-    return _text(f"รับแจ้งเคส #{incident.pk} แล้วค่ะ\n{reply}" if created else reply)
+    acknowledgement = f"รับแจ้งเคส #{incident.pk} แล้วค่ะ"
+    response = f"{acknowledgement}\n{reply}" if created else reply
+    if not incident.location:
+        response += "\nถ้าทราบ ช่วยพิมพ์จุดสังเกตคร่าว ๆ เช่น ชื่อซอยหรืออาคารใกล้เคียงค่ะ"
+    Message.objects.create(conversation=conversation, role="assistant", content=response)
+    return _text(response)
 
 
 def _intake(session, message, text):
@@ -170,15 +194,20 @@ def _intake(session, message, text):
             return _run_intake(session, latest)
         case = getattr(conversation, "incident", None)
         if case:
-            case.latitude, case.longitude, case.location = session.latitude, session.longitude, session.location_label
-            case.save(update_fields=["latitude", "longitude", "location", "updated_at"])
-            return _text(f"อัปเดตพิกัดของเคส #{case.pk} แล้วค่ะ")
+            case.latitude, case.longitude = session.latitude, session.longitude
+            case.is_same_as_login_location = True
+            case.save(update_fields=["latitude", "longitude", "is_same_as_login_location", "updated_at"])
+            description_prompt = (
+                "ถ้าจุดสังเกตเปลี่ยน พิมพ์จุดสังเกตใหม่ได้ค่ะ" if case.location
+                else "ถ้าทราบ ช่วยพิมพ์จุดสังเกตคร่าว ๆ เช่น ชื่อซอยหรืออาคารใกล้เคียงค่ะ"
+            )
+            return _text(f"อัปเดตหมุดของเคส #{case.pk} แล้วค่ะ\n{description_prompt}")
         return _resume(session)
     if not text:
-        return _text("กรุณาพิมพ์รายละเอียดเหตุหรือส่งตำแหน่งค่ะ")
+        return _resume(session)
     latest = Message.objects.create(conversation=conversation, role="user", content=text)
     if session.latitude is None or session.longitude is None:
-        return _text(f"บันทึกรายละเอียดไว้แล้วค่ะ\n{ASK_LOCATION}")
+        return _ask_location("เก็บข้อความของคุณไว้แล้วค่ะ")
     return _run_intake(session, latest)
 
 
@@ -196,8 +225,12 @@ def _report(user_id, event_id, message, text):
         external_id=f"user:{user_id}", defaults={"conversation": lambda: _conversation(user_id)},
     )
     if text == NEW:
+        if (session.latitude is not None and session.longitude is not None
+                and not hasattr(session.conversation, "incident")
+                and not session.conversation.messages.exists()):
+            return _resume(session)
         _activate(session, _conversation(user_id))
-        return _text(ASK_LOCATION)
+        return _text(ASK_DETAILS)
     if text in (REPORT, RESUME):
         return _resume(session)
     if text == EDIT:
@@ -207,7 +240,7 @@ def _report(user_id, event_id, message, text):
         case = _cases(user_id).filter(pk=case_id).first()
         if not case:
             return _text("ไม่พบเคสที่แจ้งผ่าน LINE บัญชีนี้ค่ะ")
-        _activate(session, case.conversation, case.latitude, case.longitude, case.location)
+        _activate(session, case.conversation, case.latitude, case.longitude)
         return _text(f"พิมพ์ข้อมูลที่ต้องการแก้ไข หรือส่งพิกัดใหม่สำหรับเคส #{case.pk} ได้เลยค่ะ")
     return _intake(session, message, text)
 
@@ -219,7 +252,7 @@ def _handle_event(event, access_token):
         return
     event_type = event.get("type")
     if event_type == "follow":
-        reply = _text("สวัสดีค่ะ กดเมนูแจ้งเหตุน้ำท่วม หรือส่งพิกัดและรายละเอียดเพื่อเริ่มแจ้งเหตุได้เลยค่ะ")
+        reply = _text(f"สวัสดีค่ะ\n{ASK_DETAILS}")
     elif event_type == "message":
         message = event.get("message", {})
         text = message.get("text", "").strip()

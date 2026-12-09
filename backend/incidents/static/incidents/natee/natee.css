@@ -1,0 +1,70 @@
+.natee-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.natee-profile img,
+.natee-message-avatar {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  object-fit: contain;
+  border-radius: 10px;
+  background: #eef4ff;
+}
+.natee-profile strong,
+.natee-profile small {
+  display: block;
+}
+.natee-profile small {
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 400;
+}
+.natee-message-avatar {
+  margin-inline-end: 8px;
+}
+.message.assistant .natee-bubble {
+  width: fit-content;
+  min-width: 0;
+  max-width: calc(100% - 44px);
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eef4ff;
+  color: #13205e;
+}
+.message.assistant .natee-bubble.typing {
+  color: #42508a;
+}
+.map-pane .tool.agent-tool,
+.map-pane.dark-map .tool.agent-tool {
+  background: #2443d6;
+  color: #fff;
+  border-color: #dbe4f3;
+}
+.map-pane .agent-tool img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+}
+.details .agent-intro {
+  background: #eef4ff;
+  border: 1px solid #dbe4f3;
+  color: #13205e;
+}
+.details .agent-intro p {
+  color: #344479;
+}
+.details .agent-intro a {
+  color: #2443d6;
+  text-decoration: underline;
+}
+.details .agent-avatar {
+  width: 112px;
+  height: 112px;
+  object-fit: contain;
+  border: 0;
+  border-radius: 0;
+}

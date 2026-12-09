@@ -11,7 +11,18 @@
         reviewChat = undefined;
         summary.value = '';
         review.hidden = true;
+        const message = review.closest('.voice-review-message');
+        $('voiceReviewStorage').appendChild(review);
+        message?.remove();
     }
+
+    window.renderVoiceReview = () => {
+        if (review.hidden || reviewChat !== activeChat()) return;
+        const bubble = appendMessage('assistant', 'ช่วยตรวจร่างที่สรุปจากการโทร แล้วกดยืนยันเมื่อข้อมูลถูกต้องค่ะ');
+        bubble.classList.add('location-request');
+        bubble.parentElement.classList.add('voice-review-message');
+        bubble.appendChild(review);
+    };
 
     function status(message) {
         $('voiceStatus').textContent = message;
@@ -91,15 +102,24 @@
                 reviewChat = session.chat;
                 summary.value = draft.trim();
                 review.hidden = false;
+                if (activeChat() === session.chat) render();
             }
             return {id, name, response: {shown}};
         }
-        if (!coords) return {id, name, response: {status: 'location_unavailable'}};
+        const pin = session.chat.pin;
+        if (name === 'request_incident_location') {
+            if (pin) return {id, name, response: {status: 'pin_available'}};
+            if (activeChat() !== session.chat) return {id, name, response: {status: 'chat_not_open'}};
+            appendTranscript(session, 'user');
+            requestIncidentLocation(session.chat);
+            return {id, name, response: {status: 'requested'}};
+        }
+        if (!pin) return {id, name, response: {status: 'location_unavailable'}};
         try {
             const result = await fetch(callButton.dataset.toolUrl, {
                 method: 'POST',
                 headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
-                body: JSON.stringify({...coords, tool: name}),
+                body: JSON.stringify({latitude: pin.latitude, longitude: pin.longitude, tool: name}),
                 signal: AbortSignal.timeout(6500),
             });
             return {id, name, response: result.ok ? await result.json() : {status: 'tool_unavailable'}};
@@ -164,10 +184,13 @@
         const history = chat.messages.slice(-12).map(message =>
             `${message.role === 'user' ? 'ผู้ใช้' : 'ผู้ช่วย'}: ${message.content.slice(0, 500)}`
         ).join('\n');
+        const locationContext = chat.pin
+            ? `มีหมุดจุดเกิดเหตุแล้ว${chat.pin.landmark ? ` จุดสังเกตที่ผู้ใช้ระบุ: ${chat.pin.landmark}` : ''}`
+            : 'ยังไม่มีหมุดจุดเกิดเหตุ ให้ฟังรายละเอียดเหตุก่อน แล้วเรียก request_incident_location';
         const session = {
             chat, playing: new Set(), playAt: 0, transcript: {user: '', assistant: ''},
             cancelledTools: new Set(),
-            context: `ประวัติการสนทนา\n${history}\nเริ่มสายโดยทักทายสั้น ๆ แล้วถามข้อมูลที่ยังขาด`,
+            context: `ประวัติการสนทนา\n${history}\n${locationContext}\nเริ่มสายโดยทักทายสั้น ๆ แล้วถามข้อมูลที่ยังขาด`,
         };
         call = session;
         callButton.dataset.active = 'true';

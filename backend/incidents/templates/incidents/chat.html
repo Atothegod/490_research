@@ -1,23 +1,155 @@
-{% load static %}<!DOCTYPE html><html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Citizen AI Chat</title><style>
-:root{--bg:#212121;--sidebar:#171717;--surface:#303030;--text:#ececec;--muted:#999}*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text)}button,textarea{font:inherit}button{cursor:pointer}.app{display:flex;height:100dvh}.sidebar{width:260px;flex-shrink:0;background:var(--sidebar);padding:16px 12px;display:flex;flex-direction:column}.logo{font-size:19px;font-weight:700;padding:8px 12px 24px}.new-chat,.history-item,.side-link{color:var(--text);border:0;background:transparent;padding:12px;text-align:left;border-radius:10px;width:100%;display:block}.new-chat:hover,.history-item:hover,.side-link:hover,.history-item.active{background:#292929}.history-title{margin:28px 12px 10px;font-size:12px;color:var(--muted)}.history{overflow-y:auto;flex:1}.history-item{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}.side-nav{padding-top:10px;border-top:1px solid #333}.side-link{font-size:13px;text-decoration:none}.profile{padding:14px 12px 4px;color:#bbb;font-size:12px}.main{flex:1;min-width:0;display:flex;flex-direction:column}.header{height:60px;padding:0 24px;display:flex;align-items:center;justify-content:space-between;font-weight:600}.header-title{display:flex;align-items:center;gap:10px}.gps{font-size:11px;color:var(--muted);font-weight:400}.gps.ready{color:#53c783}.menu{display:none;background:none;border:none;color:#fff;font-size:22px}.messages{flex:1;overflow-y:auto;padding:24px;scroll-behavior:smooth}.chat-content{max-width:760px;margin:auto}.welcome{min-height:55vh;display:flex;flex-direction:column;gap:12px;justify-content:center;align-items:center;text-align:center}.welcome strong{font-size:26px}.welcome span{font-size:14px;color:var(--muted);max-width:440px;line-height:1.6}.message{display:flex;margin-bottom:26px;line-height:1.8;font-size:15px}.message.user{justify-content:flex-end}.message.assistant{justify-content:flex-start}.message.user .bubble{background:var(--surface);border-radius:20px;padding:10px 17px;max-width:80%;white-space:pre-wrap;overflow-wrap:anywhere}.message.assistant .bubble{width:100%;white-space:pre-wrap;overflow-wrap:anywhere}.typing{color:var(--muted)}.composer-wrapper{max-width:800px;width:100%;margin:auto;padding:0 18px 14px}.composer{background:var(--surface);border-radius:24px;padding:15px}textarea{width:100%;color:#fff;background:transparent;border:0;outline:none;resize:none;font-size:15px;max-height:180px;min-height:45px;display:block}.composer-bottom{display:flex;align-items:center;justify-content:space-between}.tool-btn{background:transparent;color:#ccc;border:0;font-size:20px}.send-btn{background:#fff;color:#111;border:0;border-radius:50%;width:34px;height:34px;font-size:20px;font-weight:bold}.send-btn:disabled{opacity:.4}.notice{color:#858585;text-align:center;font-size:11px;margin-top:10px}.overlay{display:none}@media(max-width:700px){.sidebar{position:fixed;z-index:20;height:100%;transform:translateX(-100%);transition:transform .25s}.sidebar.open{transform:none}.sidebar.open+.overlay{display:block;position:fixed;z-index:15;inset:0;background:#0008}.menu{display:block}.header{padding:0 16px}.messages{padding:18px}.welcome strong{font-size:22px}.gps{display:none}}
-.logout-button{font:inherit;text-align:left;background:none;border:0;cursor:pointer;width:100%}
-.voice-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-.voice-toolbar button,.voice-review button{background:#424242;color:var(--text);border:0;border-radius:8px;padding:7px 12px}
-.voice-toolbar button:disabled,.voice-review button:disabled{opacity:.5}
-#voiceStatus{font-size:13px;color:var(--muted);margin:8px 0}
-.voice-review{background:#383838;padding:12px;margin-bottom:10px;border-radius:12px}
-.voice-review label{display:block;margin-bottom:8px}
-.voice-review textarea{background:#222;border-radius:8px;padding:8px;min-height:90px;margin-bottom:8px}
-</style></head><body><div class="app"><aside class="sidebar" id="sidebar"><div class="logo">✳ Citizen AI</div><button class="new-chat" onclick="newChat()">✎ &nbsp; แชตใหม่</button><div class="history-title">แชตของคุณ</div><div class="history" id="history"></div><nav class="side-nav"><a class="side-link" href="{% url 'landing' %}">หน้าแรก</a><form method="post" action="{% url 'portal_logout' %}">{% csrf_token %}<button class="side-link logout-button" type="submit">ออกจากระบบ</button></form></nav><div class="profile">ศูนย์ประสานเหตุประชาชน</div></aside><div class="overlay" onclick="toggleSidebar()"></div><main class="main"><header class="header"><button class="menu" onclick="toggleSidebar()">☰</button><div class="header-title"><span>เจ้าหน้าที่รับแจ้งเหตุ AI ▾</span><span class="gps" id="status">กำลังขอพิกัด…</span></div><button class="tool-btn" onclick="newChat()" title="แชตใหม่">✎</button></header><section class="messages" id="messages"><div class="chat-content" id="chatContent"></div></section><div class="composer-wrapper"><section class="voice-review" id="voiceReview" hidden>
-<label for="voiceSummary">ตรวจสอบรายละเอียดก่อนบันทึกเหตุ</label>
-<textarea id="voiceSummary" rows="3" maxlength="4000"></textarea>
-<button type="button" id="voiceConfirm">ยืนยันและบันทึกเหตุ</button>
-<button type="button" id="voiceDiscard">ปิดร่าง</button>
-</section><form class="composer" id="chatForm">{% csrf_token %}<textarea id="prompt" placeholder="เล่าสถานการณ์และความช่วยเหลือที่ต้องการ" rows="2"></textarea><div class="composer-bottom"><div class="voice-toolbar">
-<button type="button" id="voiceCall" data-token-url="{% url 'voice_token' %}" data-tool-url="{% url 'recommendation_tool' %}" data-worklet-url="{% static 'incidents/voice-mic.js' %}">โทรหา Agent</button>
-<button type="button" id="voiceMute" hidden aria-pressed="false">ปิดไมค์</button>
-</div><button class="send-btn" id="sendBtn" type="submit">↑</button></div><p id="voiceStatus" role="status" hidden></p></form><div class="notice">AI อาจให้ข้อมูลผิดพลาด โปรดตรวจสอบข้อมูลสำคัญ • กรณีอันตรายถึงชีวิตให้โทรสายด่วนในพื้นที่</div></div></main></div><script>
-const STORAGE_KEY='citizen-ai-chat:{{ citizen_session_id|escapejs }}',START_MESSAGE='สวัสดีค่ะ ฉันคือเจ้าหน้าที่ช่วยรับแจ้งเหตุ กรุณาเล่าสถานการณ์ที่เกิดขึ้นและความช่วยเหลือที่ต้องการได้เลยค่ะ ระบบกำลังตรวจสอบพิกัดของคุณเพื่อช่วยระบุตำแหน่งเหตุ';let chats=[],currentId=null,coords=null,busy=false;const $=id=>document.getElementById(id);function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify({chats,currentId}))}function load(){try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY));chats=Array.isArray(s?.chats)?s.chats:[];currentId=s?.currentId||null}catch{chats=[]}if(!chats.some(c=>c.id===currentId))currentId=chats[0]?.id||null;if(!currentId)newChat();else render()}function activeChat(){return chats.find(c=>c.id===currentId)}function newChat(){currentId=crypto.randomUUID();chats.unshift({id:currentId,title:'แชตใหม่',conversationId:null,messages:[{role:'assistant',content:START_MESSAGE}]});save();render();$('sidebar').classList.remove('open');$('prompt').focus()}function switchChat(id){currentId=id;save();render();$('sidebar').classList.remove('open')}function toggleSidebar(){$('sidebar').classList.toggle('open')}function render(){const history=$('history');history.replaceChildren();for(const chat of chats){const btn=document.createElement('button');btn.className='history-item'+(chat.id===currentId?' active':'');btn.textContent=chat.title;btn.onclick=()=>switchChat(chat.id);history.appendChild(btn)}const content=$('chatContent');content.replaceChildren();const chat=activeChat();if(!chat?.messages.length){const welcome=document.createElement('div');welcome.className='welcome';welcome.innerHTML='<strong>มีอะไรให้ช่วยไหม?</strong><span>เล่าสถานการณ์ ความต้องการ และจำนวนผู้ประสบเหตุให้ฉันทราบได้เลย</span>';content.appendChild(welcome);return}for(const m of chat.messages)appendMessage(m.role,m.content);scrollBottom()}function appendMessage(role,text,typing=false){const wrap=document.createElement('div');wrap.className='message '+(role==='user'?'user':'assistant');const bubble=document.createElement('div');bubble.className='bubble'+(typing?' typing':'');bubble.textContent=text;wrap.appendChild(bubble);$('chatContent').appendChild(wrap);return bubble}function scrollBottom(){const area=$('messages');area.scrollTop=area.scrollHeight}function csrf(){return $('chatForm').elements.csrfmiddlewaretoken.value}
-navigator.geolocation.getCurrentPosition(p=>{coords={latitude:p.coords.latitude,longitude:p.coords.longitude};$('status').textContent=`● ${coords.latitude.toFixed(5)}, ${coords.longitude.toFixed(5)}`;$('status').classList.add('ready')},()=>{$('status').textContent='ไม่สามารถอ่าน GPS ได้'});$('prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendMessage()}});$('chatForm').onsubmit=e=>{e.preventDefault();sendMessage()};async function sendMessage(confirmedSummary){const input=$('prompt'),text=confirmedSummary ?? input.value.trim();if(!text||busy)return false;
-if(!confirmedSummary && $('voiceCall').dataset.active)return false;if(!coords){alert('กรุณาอนุญาตการเข้าถึงพิกัดก่อน');return false}busy=true;$('sendBtn').disabled=true;const chatId=currentId,chat=activeChat();chat.messages.push({role:'user',content:text});if(chat.title==='แชตใหม่')chat.title=text.slice(0,40);if(!confirmedSummary)input.value='';render();const bubble=appendMessage('assistant','กำลังประมวลผลข้อมูล…',true);scrollBottom();try{const r=await fetch('/api/chat/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({...coords,message:text,conversation_id:chat.conversationId,confirmed_voice_incident:Boolean(confirmedSummary)})}),data=await r.json();if(!r.ok)throw Error(data.error||'เกิดข้อผิดพลาด');chat.conversationId=data.conversation_id;chat.messages.push({role:'assistant',content:data.reply});if(currentId===chatId){bubble.classList.remove('typing');bubble.textContent=data.reply;scrollBottom()}save();return true}catch(error){if(currentId===chatId){bubble.classList.remove('typing');bubble.textContent=error.message}return false}finally{busy=false;$('sendBtn').disabled=false;save()}}load();
-</script><script src="{% static 'incidents/voice-call.js' %}"></script></body></html>
+{% load static %}
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>นที · ผู้ช่วยรับแจ้งเหตุ</title>
+  <link rel="stylesheet" href="{% static 'incidents/natee/natee.css' %}">
+  <link rel="stylesheet" href="{% static 'incidents/natee/chat.css' %}?v=inline-pin">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="logo">Citizen AI</div>
+    <button class="new-chat" type="button" onclick="newChat()">＋ แชตใหม่</button>
+    <div class="history-title">แชตของคุณ</div>
+    <div class="history" id="history"></div>
+    <nav class="side-nav">
+      <a class="side-link" href="{% url 'landing' %}">หน้าแรก</a>
+      <form method="post" action="{% url 'portal_logout' %}">
+        {% csrf_token %}
+        <button class="side-link" type="submit">ออกจากระบบ</button>
+      </form>
+    </nav>
+  </aside>
+  <div class="overlay" onclick="toggleSidebar()"></div>
+
+  <main class="main">
+    <header class="header">
+      <button class="menu" type="button" aria-label="เปิดเมนูแชต" onclick="toggleSidebar()">☰</button>
+      <div class="header-title">
+        <div class="natee-profile">
+          <img src="{% static 'incidents/natee/natee-icon.svg' %}" alt="" width="36" height="36">
+          <span><strong>นที</strong><small>ผู้ช่วยรับแจ้งเหตุ</small></span>
+        </div>
+        <span class="gps" id="status" role="status">ยังไม่มีหมุด</span>
+      </div>
+      <div class="voice-toolbar">
+        <button class="secondary-button" type="button" id="voiceMute" hidden aria-pressed="false">ปิดไมค์</button>
+        <button class="call-button" type="button" id="voiceCall"
+                data-token-url="{% url 'voice_token' %}"
+                data-tool-url="{% url 'recommendation_tool' %}"
+                data-worklet-url="{% static 'incidents/voice-mic.js' %}">โทรหา Agent</button>
+      </div>
+    </header>
+    <p id="voiceStatus" role="status" hidden></p>
+
+    <section class="messages" id="messages" aria-label="ข้อความแชต">
+      <div class="chat-content" id="chatContent"></div>
+    </section>
+
+    <div class="composer-wrapper">
+      <form class="composer" id="chatForm">
+        {% csrf_token %}
+        <textarea id="prompt" aria-label="ข้อความแจ้งเหตุ" placeholder="เล่าสถานการณ์และความช่วยเหลือที่ต้องการ" rows="2"></textarea>
+        <button class="send-btn" id="sendBtn" type="submit" aria-label="ส่งข้อความ">↑</button>
+      </form>
+      <div class="notice">AI อาจให้ข้อมูลผิดพลาด โปรดตรวจสอบข้อมูลสำคัญ • กรณีอันตรายถึงชีวิตให้โทรสายด่วนในพื้นที่</div>
+    </div>
+  </main>
+</div>
+<div id="voiceReviewStorage" hidden>
+      <section class="voice-review" id="voiceReview" hidden>
+        <label for="voiceSummary">ตรวจสอบรายละเอียดก่อนบันทึกเหตุ</label>
+        <textarea id="voiceSummary" rows="3" maxlength="4000"></textarea>
+        <button class="call-button" type="button" id="voiceConfirm">ยืนยันและบันทึกเหตุ</button>
+        <button class="secondary-button" type="button" id="voiceDiscard">ปิดร่าง</button>
+      </section>
+</div>
+<template id="locationTemplate">
+  <form class="location-card">
+    <div class="location-map" aria-label="แผนที่จุดเกิดเหตุ"></div>
+    <p class="location-status" role="status"></p>
+    <button class="secondary-button" type="button" data-current>ใช้ตำแหน่งปัจจุบัน</button>
+    <label>จุดสังเกต (ถ้าทราบ)
+      <input maxlength="300" placeholder="เช่น ซอย 5 ข้างโรงเรียน">
+    </label>
+    <button class="call-button" type="submit" disabled>ส่งหมุดนี้</button>
+  </form>
+</template>
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js" defer></script>
+<script>
+const nateeIcon="{% static 'incidents/natee/natee-icon.svg' %}";
+const nateeThinking="{% static 'incidents/natee/natee-icon-thinking.svg' %}";
+const STORAGE_KEY='citizen-ai-chat:{{ citizen_session_id|escapejs }}',START_MESSAGE='สวัสดีค่ะ ฉันคือเจ้าหน้าที่ช่วยรับแจ้งเหตุ กรุณาเล่าสถานการณ์ที่เกิดขึ้นและความช่วยเหลือที่ต้องการได้เลยค่ะ';let chats=[],currentId=null,busy=false;const $=id=>document.getElementById(id);function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify({chats,currentId}))}function load(){try{const s=JSON.parse(localStorage.getItem(STORAGE_KEY));chats=Array.isArray(s?.chats)?s.chats:[];currentId=s?.currentId||null}catch{chats=[]}if(!chats.some(c=>c.id===currentId))currentId=chats[0]?.id||null;if(!currentId)newChat();else render()}function activeChat(){return chats.find(c=>c.id===currentId)}function newChat(){currentId=crypto.randomUUID();chats.unshift({id:currentId,title:'แชตใหม่',conversationId:null,messages:[{role:'assistant',content:START_MESSAGE}]});save();render();$('sidebar').classList.remove('open');$('prompt').focus()}function switchChat(id){currentId=id;save();render();$('sidebar').classList.remove('open')}function toggleSidebar(){$('sidebar').classList.toggle('open')}function render(){prepareLocationRender(activeChat());renderIncidentPin();const history=$('history');history.replaceChildren();for(const chat of chats){const btn=document.createElement('button');btn.className='history-item'+(chat.id===currentId?' active':'');btn.textContent=chat.title;btn.onclick=()=>switchChat(chat.id);history.appendChild(btn)}const content=$('chatContent');content.replaceChildren();const chat=activeChat();if(!chat?.messages.length){const welcome=document.createElement('div');welcome.className='welcome';welcome.innerHTML='<strong>มีอะไรให้ช่วยไหม?</strong><span>เล่าสถานการณ์ ความต้องการ และจำนวนผู้ประสบเหตุให้ฉันทราบได้เลย</span>';content.appendChild(welcome);return}for(const m of chat.messages){const bubble=appendMessage(m.role,m.content);if(m.action==='choose_location')addLocationAction(bubble,m,chat)}renderVoiceReview();scrollBottom()}function appendMessage(role,text,typing=false){const wrap=document.createElement('div');wrap.className='message '+(role==='user'?'user':'assistant');const bubble=document.createElement('div');bubble.className='bubble'+(typing?' typing':'');bubble.textContent=text;if(role!=='user'){const avatar=document.createElement('img');avatar.className='natee-message-avatar';avatar.src=typing?nateeThinking:nateeIcon;avatar.alt='';wrap.appendChild(avatar);bubble.classList.add('natee-bubble')}wrap.appendChild(bubble);$('chatContent').appendChild(wrap);return bubble}function scrollBottom(){const area=$('messages');area.scrollTop=area.scrollHeight}function csrf(){return $('chatForm').elements.csrfmiddlewaretoken.value}
+$('prompt').addEventListener('keydown', event => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
+        event.preventDefault();
+        sendMessage();
+    }
+});
+$('chatForm').onsubmit = event => { event.preventDefault(); sendMessage(); };
+
+async function sendMessage(confirmedSummary, resume = false) {
+    const chat = activeChat();
+    const input = $('prompt');
+    const text = (confirmedSummary ?? (resume ? chat.pendingReport : input.value.trim())) || '';
+    if (!text || busy || (!confirmedSummary && $('voiceCall').dataset.active)) return false;
+    if (confirmedSummary && !chat.pin) {
+        requestIncidentLocation(chat);
+        return false;
+    }
+
+    busy = true;
+    $('sendBtn').disabled = true;
+    const pin = chat.pin;
+    const message = !pin && chat.pendingReport ? `${chat.pendingReport}\n${text}` : text;
+    if (!resume) chat.messages.push({role: 'user', content: text});
+    if (chat.title === 'แชตใหม่') chat.title = text.slice(0, 40);
+    if (!confirmedSummary && !resume) input.value = '';
+    if (chat === activeChat()) {
+        render();
+        appendMessage('assistant', 'กำลังประมวลผลข้อมูล…', true);
+        scrollBottom();
+    }
+    try {
+        const response = await fetch('/api/chat/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+            body: JSON.stringify({
+                ...(pin && {latitude: pin.latitude, longitude: pin.longitude,
+                    location_hint: pin.landmark, incident_pin: true}),
+                message, conversation_id: chat.conversationId,
+                confirmed_voice_incident: Boolean(confirmedSummary),
+            }),
+        });
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error || 'เกิดข้อผิดพลาด');
+        if (data.action === 'choose_location') {
+            chat.pendingReport = message;
+            requestIncidentLocation(chat, data.reply);
+            return false;
+        }
+        if (resume) delete chat.pendingReport;
+        chat.conversationId = data.conversation_id;
+        chat.messages.push({role: 'assistant', content: data.reply});
+        return true;
+    } catch (error) {
+        if (resume) requestIncidentLocation(chat, `${error.message} กรุณาลองส่งหมุดอีกครั้งค่ะ`);
+        else chat.messages.push({role: 'assistant', content: error.message});
+        return false;
+    } finally {
+        busy = false;
+        $('sendBtn').disabled = false;
+        save();
+        if (chat === activeChat()) render();
+    }
+}
+</script>
+<script src="{% static 'incidents/natee/location.js' %}?v=inline-pin"></script>
+<script src="{% static 'incidents/voice-call.js' %}?v=inline-pin"></script>
+<script>load();</script>
+</body>
+</html>

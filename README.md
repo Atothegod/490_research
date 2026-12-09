@@ -103,3 +103,9 @@ Upload the existing Rich Menu image in LINE Official Account Manager and configu
 Staff can update an incident's status and public note in Django Admin → Incidents. The LINE reply reads the status from the database and uses Gemini to summarize the public note when available. The shelter page requests GPS permission in the browser and uses the coordinates there to sort shelters by straight-line distance.
 
 The browser supplies GPS, Django stores conversation memory and structured incidents in PostgreSQL, and DSPy returns Pydantic-typed fields. The dashboard uses MapLibre with the OpenFreeMap vector style, so it needs browser internet access.
+
+### Incident pin in chat, voice, and LINE
+
+On Citizen Chat, send or describe the incident first. If the conversation is missing a pin, the agent sends an inline **เลือกจุดเกิดเหตุ** action. It lets the reporter touch a point on the map or use the device's current location, optionally adding a landmark. The chat reuses its pin for typed reports and voice intake. Voice review also appears in the conversation.
+
+For a LINE OA rich menu, add a **ปักหมุด** button with URI action `https://line.me/R/nv/location/`. In the one-to-one OA chat, the user selects and sends a pin. The webhook keeps it for the current intake, including when the user starts a first report after sending the pin. Without a pin, the bot offers **เลือกจุดเกิดเหตุ** after receiving the description. Web chat and LINE each keep their own conversation and location.

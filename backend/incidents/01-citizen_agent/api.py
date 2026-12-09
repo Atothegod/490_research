@@ -61,6 +61,9 @@ def voice_token(request):
             "แล้วถามเรื่องที่ยังขาด เช่น ‘ขอทราบว่าเกิดเหตุอะไรขึ้นคะ’ "
             "เมื่อผู้แจ้งเล่าเหตุ ให้รับฟังและตอบรับอย่างเหมาะสมก่อนถามต่อ เช่น ‘รับทราบค่ะ ขอทราบจุดที่เกิดเหตุได้ไหมคะ’ "
             "ถามทีละเรื่องแล้วรอคำตอบ ใช้ข้อมูลที่มีแล้วโดยไม่ถามซ้ำ "
+            "หลังทราบรายละเอียดเหตุ ถ้าผู้ใช้ยังไม่มีหมุดให้เรียก request_incident_location "
+            "ถ้าได้ requested ให้บอกว่ากดปุ่มเลือกจุดเกิดเหตุใต้ข้อความในแชตได้ "
+            "ถ้าได้ pin_available ให้ใช้หมุดที่มีและไม่ขอปักซ้ำ "
             "เก็บรายละเอียดเหตุ ผู้บาดเจ็บหรือกลุ่มเปราะบาง จุดเกิดเหตุหรือจุดสังเกต "
             "เบอร์ติดต่อ และความช่วยเหลือที่ต้องการ อย่าเดาข้อมูล "
             "อ่านทวนที่อยู่และอ่านเบอร์โทรทีละตัวด้วยจังหวะที่ฟังทัน เช่น "
@@ -73,6 +76,9 @@ def voice_token(request):
             + GUIDANCE
         )}]},
         "tools": [{"functionDeclarations": [{
+            "name": "request_incident_location",
+            "description": "ตรวจว่ามีหมุดจุดเกิดเหตุแล้วหรือไม่ เปิดตัวเลือกบนหน้าจอเฉพาะกรณียังไม่มีหมุด",
+        }, {
             "name": "review_incident",
             "description": "แสดงร่างเหตุให้ผู้ใช้ตรวจและยืนยันบนหน้าจอ",
             "parameters": {
@@ -127,12 +133,22 @@ def chat_api(request):
     try:
         data = json.loads(request.body)
         message = str(data["message"]).strip()
+        if not message:
+            raise ValueError("Empty message")
+        if "latitude" not in data and "longitude" not in data:
+            return JsonResponse({
+                "action": "choose_location",
+                "reply": "ขอหมุดจุดเกิดเหตุด้วยค่ะ เลือกบนแผนที่หรือใช้ตำแหน่งปัจจุบันได้",
+            })
         lat, lon = Decimal(str(data["latitude"])), Decimal(str(data["longitude"]))
-        if not message or not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
             raise ValueError("Invalid message or coordinates")
     except (KeyError, TypeError, ValueError, InvalidOperation, json.JSONDecodeError):
         return JsonResponse({"error": "กรุณาส่งข้อความและพิกัด latitude/longitude ที่ถูกต้อง"}, status=400)
 
+    location_hint = data.get("location_hint")
+    location_hint = location_hint.strip()[:300] if isinstance(location_hint, str) else ""
+    pin_source = {"location_source": "หมุดจุดเกิดเหตุที่ผู้ใช้เลือกบนหน้าแชต"} if data.get("incident_pin") is True else {}
     citizen_session_id = request.session["citizen_session_id"]
     conversation_id = data.get("conversation_id")
     if conversation_id is not None:
@@ -160,7 +176,7 @@ def chat_api(request):
     try:
         result = run_agent(
             current_time=timezone.localtime().isoformat(), history=history,
-            message=message, lat=float(lat), lon=float(lon),
+            message=message, lat=float(lat), lon=float(lon), **pin_source,
         )
     except Exception as exc:
         return JsonResponse({"error": f"Agent error: {exc}"}, status=502)
@@ -172,11 +188,12 @@ def chat_api(request):
             "conversation_id": str(conversation.id), "incident_id": None, "reply": reply,
             "priority": None, "problem": "", "vulnerable_people": [],
         })
+    location = location_hint or result.location
     incident, _ = Incident.objects.update_or_create(
         conversation=conversation,
         defaults={
             "latitude": lat, "longitude": lon,
-            "location": result.location or "", "problem": result.problem,
+            **({"location": location} if location else {}), "problem": result.problem,
             "vulnerable_people": list(result.vulnerable_people),
             "priority": result.priority,
             **resource_fields(result),
