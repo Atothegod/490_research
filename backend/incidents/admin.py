@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import Conversation, Incident, IncidentClassification, Message, Resource, TaxonomyCategory, TaxonomyRun
+from .models import Conversation, EvacuationShelter, Incident, IncidentClassification, Message, Resource, TaxonomyCategory, TaxonomyRun
 
 
 @admin.register(Incident)
@@ -54,3 +54,10 @@ class TaxonomyCategoryAdmin(admin.ModelAdmin):
 class IncidentClassificationAdmin(admin.ModelAdmin):
     list_display = ("incident", "category", "run", "confidence", "manually_overridden")
     list_filter = ("run", "category", "manually_overridden")
+
+
+@admin.register(EvacuationShelter)
+class EvacuationShelterAdmin(admin.ModelAdmin):
+    list_display = ("name", "status", "available_spaces", "status_verified_at", "access_verified_at", "source")
+    list_filter = ("status",)
+    search_fields = ("name", "address", "source")

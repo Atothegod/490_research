@@ -89,6 +89,9 @@ def _handle_event(event, access_token):
     result = run_agent(current_time=timezone.localtime().isoformat(), history=history, message=text, lat=float(session.latitude), lon=float(session.longitude))
     reply = str(result.agent_reply)
     Message.objects.create(conversation=session.conversation, role="assistant", content=reply)
+    if not result.reports_incident:
+        _reply(reply_token, reply, access_token)
+        return
     Incident.objects.update_or_create(
         conversation=session.conversation,
         defaults={"latitude": session.latitude, "longitude": session.longitude, "location": result.location or session.location_label,

@@ -38,6 +38,9 @@ class Incident:
     waiting_seconds: int
     vulnerable: bool
     closed_depot: str | None
+    tambon: str
+    amphoe: str
+    province: str
 
 
 def make_fixture(seed=490, records=100_000):
@@ -58,6 +61,7 @@ def make_fixture(seed=490, records=100_000):
             rng.choices(optimizer.PRIORITIES, weights=(2, 3, 4, 1))[0],
             rng.randrange(0, 1200), rng.random() < 0.25,
             rng.choice(sorted(depots)) if rng.random() < 0.10 else None,
+            anchor["tambon"], anchor["amphoe"], anchor["province"],
         ))
     return incidents, depots, resources, stock
 

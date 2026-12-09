@@ -1,7 +1,7 @@
 import uuid
 from decimal import Decimal
 
-from django.core.validators import MinValueValidator
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -187,3 +187,28 @@ class IncidentClassification(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["run", "incident"], name="unique_incident_classification_per_run")]
+
+
+class EvacuationShelter(models.Model):
+    class Status(models.TextChoices):
+        UNKNOWN = "unknown", "ยังไม่ยืนยัน"
+        OPEN = "open", "เปิดรับ"
+        FULL = "full", "เต็ม"
+        CLOSED = "closed", "ปิด"
+
+    name = models.CharField(max_length=200)
+    address = models.TextField()
+    latitude = models.DecimalField(max_digits=9, decimal_places=6, validators=[MinValueValidator(-90), MaxValueValidator(90)])
+    longitude = models.DecimalField(max_digits=9, decimal_places=6, validators=[MinValueValidator(-180), MaxValueValidator(180)])
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.UNKNOWN)
+    available_spaces = models.PositiveIntegerField(null=True, blank=True)
+    contact = models.CharField(max_length=120, blank=True)
+    accessibility = models.TextField(blank=True)
+    source = models.CharField(max_length=200, help_text="หน่วยงานหรือผู้ยืนยันข้อมูล")
+    source_url = models.URLField(blank=True)
+    status_verified_at = models.DateTimeField(null=True, blank=True)
+    access_notes = models.TextField(blank=True, help_text="ข้อจำกัดหรือทางเข้าที่หน่วยงานแจ้ง")
+    access_verified_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return self.name

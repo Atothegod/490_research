@@ -1,0 +1,269 @@
+(() => {
+    const callButton = $('voiceCall');
+    const muteButton = $('voiceMute');
+    const review = $('voiceReview');
+    const summary = $('voiceSummary');
+    const confirm = $('voiceConfirm');
+    let call;
+    let reviewChat;
+
+    function clearReview() {
+        reviewChat = undefined;
+        summary.value = '';
+        review.hidden = true;
+    }
+
+    function status(message) {
+        $('voiceStatus').textContent = message;
+        $('voiceStatus').hidden = !message;
+    }
+
+    function send(session, message) {
+        if (session.socket?.readyState === WebSocket.OPEN) {
+            session.socket.send(JSON.stringify(message));
+        }
+    }
+
+    function stopPlayback(session) {
+        for (const source of session.playing) source.stop();
+        session.playing.clear();
+        session.playAt = 0;
+    }
+
+    function appendTranscript(session, role) {
+        const content = session.transcript[role].trim();
+        session.transcript[role] = '';
+        if (!content) return;
+        session.chat.messages.push({role, content});
+        if (role === 'user' && session.chat.title === 'แชตใหม่') {
+            session.chat.title = content.slice(0, 40);
+        }
+        save();
+        if (activeChat() === session.chat) render();
+    }
+
+    function end(session, message) {
+        if (call !== session) return;
+        call = undefined;
+        clearTimeout(session.timeout);
+        session.socket?.close();
+        session.stream?.getTracks().forEach(track => track.stop());
+        session.mic?.disconnect();
+        stopPlayback(session);
+        session.audio?.close();
+        delete callButton.dataset.active;
+        callButton.textContent = 'โทรหา Agent';
+        muteButton.hidden = true;
+        muteButton.textContent = 'ปิดไมค์';
+        muteButton.setAttribute('aria-pressed', 'false');
+        status(message);
+        appendTranscript(session, 'user');
+        appendTranscript(session, 'assistant');
+    }
+
+    function play(session, audio) {
+        if (!audio.mimeType?.startsWith('audio/pcm') || !audio.data) return;
+        const binary = atob(audio.data);
+        const bytes = Uint8Array.from(binary, character => character.charCodeAt(0));
+        const pcm = new DataView(bytes.buffer);
+        const rate = Number(audio.mimeType.match(/rate=(\d+)/)?.[1] || 24000);
+        const buffer = session.audio.createBuffer(1, bytes.length / 2, rate);
+        const samples = buffer.getChannelData(0);
+        for (let index = 0; index < samples.length; index++) {
+            samples[index] = pcm.getInt16(index * 2, true) / 32768;
+        }
+        const source = session.audio.createBufferSource();
+        source.buffer = buffer;
+        source.connect(session.audio.destination);
+        source.onended = () => session.playing.delete(source);
+        session.playing.add(source);
+        const start = Math.max(session.audio.currentTime + 0.025, session.playAt);
+        source.start(start);
+        session.playAt = start + buffer.duration;
+    }
+
+    async function toolResult(session, {id, name, args}) {
+        if (name === 'review_incident') {
+            const draft = args?.summary;
+            const shown = typeof draft === 'string' && draft.trim().length > 0
+                && draft.length <= 4000 && review.hidden;
+            if (shown) {
+                reviewChat = session.chat;
+                summary.value = draft.trim();
+                review.hidden = false;
+            }
+            return {id, name, response: {shown}};
+        }
+        if (!coords) return {id, name, response: {status: 'location_unavailable'}};
+        try {
+            const result = await fetch(callButton.dataset.toolUrl, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+                body: JSON.stringify({...coords, tool: name}),
+                signal: AbortSignal.timeout(6500),
+            });
+            return {id, name, response: result.ok ? await result.json() : {status: 'tool_unavailable'}};
+        } catch {
+            return {id, name, response: {status: 'tool_unavailable'}};
+        }
+    }
+
+    function handleMessage(session, message) {
+        if (message.setupComplete && !session.ready) {
+            clearTimeout(session.timeout);
+            session.ready = true;
+            status('กำลังคุยกับ Citizen Agent');
+            muteButton.hidden = false;
+            // Send previous messages as context, followed by a request to greet the caller.
+            send(session, {realtimeInput: {text: session.context}});
+        }
+
+        const content = message.serverContent;
+        if (content) {
+            if (content.interrupted) {
+                stopPlayback(session);
+                appendTranscript(session, 'assistant');
+            }
+            for (const [role, transcription] of [
+                ['user', content.inputTranscription],
+                ['assistant', content.outputTranscription],
+            ]) {
+                if (!transcription) continue;
+                session.transcript[role] += transcription.text || '';
+                if (transcription.finished) appendTranscript(session, role);
+            }
+            if (!content.interrupted) {
+                for (const part of content.modelTurn?.parts || []) {
+                    if (part.inlineData) play(session, part.inlineData);
+                }
+            }
+            if (content.turnComplete) {
+                appendTranscript(session, 'user');
+                appendTranscript(session, 'assistant');
+            }
+        }
+
+        for (const id of message.toolCallCancellation?.ids || []) session.cancelledTools.add(id);
+        const functions = message.toolCall?.functionCalls;
+        if (functions?.length) {
+            Promise.all(functions.map(tool => toolResult(session, tool))).then(responses => {
+                if (call !== session) return;
+                const active = responses.filter(({id}) => !session.cancelledTools.delete(id));
+                if (active.length) send(session, {toolResponse: {functionResponses: active}});
+            });
+        }
+    }
+
+    async function start() {
+        if (busy) return;
+        if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
+            status('เบราว์เซอร์นี้เปิดไมค์ไม่ได้ กรุณาใช้ HTTPS หรือ localhost');
+            return;
+        }
+        const chat = activeChat();
+        const history = chat.messages.slice(-12).map(message =>
+            `${message.role === 'user' ? 'ผู้ใช้' : 'ผู้ช่วย'}: ${message.content.slice(0, 500)}`
+        ).join('\n');
+        const session = {
+            chat, playing: new Set(), playAt: 0, transcript: {user: '', assistant: ''},
+            cancelledTools: new Set(),
+            context: `ประวัติการสนทนา\n${history}\nเริ่มสายโดยทักทายสั้น ๆ แล้วถามข้อมูลที่ยังขาด`,
+        };
+        call = session;
+        callButton.dataset.active = 'true';
+        callButton.textContent = 'วางสาย';
+        status('กำลังเปิดไมค์และเชื่อมต่อ…');
+        try {
+            session.audio = new AudioContext();
+            await session.audio.resume();
+            if (call !== session) return;
+            const stream = await navigator.mediaDevices.getUserMedia({
+                audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true},
+            });
+            if (call !== session) {
+                stream.getTracks().forEach(track => track.stop());
+                return;
+            }
+            session.stream = stream;
+            await session.audio.audioWorklet.addModule(callButton.dataset.workletUrl);
+            if (call !== session) return;
+            const response = await fetch(callButton.dataset.tokenUrl, {
+                method: 'POST', headers: {'X-CSRFToken': csrf()},
+            });
+            const data = await response.json();
+            if (call !== session) return;
+            if (!response.ok) throw new Error(data.error || 'เปิดสายไม่ได้');
+            const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained';
+            const socket = session.socket = new WebSocket(`${url}?access_token=${encodeURIComponent(data.token)}`);
+            socket.binaryType = 'arraybuffer';
+            socket.onopen = () => send(session, {setup: data.setup});
+            socket.onmessage = event => {
+                if (call !== session) return;
+                try {
+                    const payload = typeof event.data === 'string' ? event.data : new TextDecoder().decode(event.data);
+                    handleMessage(session, JSON.parse(payload));
+                } catch {
+                    end(session, 'เกิดข้อผิดพลาดระหว่างโทร กรุณาลองใหม่หรือพิมพ์ต่อ');
+                }
+            };
+            socket.onclose = () => end(session, 'สายสิ้นสุดแล้ว คุณโทรใหม่หรือพิมพ์ต่อได้');
+            socket.onerror = () => end(session, 'เชื่อมต่อสายไม่ได้ กรุณาลองใหม่หรือพิมพ์ต่อ');
+            session.timeout = setTimeout(() => end(session, 'เชื่อมต่อสายไม่สำเร็จ กรุณาลองใหม่'), 12000);
+
+            const input = session.audio.createMediaStreamSource(stream);
+            session.mic = new AudioWorkletNode(session.audio, 'voice-microphone', {numberOfOutputs: 0});
+            session.mic.port.onmessage = ({data: buffer}) => {
+                if (call !== session || !session.ready || session.muted) return;
+                if (socket.bufferedAmount > 128000) {
+                    end(session, 'การเชื่อมต่อช้าเกินไป กรุณาโทรใหม่หรือพิมพ์ต่อ');
+                    return;
+                }
+                const bytes = new Uint8Array(buffer);
+                const audio = {mimeType: 'audio/pcm;rate=16000', data: btoa(String.fromCharCode(...bytes))};
+                send(session, {realtimeInput: {audio}});
+            };
+            input.connect(session.mic);
+        } catch (error) {
+            end(session, error.name === 'NotAllowedError' ? 'กรุณาอนุญาตใช้ไมค์ก่อนโทร' : (error.message || 'เปิดสายไม่ได้'));
+        }
+    }
+
+    callButton.onclick = () => call ? end(call, 'วางสายแล้ว') : start();
+    muteButton.onclick = () => {
+        if (!call?.ready) return;
+        call.muted = !call.muted;
+        call.stream.getAudioTracks().forEach(track => { track.enabled = !call.muted; });
+        if (call.muted) send(call, {realtimeInput: {audioStreamEnd: true}});
+        muteButton.setAttribute('aria-pressed', String(call.muted));
+        muteButton.textContent = call.muted ? 'เปิดไมค์' : 'ปิดไมค์';
+    };
+    $('voiceDiscard').onclick = clearReview;
+    confirm.onclick = async () => {
+        if (reviewChat !== activeChat() || busy || !summary.value.trim()) return;
+        const reviewOwner = reviewChat;
+        confirm.disabled = true;
+        $('voiceDiscard').disabled = true;
+        try {
+            if (await sendMessage(summary.value.trim())) {
+                clearReview();
+                if (activeChat() === reviewOwner) status('บันทึกเหตุแล้ว');
+            }
+        } finally {
+            confirm.disabled = false;
+            $('voiceDiscard').disabled = false;
+        }
+    };
+
+    // The voice session belongs to the chat from which the user called.
+    for (const name of ['newChat', 'switchChat']) {
+        const navigate = window[name];
+        window[name] = (...args) => {
+            if (call) end(call, '');
+            navigate(...args);
+            if (reviewChat !== activeChat()) clearReview();
+        };
+    }
+    window.addEventListener('pagehide', () => {
+        if (call) end(call, '');
+    });
+})();

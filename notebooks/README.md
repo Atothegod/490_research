@@ -3,6 +3,7 @@
 1. เปิด [01 Greedy](01_baseline_greedy.ipynb) เพื่อสร้างผลเปรียบเทียบเบื้องต้น
 2. เปิด [02 CP-SAT](02_cp_sat.ipynb) เพื่อวัด solver ที่ใช้ใน Resource Agent v2 บน input เดียวกัน
 3. เปิด [03 Shortlist](03_candidate_shortlist.ipynb) เพื่อทดสอบการลดจำนวนคลังผู้สมัครก่อนคำนวณเส้นทาง
+4. เปิด [04 Spatial preprocessing](04_spatial_preprocessing.ipynb) เพื่อเทียบการวางแผนรายเหตุ ตำบล และอำเภอ แล้ววัดผลหลังแตกโควตาลงรายเหตุ
 
 เริ่มด้วย Python 3.12–3.14 ภายใน virtual environment ติดตั้ง `python -m pip install -r notebooks/requirements.txt` จาก root แล้วเปิด `python -m jupyterlab notebooks` เลือก kernel ของ environment เดียวกันและใช้ Run All รอบทดสอบ CP-SAT ตั้งเวลาของ solver ไว้ 5 วินาที ปรับเป็น 30 วินาทีเพื่อเทียบกับค่าเริ่มต้นของระบบ
 
