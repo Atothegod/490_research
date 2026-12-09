@@ -35,12 +35,13 @@ function prepareLocationRender(chat) {
 }
 
 function addLocationAction(bubble, message, chat) {
-    if (message.completed) return;
+    const editing = message.action === 'saved_location';
+    if (message.completed || (editing && message !== chat.messages.findLast(entry => entry.action === 'saved_location'))) return;
     bubble.classList.add('location-request');
     const button = document.createElement('button');
     button.type = 'button';
-    button.className = 'call-button location-action';
-    button.textContent = 'เลือกจุดเกิดเหตุ';
+    button.className = (editing ? 'secondary-button' : 'call-button') + ' location-action';
+    button.textContent = editing ? 'แก้ไขหมุด' : 'เลือกจุดเกิดเหตุ';
     button.onclick = () => {
         resetLocationCard();
         openLocationCard(bubble, button, message, chat);
@@ -60,7 +61,9 @@ function openLocationCard(bubble, button, message, chat) {
     const current = card.querySelector('[data-current]');
     const submit = card.querySelector('[type="submit"]');
     const landmark = card.querySelector('input');
+    const editing = message.action === 'saved_location';
     const selection = {card, button, message, chat};
+    submit.textContent = editing ? 'บันทึกหมุดที่แก้ไข' : 'ส่งหมุด';
     locationSelection = selection;
     button.hidden = true;
     bubble.appendChild(card);
@@ -84,6 +87,7 @@ function openLocationCard(bubble, button, message, chat) {
         });
         selection.map.on('click', ({lngLat}) => {
             const point = lngLat.wrap();
+            selection.manual = true;
             choose(point.lat, point.lng);
         });
     } catch {
@@ -95,7 +99,7 @@ function openLocationCard(bubble, button, message, chat) {
         landmark.value = chat.pin.landmark || '';
     }
 
-    current.onclick = () => {
+    function useCurrentLocation(automatic = false) {
         if (!navigator.geolocation) {
             status.textContent = 'อุปกรณ์นี้อ่านตำแหน่งปัจจุบันไม่ได้';
             return;
@@ -104,28 +108,69 @@ function openLocationCard(bubble, button, message, chat) {
         status.textContent = 'กำลังอ่านตำแหน่งปัจจุบัน…';
         navigator.geolocation.getCurrentPosition(({coords}) => {
             if (selection !== locationSelection) return;
+            current.disabled = false;
+            if (automatic && selection.manual) return;
             choose(coords.latitude, coords.longitude);
             selection.map?.jumpTo({center: [coords.longitude, coords.latitude], zoom: 16});
-            current.disabled = false;
         }, () => {
             if (selection !== locationSelection) return;
-            status.textContent = 'อ่านตำแหน่งปัจจุบันไม่ได้ แตะเลือกบนแผนที่ได้ค่ะ';
             current.disabled = false;
+            if (!automatic || !selection.manual) {
+                status.textContent = 'อ่านตำแหน่งปัจจุบันไม่ได้ แตะเลือกบนแผนที่ได้ค่ะ';
+            }
         }, {timeout: 10000});
-    };
+    }
+    current.onclick = () => useCurrentLocation();
+    if (!chat.pin) useCurrentLocation(true);
 
-    card.onsubmit = event => {
+    card.onsubmit = async event => {
         event.preventDefault();
         if (!selection.pin || chat !== activeChat() || busy) return;
-        chat.pin = {...selection.pin, landmark: landmark.value.trim()};
-        for (const entry of chat.messages) {
-            if (entry.action === message.action) entry.completed = true;
+        const pin = {...selection.pin, landmark: landmark.value.trim()};
+        const description = pin.landmark || `${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}`;
+        const content = `จุดเกิดเหตุ: ${description}`;
+        let acknowledgement;
+        if (editing && chat.incident) {
+            busy = true;
+            submit.disabled = true;
+            try {
+                const response = await fetch('/api/chat/', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+                    body: JSON.stringify({
+                        latitude: pin.latitude, longitude: pin.longitude, location_hint: pin.landmark,
+                        conversation_id: chat.conversationId, update_incident_pin: true,
+                        message: content,
+                    }),
+                });
+                const data = await response.json();
+                if (!response.ok) throw Error(data.error || 'แก้ไขหมุดไม่สำเร็จ');
+                acknowledgement = data.reply;
+            } catch (error) {
+                status.textContent = error.message;
+                return;
+            } finally {
+                busy = false;
+                submit.disabled = false;
+            }
         }
-        const description = chat.pin.landmark || `${chat.pin.latitude.toFixed(5)}, ${chat.pin.longitude.toFixed(5)}`;
-        chat.messages.push({role: 'user', content: `ส่งหมุดจุดเกิดเหตุ: ${description}`});
+        chat.pin = pin;
+        for (const entry of chat.messages) {
+            if (entry.action === 'choose_location') entry.completed = true;
+        }
+        if (editing) Object.assign(message, {content, pin});
+        else chat.messages.push({role: 'user', content, pin, action: 'saved_location'});
+        const callNotified = notifyVoicePin(chat);
+        if (acknowledgement) chat.messages.push({role: 'assistant', content: acknowledgement});
+        else if (!chat.pendingReport && !callNotified) {
+            chat.messages.push({role: 'assistant', content: 'ได้รับหมุดแล้วค่ะ มีรายละเอียดหรือความช่วยเหลืออะไรที่อยากแจ้งเพิ่มไหมคะ?'});
+        }
         save();
-        render();
-        if (chat.pendingReport) sendMessage(undefined, true);
+        if (chat === activeChat()) {
+            resetLocationCard();
+            render();
+            if (chat.pendingReport) sendMessage(undefined, true);
+        }
     };
     scrollBottom();
 }

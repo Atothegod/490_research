@@ -1,11 +1,13 @@
 import json
 import os
+import re
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
 
 import requests
-from django.http import JsonResponse
+from django.db import transaction
+from django.http import JsonResponse, StreamingHttpResponse
 from django.shortcuts import render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -14,9 +16,14 @@ from django.views.decorators.http import require_POST
 
 from ..access import require_role
 from ..access_reports import record_access_report
+from ..admin_geography import incident_area
 from ..models import Conversation, Incident, Message
-from .agent import resource_fields, run_agent
+from .agent import (
+    execute_location_tools, plan_location_tools, public_tool_activity,
+    resource_fields, run_agent,
+)
 from .line import handle_line_webhook
+from .answer_checks import CHECK_LABELS, summarize_check
 from .recommendations import GUIDANCE, TOOL_DESCRIPTIONS, LocalRecommendations
 
 
@@ -71,8 +78,8 @@ def voice_token(request):
             "จากนั้นใช้ review_incident แสดงร่าง แล้วบอกให้ผู้ใช้ตรวจและกดยืนยันบนหน้าจอ "
             "อย่าบอกว่าบันทึกเคส ส่งเจ้าหน้าที่ หรือกำลังมีคนไปช่วย "
             "ใช้ข้อความประวัติเป็นข้อมูลประกอบการสนทนา "
-            "เมื่อผู้ใช้ถามระดับน้ำให้เรียก nearby_water_levels เมื่อถามหาศูนย์ให้เรียก nearby_shelters "
-            "เมื่อผู้ใช้ถามว่าควรเดินทางไปศูนย์หรือไปทางไหน ให้เรียกทั้งสาม tools ก่อนให้คำแนะนำ "
+            "เลือกเรียกเครื่องมือพื้นที่ตามข้อมูลที่จำเป็นต่อคำถามแต่ละครั้ง ไม่ต้องเรียกทุกเครื่องมือ "
+            "หากกำลังตรวจข้อมูล ให้บอกสั้น ๆ ว่ากำลังตรวจอะไร โดยไม่แสดง chain of thought ภายใน "
             + GUIDANCE
         )}]},
         "tools": [{"functionDeclarations": [{
@@ -136,21 +143,22 @@ def chat_api(request):
         if not message:
             raise ValueError("Empty message")
         if "latitude" not in data and "longitude" not in data:
-            return JsonResponse({
-                "action": "choose_location",
-                "reply": "ขอหมุดจุดเกิดเหตุด้วยค่ะ เลือกบนแผนที่หรือใช้ตำแหน่งปัจจุบันได้",
-            })
-        lat, lon = Decimal(str(data["latitude"])), Decimal(str(data["longitude"]))
-        if not (-90 <= lat <= 90 and -180 <= lon <= 180):
-            raise ValueError("Invalid message or coordinates")
+            lat = lon = None
+        else:
+            lat, lon = Decimal(str(data["latitude"])), Decimal(str(data["longitude"]))
+            if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+                raise ValueError("Invalid message or coordinates")
     except (KeyError, TypeError, ValueError, InvalidOperation, json.JSONDecodeError):
-        return JsonResponse({"error": "กรุณาส่งข้อความและพิกัด latitude/longitude ที่ถูกต้อง"}, status=400)
+        return JsonResponse({"error": "กรุณาส่งข้อความ และถ้าส่งพิกัดต้องเป็น latitude/longitude ที่ถูกต้อง"}, status=400)
 
     location_hint = data.get("location_hint")
     location_hint = location_hint.strip()[:300] if isinstance(location_hint, str) else ""
     pin_source = {"location_source": "หมุดจุดเกิดเหตุที่ผู้ใช้เลือกบนหน้าแชต"} if data.get("incident_pin") is True else {}
     citizen_session_id = request.session["citizen_session_id"]
     conversation_id = data.get("conversation_id")
+    update_pin = data.get("update_incident_pin") is True
+    if update_pin and conversation_id is None:
+        return JsonResponse({"error": "กรุณาระบุการสนทนาที่ต้องการแก้ไขหมุด"}, status=400)
     if conversation_id is not None:
         try:
             conversation_id = UUID(str(conversation_id))
@@ -169,41 +177,163 @@ def chat_api(request):
             citizen_session_id=citizen_session_id,
         )
 
+    pin_message = f"จุดเกิดเหตุ: {location_hint or f'{lat:.5f}, {lon:.5f}'}"
+    if update_pin:
+        area = incident_area(lat, lon)
+        with transaction.atomic():
+            incident = Incident.objects.select_for_update().filter(conversation=conversation).first()
+            if incident is None:
+                return JsonResponse({"error": "ยังไม่มีเคสที่บันทึกไว้ในการสนทนานี้"}, status=404)
+            incident.latitude = lat
+            incident.longitude = lon
+            incident.location = location_hint
+            incident.is_same_as_login_location = True
+            for field, value in area.items():
+                setattr(incident, field, value)
+            incident.save(update_fields=["latitude", "longitude", "location",
+                                         "is_same_as_login_location", "updated_at", *area])
+            reply = "อัปเดตหมุดจุดเกิดเหตุแล้วค่ะ ถ้ามีรายละเอียดเพิ่มเติมแจ้งได้เลย"
+            Message.objects.create(conversation=conversation, role="user", content=pin_message)
+            Message.objects.create(conversation=conversation, role="assistant", content=reply)
+        return JsonResponse({"reply": reply, "area": area})
+
+    wants_stream = "application/x-ndjson" in request.headers.get("Accept", "")
+    events = _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_source, data, wants_stream)
+    if wants_stream:
+        return StreamingHttpResponse(
+            (json.dumps(event, ensure_ascii=False) + "\n" for event in events),
+            content_type="application/x-ndjson; charset=utf-8",
+            headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+        )
+    event = next(events)
+    if event["type"] == "error":
+        return JsonResponse({"error": event["error"]}, status=502)
+    return JsonResponse(event["data"])
+
+
+def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_source, data, stream):
     previous = list(conversation.messages.all())
     history = "\n".join(f"{m.role}: {m.content}" for m in previous[-20:])
     Message.objects.create(conversation=conversation, role="user", content=message)
+    if data.get("shared_incident_pin") is True:
+        Message.objects.create(conversation=conversation, role="user", content=pin_message)
 
+    status_query = any(term in message.lower() for term in ("สถานะ", "ติดตามเคส", "เคสถึงไหน", "คืบหน้า"))
+    if status_query:
+        case_match = re.search(r"#?\s*(\d+)", message)
+        cases = Incident.objects.filter(
+            conversation__channel=Conversation.Channel.WEB,
+            conversation__citizen_session_id=conversation.citizen_session_id,
+        )
+        if case_match:
+            incident = cases.filter(pk=int(case_match.group(1))).first()
+        else:
+            incident = getattr(conversation, "incident", None) or cases.order_by("-reported_at", "-pk").first()
+        if incident:
+            reply = f"เคส #{incident.pk} · {incident.get_status_display()}"
+            updated = incident.status_updated_at or incident.reported_at
+            if updated:
+                reply += f"\nอัปเดตล่าสุด {timezone.localtime(updated):%d/%m/%Y %H:%M} น."
+            if incident.public_status_note:
+                reply += f"\n{incident.public_status_note}"
+        else:
+            reply = "ยังไม่พบเคสที่แจ้งไว้ในบัญชีนี้ค่ะ หากเพิ่งแจ้งเหตุ กรุณาส่งรายละเอียดและตำแหน่งให้ครบก่อนนะคะ"
+        Message.objects.create(conversation=conversation, role="assistant", content=reply)
+        yield {"type": "answer", "data": {
+            "conversation_id": str(conversation.id), "incident_id": incident.pk if incident else None,
+            "incident_status": incident.get_status_display() if incident else None,
+            "reply": reply, "answer_checks": [], "priority": incident.priority if incident else None,
+            "problem": incident.problem if incident else "", "vulnerable_people": incident.vulnerable_people if incident else [],
+        }}
+        return
+
+    answer_checks = []
     try:
+        options = {}
+        if lat is None or lon is None:
+            user_messages = [m.content for m in previous if m.role == "user"] + [message]
+            report_text = " ".join(user_messages)
+            has_event_details = len(report_text.strip()) >= 12
+            has_vulnerable_answer = any(word in report_text for word in (
+                "ผู้สูงอายุ", "เด็ก", "ผู้พิการ", "พิการ", "ผู้ป่วย", "ติดเตียง", "บาดเจ็บ", "ไม่มี",
+            ))
+            if not has_event_details:
+                reply = "เล่าก่อนนะคะว่าเกิดเหตุอะไรขึ้น เกิดบริเวณไหนคร่าว ๆ และต้องการความช่วยเหลืออะไร ยังไม่ต้องส่งพิกัดค่ะ"
+                action = None
+            elif not has_vulnerable_answer:
+                reply = "รับทราบค่ะ ขอถามเพิ่มว่ามีเด็กเล็ก ผู้สูงอายุ ผู้พิการ ผู้ป่วยติดเตียง หรือผู้บาดเจ็บอยู่ด้วยไหมคะ? หากไม่มี ตอบว่าไม่มีได้เลยค่ะ"
+                action = None
+            else:
+                reply = "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้"
+                action = "choose_location"
+            Message.objects.create(conversation=conversation, role="assistant", content=reply)
+            yield {"type": "answer", "data": {
+                **({"action": action} if action else {}),
+                "conversation_id": str(conversation.id), "incident_id": None, "reply": reply,
+                "answer_checks": [], "priority": None, "problem": "", "vulnerable_people": [],
+            }}
+            return
+
+        selected_tools = plan_location_tools(history=history, message=message)
+        if stream:
+            yield {"type": "composing", "label": public_tool_activity(selected_tools)}
+        evidence = {}
+        for tool in selected_tools:
+            if stream:
+                yield {"type": "check_started", "key": tool, "label": CHECK_LABELS[tool]}
+            evidence.update(execute_location_tools(lat, lon, [tool]))
+            if stream:
+                yield {"type": "check_finished", "key": tool, **summarize_check(tool, evidence[tool])}
+        options["evidence"] = evidence
+        if stream and selected_tools:
+            yield {"type": "composing", "label": "นทีกำลังสรุปคำตอบจากข้อมูลที่ตรวจได้"}
         result = run_agent(
             current_time=timezone.localtime().isoformat(), history=history,
-            message=message, lat=float(lat), lon=float(lon), **pin_source,
+            message=message, lat=float(lat), lon=float(lon), answer_checks=answer_checks,
+            **pin_source, **options,
         )
     except Exception as exc:
-        return JsonResponse({"error": f"Agent error: {exc}"}, status=502)
+        yield {"type": "error", "error": f"Agent error: {exc}"}
+        return
 
     reply = str(result.agent_reply)
-    Message.objects.create(conversation=conversation, role="assistant", content=reply)
+    if not result.is_same_as_login_location:
+        answer_checks = []
     if not result.reports_incident and data.get("confirmed_voice_incident") is not True:
-        return JsonResponse({
+        Message.objects.create(conversation=conversation, role="assistant", content=reply)
+        yield {"type": "answer", "data": {
             "conversation_id": str(conversation.id), "incident_id": None, "reply": reply,
+            "answer_checks": answer_checks,
             "priority": None, "problem": "", "vulnerable_people": [],
-        })
+        }}
+        return
     location = location_hint or result.location
+    area = incident_area(lat, lon, matches_pin=result.is_same_as_login_location)
+    raw_report = "\n".join(
+        item.content for item in [*previous, Message(conversation=conversation, role="user", content=message)]
+        if item.role == "user"
+    )
     incident, _ = Incident.objects.update_or_create(
         conversation=conversation,
         defaults={
-            "latitude": lat, "longitude": lon,
+            "latitude": lat, "longitude": lon, **area,
             **({"location": location} if location else {}), "problem": result.problem,
+            "problem_desc": raw_report,
             "vulnerable_people": list(result.vulnerable_people),
             "priority": result.priority,
             **resource_fields(result),
             "is_same_as_login_location": result.is_same_as_login_location,
         },
     )
+    reply = f"รับแจ้งเคส #{incident.pk} แล้วค่ะ\n{reply}"
+    Message.objects.create(conversation=conversation, role="assistant", content=reply)
     access_check = record_access_report(incident, message)
-    return JsonResponse({
+    yield {"type": "answer", "data": {
         "access_check": access_check,
+        "area": area,
+        "answer_checks": answer_checks,
+        "incident_status": incident.get_status_display(),
         "conversation_id": str(conversation.id), "incident_id": incident.id,
         "reply": reply, "priority": result.priority, "problem": result.problem,
         "vulnerable_people": list(result.vulnerable_people),
-    })
+    }}

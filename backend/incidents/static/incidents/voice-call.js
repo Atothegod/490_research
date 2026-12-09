@@ -35,6 +35,15 @@
         }
     }
 
+    window.notifyVoicePin = chat => {
+        if (!call?.ready || call.chat !== chat) return false;
+        const landmark = chat.pin.landmark;
+        send(call, {realtimeInput: {text: landmark
+            ? `ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว จุดสังเกต: ${landmark} ให้ถามต่อเฉพาะข้อมูลที่ยังขาด`
+            : 'ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว ให้ถามต่อเฉพาะข้อมูลที่ยังขาด'}});
+        return true;
+    };
+
     function stopPlayback(session) {
         for (const source of session.playing) source.stop();
         session.playing.clear();
@@ -63,7 +72,8 @@
         stopPlayback(session);
         session.audio?.close();
         delete callButton.dataset.active;
-        callButton.textContent = 'โทรหา Agent';
+        callButton.setAttribute('aria-label', 'โทรหา Agent');
+        callButton.title = 'โทรหา Agent';
         muteButton.hidden = true;
         muteButton.textContent = 'ปิดไมค์';
         muteButton.setAttribute('aria-pressed', 'false');
@@ -194,7 +204,8 @@
         };
         call = session;
         callButton.dataset.active = 'true';
-        callButton.textContent = 'วางสาย';
+        callButton.setAttribute('aria-label', 'วางสาย');
+        callButton.title = 'วางสาย';
         status('กำลังเปิดไมค์และเชื่อมต่อ…');
         try {
             session.audio = new AudioContext();

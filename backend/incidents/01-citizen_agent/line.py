@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from .agent import resource_fields, run_agent, summarize_status
 from ..access_reports import record_access_report
+from ..admin_geography import incident_area
 from ..models import Conversation, Incident, LineEvent, LineSession, Message
 
 logger = logging.getLogger(__name__)
@@ -26,6 +27,10 @@ EDIT = "แก้ไขเคส"
 ASK_DETAILS = (
     "กรุณาเล่าก่อนว่าเกิดอะไรขึ้นและต้องการความช่วยเหลืออะไรค่ะ "
     "ถ้าทราบ ช่วยพิมพ์จุดสังเกตด้วย เช่น «ซอย 5 ข้างโรงเรียน»"
+)
+ASK_VULNERABLE = (
+    "รับทราบค่ะ ขอถามเพิ่มว่ามีเด็กเล็ก ผู้สูงอายุ ผู้พิการ ผู้ป่วยติดเตียง "
+    "หรือผู้บาดเจ็บอยู่ด้วยไหมคะ? หากไม่มี ตอบว่าไม่มีได้เลยค่ะ"
 )
 ASK_LOCATION = (
     "กด «เลือกจุดเกิดเหตุ» เพื่อเปิดแผนที่ LINE ค่ะ\n"
@@ -140,7 +145,7 @@ def _resume(session):
         return _text(f"คุยต่อเรื่องเคส #{case.pk}\n{prompt}", choices)
     choices = [(EDIT, EDIT)] if _cases(session.conversation.line_user_id).exists() else []
     if latest and latest.role == "user":
-        return _ask_location(choices=choices)
+        return _text(ASK_VULNERABLE, choices)
     if session.latitude is not None and session.longitude is not None:
         return _text(f"รับหมุดแล้วค่ะ\n{ASK_DETAILS}", choices)
     return _text(ASK_DETAILS, choices)
@@ -164,11 +169,16 @@ def _run_intake(session, latest):
     if not result.is_same_as_login_location:
         return _ask_location("เก็บข้อความไว้แล้วค่ะ หมุดล่าสุดยังไม่ตรงกับจุดเกิดเหตุ")
     place_description = (result.location or "").strip()
+    raw_report = "\n".join(
+        item.content for item in conversation.messages.filter(role="user").order_by("created_at")
+    )
     incident, created = Incident.objects.update_or_create(
         conversation=conversation,
         defaults={"latitude": session.latitude, "longitude": session.longitude,
+                  **incident_area(session.latitude, session.longitude),
                   **({"location": place_description} if place_description else {}),
-                  "problem": result.problem, "vulnerable_people": list(result.vulnerable_people),
+                  "problem": result.problem, "problem_desc": raw_report,
+                  "vulnerable_people": list(result.vulnerable_people),
                   "priority": result.priority, "is_same_as_login_location": result.is_same_as_login_location,
                   **resource_fields(result)},
     )
@@ -196,18 +206,39 @@ def _intake(session, message, text):
         if case:
             case.latitude, case.longitude = session.latitude, session.longitude
             case.is_same_as_login_location = True
-            case.save(update_fields=["latitude", "longitude", "is_same_as_login_location", "updated_at"])
+            area = incident_area(case.latitude, case.longitude)
+            for field, value in area.items():
+                setattr(case, field, value)
+            case.save(update_fields=["latitude", "longitude", "is_same_as_login_location", "updated_at", *area])
             description_prompt = (
                 "ถ้าจุดสังเกตเปลี่ยน พิมพ์จุดสังเกตใหม่ได้ค่ะ" if case.location
                 else "ถ้าทราบ ช่วยพิมพ์จุดสังเกตคร่าว ๆ เช่น ชื่อซอยหรืออาคารใกล้เคียงค่ะ"
             )
             return _text(f"อัปเดตหมุดของเคส #{case.pk} แล้วค่ะ\n{description_prompt}")
+        if not conversation.messages.filter(role="user").exists():
+            return _text("รับหมุดตำแหน่งไว้แล้วค่ะ กรุณาเล่าก่อนว่าเกิดเหตุอะไรขึ้นและต้องการความช่วยเหลืออะไรค่ะ")
         return _resume(session)
     if not text:
         return _resume(session)
     latest = Message.objects.create(conversation=conversation, role="user", content=text)
     if session.latitude is None or session.longitude is None:
-        return _ask_location("เก็บข้อความของคุณไว้แล้วค่ะ")
+        history = "\n".join(
+            f"{item.role}: {item.content}"
+            for item in conversation.messages.exclude(pk=latest.pk).order_by("-pk")[:20][::-1]
+        )
+        # Keep intake conversational: ask for event details first, then vulnerable people,
+        # and request the pin only after those details exist.
+        user_text = "\n".join(
+            item.content for item in conversation.messages.filter(role="user").order_by("created_at")
+        )
+        vulnerable_known = any(word in user_text for word in (
+            "ผู้สูงอายุ", "เด็ก", "ผู้พิการ", "พิการ", "ผู้ป่วย", "ติดเตียง", "บาดเจ็บ", "ไม่มี",
+        ))
+        if len(user_text.strip()) < 12:
+            return _text(ASK_DETAILS)
+        if not vulnerable_known:
+            return _text(ASK_VULNERABLE)
+        return _ask_location("ขอบคุณค่ะ ต่อไปขอหมุดจุดเกิดเหตุเพื่อระบุตำแหน่งให้ทีมตรวจสอบค่ะ")
     return _run_intake(session, latest)
 
 
@@ -215,6 +246,14 @@ def _case_id(text, command):
     prefix = command + " "
     value = text[len(prefix):] if text.startswith(prefix) else ""
     return int(value) if value.isascii() and value.isdigit() and 0 < len(value) <= 18 else None
+
+
+def _asks_status(text):
+    normalized = text.strip().lower()
+    return normalized == TRACK or any(phrase in normalized for phrase in (
+        "สถานะเคส", "สถานะของเคส", "ติดตามเคส", "เคสถึงไหน", "เคสของฉันถึงไหน",
+        "ความคืบหน้าเคส", "ความคืบหน้าของเคส",
+    ))
 
 
 @transaction.atomic
@@ -258,8 +297,8 @@ def _handle_event(event, access_token):
         text = message.get("text", "").strip()
         if text == CALL:
             reply = _call_message()
-        elif text == TRACK or (case_id := _case_id(text, TRACK)):
-            reply = _status(_cases(user_id), None if text == TRACK else case_id)
+        elif _asks_status(text) or (case_id := _case_id(text, TRACK)):
+            reply = _status(_cases(user_id), None if _asks_status(text) else case_id)
         else:
             reply = _report(user_id, event.get("webhookEventId"), message, text)
     else:

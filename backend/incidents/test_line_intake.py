@@ -31,9 +31,10 @@ class LineIntakeTests(TestCase):
             self.send("น้ำท่วมหน้าบ้าน")
             self.send("แจ้งเหตุน้ำท่วม")
             agent.assert_not_called()
-            self.send(location)
+            acknowledgement = self.send(location)
             self.assertEqual(agent.call_args.kwargs["message"], "น้ำท่วมหน้าบ้าน")
             first = Incident.objects.get(conversation__line_user_id="reporter")
+            self.assertIn(f"#{first.pk}", acknowledgement["text"])
             self.assertIn(f"#{first.pk}", self.send("แจ้งเหตุน้ำท่วม")["text"])
             self.send("แจ้งเคสใหม่", event_id="new-1")
             self.assertIsNone(self.send("แจ้งเคสใหม่", event_id="new-1"))
@@ -52,10 +53,25 @@ class LineIntakeTests(TestCase):
                 self.assertIn("เกิดอะไรขึ้น", start["text"])
                 self.assertNotIn("quickReply", start)
                 picker = self.send("ถนนหน้าตลาดน้ำท่วม ต้องการเรือ")
-                self.assertIn("ตำแหน่งปัจจุบัน", picker["text"])
-                self.assertIn("เลือกสถานที่", picker["text"])
-                self.assertEqual(picker["quickReply"]["items"][0]["action"],
-                                 {"type": "location", "label": "เลือกจุดเกิดเหตุ"})
+                self.assertIn("เด็กเล็ก", picker["text"])
+                self.assertNotIn("quickReply", picker)
+
+    def test_location_is_requested_after_event_and_vulnerability_answer(self):
+        self.send("แจ้งเคสใหม่", user_id="ordered-flow")
+        first = self.send("สะพานขาด รถเข้าไม่ได้ ต้องการอาหาร", user_id="ordered-flow")
+        self.assertIn("เด็กเล็ก", first["text"])
+        self.assertNotIn("quickReply", first)
+        second = self.send("ไม่มีผู้สูงอายุ เด็ก หรือผู้บาดเจ็บ", user_id="ordered-flow")
+        self.assertEqual(second["quickReply"]["items"][0]["action"],
+                         {"type": "location", "label": "เลือกจุดเกิดเหตุ"})
+
+    def test_pin_sent_before_report_is_retained_but_agent_waits_for_event(self):
+        location = {"type": "location", "latitude": 7, "longitude": 100}
+        with patch.object(line, "run_agent") as agent:
+            reply = self.send(location, user_id="pin-first")
+        self.assertIn("เล่าก่อน", reply["text"])
+        agent.assert_not_called()
+        self.assertFalse(Incident.objects.filter(conversation__line_user_id="pin-first").exists())
 
     def test_retains_landmark_separately_from_pin_in_both_message_orders(self):
         pin = {"type": "location", "latitude": 7, "longitude": 100, "title": "ป้ายจากแผนที่"}
@@ -119,9 +135,10 @@ class LineIntakeTests(TestCase):
         )
         with patch.object(line, "summarize_status", return_value="เจ้าหน้าที่กำลังตรวจพิกัด") as summarize:
             self.assertIn("เจ้าหน้าที่กำลังตรวจพิกัด", self.send("ติดตามสถานะ")["text"])
+            self.assertIn("กำลังตรวจสอบ", self.send("สถานะเคสของฉันเป็นอย่างไร")["text"])
             foreign_reply = self.send(f"ติดตามสถานะ {case.pk}", user_id="other")
             self.assertIn("ไม่พบเคส", foreign_reply["text"])
-            summarize.assert_called_once()
+            self.assertEqual(summarize.call_count, 2)
 
     def test_call_replies_with_blue_tel_button(self):
         message = self.send("โทรขอความช่วยเหลือ")
