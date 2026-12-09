@@ -12,10 +12,8 @@ from django.utils import timezone
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import Incident, IncidentClassification, Resource, TaxonomyCategory, TaxonomyRun
-
-
-TAXONOMY_COLORS = ["#e84a5f", "#f39c35", "#f1c40f", "#73d055", "#20bf6b", "#25b7c7", "#3498db", "#5267df", "#8e5bd9", "#d63cc4"]
+from .models import Incident, Resource, TaxonomyRun
+from .taxonomy_response import matched_assignments, normalize_taxonomy, store_taxonomy
 
 
 def _run_summary(run):
@@ -123,45 +121,24 @@ def taxonomy_api(request):
     except requests.RequestException as exc:
         detail = getattr(exc.response, "text", "")[:1000] if getattr(exc, "response", None) is not None else str(exc)
         return JsonResponse({"error": "เรียก Taxonomy API ไม่สำเร็จ", "detail": detail}, status=502)
-    taxonomy = result.get("taxonomy") or {}
-    clusters = taxonomy.get("clusters") or []
-    assignments = result.get("assignments") or []
+    normalized = normalize_taxonomy(result)
     incident_by_id = {str(row.id): row for row in incidents}
+    assignments = list(matched_assignments(normalized, incident_by_id))
+    if not assignments:
+        return JsonResponse({"error": "Taxonomy API ไม่ส่งกลุ่มและสมาชิกที่เชื่อมกับ Incident ได้"}, status=502)
+
     with transaction.atomic():
         version = (TaxonomyRun.objects.aggregate(value=Max("version"))["value"] or 0) + 1
         run = TaxonomyRun.objects.create(
             version=version,
             prompt=prompt,
-            model_name=str((result.get("metadata") or {}).get("gemini_model") or ""),
+            model_name=str(normalized["metadata"].get("gemini_model") or ""),
             source_incident_count=len(incidents),
-            metadata=result.get("metadata") or {},
+            metadata=normalized["metadata"],
             raw_response=result,
         )
-        category_map = {}
-        for index, cluster in enumerate(clusters):
-            external_id = str(cluster.get("cluster_id", index))
-            category_map[external_id] = TaxonomyCategory.objects.create(
-                run=run,
-                external_cluster_id=external_id,
-                name=str(cluster.get("name_th") or cluster.get("name") or f"กลุ่ม {index + 1}"),
-                description=str(cluster.get("description_th") or cluster.get("description") or ""),
-                color=TAXONOMY_COLORS[index % len(TAXONOMY_COLORS)],
-            )
-        for item in assignments:
-            incident = incident_by_id.get(str(item.get("id", item.get("case_id"))))
-            category = category_map.get(str(item.get("cluster_id")))
-            if not incident or not category:
-                continue
-            IncidentClassification.objects.create(
-                run=run,
-                incident=incident,
-                category=category,
-                confidence=item.get("confidence"),
-                x=item.get("x"),
-                y=item.get("y"),
-                source_text=str(item.get("content", item.get("problem")) or ""),
-            )
-    return JsonResponse({"input_count": len(incidents), "prompt": prompt, "run": _run_summary(run), "has_published": TaxonomyRun.objects.filter(status="PUBLISHED").exists(), "result": result})
+        store_taxonomy(run, normalized, incident_by_id, assignments)
+    return JsonResponse({"input_count": len(incidents), "prompt": prompt, "run": _run_summary(run), "has_published": TaxonomyRun.objects.filter(status="PUBLISHED").exists(), "result": normalized, "raw_result": result})
 
 
 @require_POST
@@ -176,6 +153,8 @@ def taxonomy_run_action(request, run_id):
         if action == "publish":
             if run.status not in {"DRAFT", "ARCHIVED"}:
                 return JsonResponse({"error": "เผยแพร่ได้เฉพาะ Draft หรือ Archived"}, status=409)
+            if not run.classifications.exists():
+                return JsonResponse({"error": "ร่างนี้ไม่มีผลจัดกลุ่มสำหรับเผยแพร่"}, status=409)
             TaxonomyRun.objects.filter(status="PUBLISHED").exclude(id=run.id).update(status="ARCHIVED")
             run.status = "PUBLISHED"
             run.published_at = timezone.now()
@@ -198,5 +177,6 @@ def taxonomy_run_detail(request, run_id):
         "prompt": run.prompt,
         "run": _run_summary(run),
         "has_published": TaxonomyRun.objects.filter(status="PUBLISHED").exclude(id=run.id).exists(),
-        "result": run.raw_response,
+        "result": normalize_taxonomy(run.raw_response),
+        "raw_result": run.raw_response,
     })

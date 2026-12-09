@@ -16,9 +16,64 @@ function csrf(){return document.cookie.split('; ').find(x=>x.startsWith('csrftok
 function renderHistory(){historyBody.innerHTML=runs.length?runs.map(r=>`<tr><td><b>v${r.version}</b></td><td><span class="state state-${r.status}">${r.status}</span></td><td>${r.source_incident_count}</td><td>${r.category_count}</td><td>${esc(r.model_name||'-')}</td><td>${fmt(r.created_at)}</td><td><button class="link-button" onclick="loadRun(${r.id})">ดูผล</button>${r.status==='DRAFT'?`<button class="link-button" onclick="runAction(${r.id},'publish')">เผยแพร่</button><button class="link-button" onclick="runAction(${r.id},'cancel')">ยกเลิก</button>`:r.status==='ARCHIVED'?`<button class="link-button" onclick="runAction(${r.id},'publish')">กู้คืน</button>`:''}</td></tr>`).join(''):'<tr><td colspan="7">ยังไม่มีประวัติ</td></tr>'}
 async function loadRun(id){results.innerHTML='<div class="spinner"></div>';const r=await fetch(`/api/taxonomy-runs/${id}/`),data=await r.json();if(!r.ok){results.innerHTML=`<div class="status error">${esc(data.error||'โหลดผลไม่สำเร็จ')}</div>`;return}render(data);results.scrollIntoView({behavior:'smooth'})}
 async function runAction(id,action){const question=action==='publish'?'เผยแพร่เวอร์ชันนี้และแทนที่เวอร์ชันปัจจุบันหรือไม่?':'ยกเลิก Draft นี้หรือไม่?';if(!confirm(question))return;const r=await fetch(`/api/taxonomy-runs/${id}/action/`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({action})}),data=await r.json();if(!r.ok){alert(data.error||'ดำเนินการไม่สำเร็จ');return}location.reload()}
-function hull(points){if(points.length<3)return points;const sorted=[...points].sort((a,b)=>a.x-b.x||a.y-b.y),cross=(o,a,b)=>(a.x-o.x)*(b.y-o.y)-(a.y-o.y)*(b.x-o.x),lower=[],upper=[];for(const p of sorted){while(lower.length>=2&&cross(lower.at(-2),lower.at(-1),p)<=0)lower.pop();lower.push(p)}for(const p of [...sorted].reverse()){while(upper.length>=2&&cross(upper.at(-2),upper.at(-1),p)<=0)upper.pop();upper.push(p)}lower.pop();upper.pop();return lower.concat(upper)}
-const clusterOverlay={id:'clusterOverlay',beforeDatasetsDraw(chart){const {ctx,scales:{x,y}}=chart;chart.data.datasets.forEach(ds=>{const points=ds.data.map(p=>({x:x.getPixelForValue(p.x),y:y.getPixelForValue(p.y)})),shape=hull(points);if(shape.length<3)return;ctx.save();ctx.beginPath();shape.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();ctx.fillStyle=ds.backgroundColor+'18';ctx.strokeStyle=ds.backgroundColor;ctx.lineWidth=2;ctx.fill();ctx.stroke();ctx.restore()})},afterDatasetsDraw(chart){const {ctx}=chart;chart.data.datasets.forEach((ds,i)=>{const meta=chart.getDatasetMeta(i);if(!meta.data.length)return;const x=meta.data.reduce((s,p)=>s+p.x,0)/meta.data.length,y=meta.data.reduce((s,p)=>s+p.y,0)/meta.data.length;ctx.save();ctx.font='800 14px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle='#fff';ctx.strokeText(`C${ds.clusterId}`,x,y);ctx.fillStyle='#102238';ctx.fillText(`C${ds.clusterId}`,x,y);ctx.restore()})}};
-function render(payload){const clusters=payload.result?.taxonomy?.clusters||[],items=payload.result?.assignments||[],palette=['#e84a5f','#f39c35','#f1c40f','#73d055','#20bf6b','#25b7c7','#3498db','#5267df','#8e5bd9','#d63cc4'],groups=clusters.map((c,i)=>{const id=c.cluster_id??i;return{id,name:c.name_th||c.name||`กลุ่ม ${i+1}`,description:c.description_th||'',color:palette[i%palette.length],items:items.filter(x=>String(x.cluster_id)===String(id))}}),isDraft=payload.run.status==='DRAFT',statusText=isDraft?'ยังไม่แสดงบน Dashboard':payload.run.status==='PUBLISHED'?'กำลังใช้งานบน Dashboard':payload.run.status;let actions=`<button class="action map-preview" onclick="previewMap(${payload.run.id},${isDraft})">ดูบนแผนที่</button>`;if(isDraft)actions+=`<button class="action publish" onclick="runAction(${payload.run.id},'publish')">${payload.has_published?'ใช้แทนเวอร์ชันปัจจุบัน':'เผยแพร่บน Dashboard'}</button><button class="action cancel" onclick="runAction(${payload.run.id},'cancel')">ยกเลิก Draft</button>`;if(payload.run.status==='ARCHIVED')actions+=`<button class="action publish" onclick="runAction(${payload.run.id},'publish')">กู้คืนเวอร์ชันนี้</button>`;let html=`<div class="status ${isDraft?'draft':''}"><b>${payload.run.status} v${payload.run.version}</b> · วิเคราะห์ ${payload.input_count} records สำเร็จ — ${statusText}</div><div class="actions">${actions}</div><div class="chart-layout"><div class="chart-wrap"><canvas id="taxonomyChart"></canvas></div><aside class="cluster-legend"><h3>Taxonomy Groups</h3>${groups.map(g=>`<div class="legend-item"><i class="legend-color" style="background:${g.color}"></i><div><b>C${g.id} ${esc(g.name)}</b><small>${g.items.length} เคส · ${esc(g.description)}</small></div></div>`).join('')}</aside></div><table class="result-table"><thead><tr><th>กลุ่ม</th><th>จำนวน</th><th>สมาชิก</th></tr></thead><tbody>${groups.map(g=>`<tr><td><b style="color:${g.color}">C${g.id} ${esc(g.name)}</b></td><td>${g.items.length}</td><td>${esc(g.items.map(x=>`#${x.id??x.case_id} ${x.problem??x.content??''}`).join(', ')||'-')}</td></tr>`).join('')}</tbody></table><details class="raw"><summary>Raw API response</summary><pre>${esc(JSON.stringify(payload.result,null,2))}</pre></details>`;results.innerHTML=html;chart?.destroy();chart=new Chart(document.querySelector('#taxonomyChart'),{type:'scatter',plugins:[clusterOverlay],data:{datasets:groups.map(g=>({label:`C${g.id} ${g.name}`,clusterId:g.id,data:g.items.map(x=>({x:Number(x.x),y:Number(x.y),id:x.id??x.case_id,content:x.problem??x.content})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)),backgroundColor:g.color,pointRadius:6,pointHoverRadius:9,pointBorderColor:'#fff',pointBorderWidth:1}))},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'nearest',intersect:true},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`#${c.raw.id} ${c.raw.content||''}`}}},scales:{x:{title:{display:true,text:'Semantic dimension X'},grid:{color:'#dbe7ef'}},y:{title:{display:true,text:'Semantic dimension Y'},grid:{color:'#dbe7ef'}}}}})}
+const clusterOverlay = {
+  id: 'clusterOverlay',
+  beforeDatasetsDraw(chart) {
+    const {ctx, scales: {x, y}} = chart;
+    chart.data.datasets.forEach(ds => {
+      const points = ds.data.map(p => ({x: x.getPixelForValue(p.x), y: y.getPixelForValue(p.y)}));
+      if (!points.length) return;
+      const xs = points.map(p => p.x);
+      const ys = points.map(p => p.y);
+      const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const centerY = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const halfWidth = Math.max(1, Math.max(...xs) - centerX);
+      const halfHeight = Math.max(1, Math.max(...ys) - centerY);
+      const scale = Math.max(1, ...points.map(p => Math.hypot(
+        (p.x - centerX) / halfWidth, (p.y - centerY) / halfHeight
+      )));
+      const radiusX = Math.max(17, halfWidth * scale + 13);
+      const radiusY = Math.max(17, halfHeight * scale + 13);
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
+      ctx.fillStyle = ds.backgroundColor + '26';
+      ctx.strokeStyle = ds.backgroundColor;
+      ctx.lineWidth = 2.5;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+  },
+  afterDatasetsDraw(chart) {
+    const {ctx, chartArea} = chart;
+    chart.data.datasets.forEach((ds, index) => {
+      const points = chart.getDatasetMeta(index).data;
+      if (!points.length) return;
+      const label = `C${ds.clusterId}`;
+      const centerX = points.reduce((sum, p) => sum + p.x, 0) / points.length;
+      const topY = Math.min(...points.map(p => p.y));
+      ctx.save();
+      ctx.font = '800 13px system-ui';
+      const width = ctx.measureText(label).width + 12;
+      const left = Math.max(chartArea.left, Math.min(centerX - width / 2, chartArea.right - width));
+      ctx.beginPath();
+      ctx.roundRect(left, topY - 34, width, 20, 5);
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = ds.backgroundColor;
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#102238';
+      ctx.fillText(label, left + width / 2, topY - 24);
+      ctx.restore();
+    });
+  }
+};
+
+function render(payload){const clusters=payload.result?.taxonomy?.clusters||[],items=payload.result?.assignments||[],palette=['#e84a5f','#f39c35','#f1c40f','#73d055','#20bf6b','#25b7c7','#3498db','#5267df','#8e5bd9','#d63cc4'],groups=clusters.map((c,i)=>{const id=c.cluster_id??i;return{id,name:c.name_th||c.name||`กลุ่ม ${i+1}`,description:c.description_th||'',color:palette[i%palette.length],items:items.filter(x=>String(x.cluster_id)===String(id))}}),isDraft=payload.run.status==='DRAFT',statusText=isDraft?'ยังไม่แสดงบน Dashboard':payload.run.status==='PUBLISHED'?'กำลังใช้งานบน Dashboard':payload.run.status;if(!groups.some(g=>g.items.length)){chart?.destroy();chart=null;results.innerHTML=`<div class="status error">ร่างนี้ไม่มีข้อมูลกลุ่มสำหรับแสดงกราฟ</div><details class="raw"><summary>Raw API response</summary><pre>${esc(JSON.stringify(payload.raw_result??payload.result,null,2))}</pre></details>`;return;}let actions=`<button class="action map-preview" onclick="previewMap(${payload.run.id},${isDraft})">ดูบนแผนที่</button>`;if(isDraft)actions+=`<button class="action publish" onclick="runAction(${payload.run.id},'publish')">${payload.has_published?'ใช้แทนเวอร์ชันปัจจุบัน':'เผยแพร่บน Dashboard'}</button><button class="action cancel" onclick="runAction(${payload.run.id},'cancel')">ยกเลิก Draft</button>`;if(payload.run.status==='ARCHIVED')actions+=`<button class="action publish" onclick="runAction(${payload.run.id},'publish')">กู้คืนเวอร์ชันนี้</button>`;let html=`<div class="status ${isDraft?'draft':''}"><b>${payload.run.status} v${payload.run.version}</b> · วิเคราะห์ ${payload.input_count} records สำเร็จ — ${statusText}</div><div class="actions">${actions}</div><div class="chart-layout"><div class="chart-wrap"><canvas id="taxonomyChart"></canvas></div><aside class="cluster-legend"><h3>Taxonomy Groups</h3>${groups.map(g=>`<div class="legend-item"><i class="legend-color" style="background:${g.color}"></i><div><b>C${g.id} ${esc(g.name)}</b><small>${g.items.length} เคส · ${esc(g.description)}</small></div></div>`).join('')}</aside></div><table class="result-table"><thead><tr><th>กลุ่ม</th><th>จำนวน</th><th>สมาชิก</th></tr></thead><tbody>${groups.map(g=>`<tr><td><b style="color:${g.color}">C${g.id} ${esc(g.name)}</b></td><td>${g.items.length}</td><td>${esc(g.items.map(x=>`#${x.id??x.case_id} ${x.problem??x.content??''}`).join(', ')||'-')}</td></tr>`).join('')}</tbody></table><details class="raw"><summary>Raw API response</summary><pre>${esc(JSON.stringify(payload.raw_result??payload.result,null,2))}</pre></details>`;results.innerHTML=html;chart?.destroy();chart=new Chart(document.querySelector('#taxonomyChart'),{type:'scatter',plugins:[clusterOverlay],data:{datasets:groups.map(g=>({label:`C${g.id} ${g.name}`,clusterId:g.id,data:g.items.filter(x=>x.x!=null&&x.y!=null).map(x=>({x:Number(x.x),y:Number(x.y),id:x.id??x.case_id,content:x.problem??x.content})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)),backgroundColor:g.color,pointRadius:7,pointHoverRadius:10,pointBorderColor:'#fff',pointBorderWidth:1}))},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:36,right:20,bottom:12}},interaction:{mode:'nearest',intersect:true},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`#${c.raw.id} ${c.raw.content||''}`}}},scales:{x:{title:{display:true,text:'Semantic dimension X'},grid:{color:'#dbe7ef'}},y:{title:{display:true,text:'Semantic dimension Y'},grid:{color:'#dbe7ef'}}}}})}
 function previewMap(runId,isDraft){location.href=isDraft?`/dashboard/?preview_run=${runId}`:'/dashboard/'}
 form.onsubmit=async e=>{e.preventDefault();button.disabled=true;results.innerHTML='<div class="spinner"></div><div style="text-align:center;color:#66778a">กำลังวิเคราะห์และสร้าง Draft อาจใช้เวลาหลายนาที…</div>';try{const r=await fetch('/api/taxonomy/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({prompt:document.querySelector('#prompt').value})}),data=await r.json();if(!r.ok)throw Error([data.error,data.detail].filter(Boolean).join(': '));runs.unshift(data.run);renderHistory();render(data)}catch(err){results.innerHTML=`<div class="status error"><b>ไม่สามารถวิเคราะห์ได้</b><br>${esc(err.message)}</div>`}finally{button.disabled=false}};renderHistory();
 </script>{% endblock %}
