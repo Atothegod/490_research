@@ -7,14 +7,23 @@ import logging
 from decimal import Decimal
 
 import requests
+from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
 
-from .agent import resource_fields, run_agent
-from ..models import Conversation, Incident, LineSession, Message
+from .agent import resource_fields, run_agent, summarize_status
+from ..models import Conversation, Incident, LineEvent, LineSession, Message
 
 logger = logging.getLogger(__name__)
 REPLY_URL = "https://api.line.me/v2/bot/message/reply"
+REPORT = "แจ้งเหตุน้ำท่วม"
+TRACK = "ติดตามสถานะ"
+CALL = "โทรขอความช่วยเหลือ"
+NEW = "แจ้งเคสใหม่"
+RESUME = "คุยต่อ"
+EDIT = "แก้ไขเคส"
+ASK_LOCATION = "กรุณาส่งพิกัดจุดเกิดเหตุทาง LINE โดยกด + แล้วเลือก ‘ตำแหน่ง’ ค่ะ"
+PHONE = "0874919999"
 
 
 def _valid_signature(body, signature, secret):
@@ -23,80 +32,205 @@ def _valid_signature(body, signature, secret):
     return hmac.compare_digest(expected, signature or "")
 
 
-def _source_id(source):
-    source_type = source.get("type", "unknown")
-    value = source.get("userId") or source.get("groupId") or source.get("roomId")
-    return f"{source_type}:{value}" if value else None
+def _text(text, choices=()):
+    message = {"type": "text", "text": text[:5000]}
+    if choices:
+        message["quickReply"] = {"items": [
+            {"type": "action", "action": {"type": "message", "label": label, "text": command}}
+            for label, command in choices
+        ]}
+    return message
 
 
-def _reply(reply_token, text, access_token):
+def _reply(reply_token, message, access_token):
     if not reply_token or not access_token:
         return
     response = requests.post(
         REPLY_URL,
         headers={"Authorization": f"Bearer {access_token}", "Content-Type": "application/json"},
-        json={"replyToken": reply_token, "messages": [{"type": "text", "text": text[:5000]}]},
+        json={"replyToken": reply_token, "messages": [message]},
         timeout=15,
     )
     response.raise_for_status()
 
 
-def _get_session(external_id, line_user_id):
-    session = LineSession.objects.filter(external_id=external_id).select_related("conversation").first()
-    if session:
-        if line_user_id and session.conversation.line_user_id != line_user_id:
-            session.conversation.line_user_id = line_user_id
-            session.conversation.save(update_fields=["line_user_id"])
-        return session
-    conversation = Conversation.objects.create(
-        channel=Conversation.Channel.LINE,
-        line_user_id=line_user_id,
+def _conversation(user_id):
+    return Conversation.objects.create(channel=Conversation.Channel.LINE, line_user_id=user_id)
+
+
+def _cases(user_id):
+    return Incident.objects.filter(
+        conversation__channel=Conversation.Channel.LINE, conversation__line_user_id=user_id,
+    ).order_by("-reported_at", "-pk")
+
+
+def _case_picker(cases, command):
+    return [(f"เคส #{case.pk}", f"{command} {case.pk}") for case in cases[:10]]
+
+
+def _status(cases, case_id):
+    case = cases.filter(pk=case_id).first() if case_id else cases.first()
+    if case is None:
+        return _text("ไม่พบเคสที่แจ้งผ่าน LINE บัญชีนี้ค่ะ")
+    status = case.get_status_display()
+    updated = case.status_updated_at or case.reported_at
+    reply = f"เคส #{case.pk} · {status}"
+    if updated:
+        reply += f"\nอัปเดตสถานะ {timezone.localtime(updated):%d/%m/%Y %H:%M} น."
+    if case.public_status_note:
+        try:
+            note = summarize_status(status, case.public_status_note).strip()
+        except Exception:
+            logger.warning("LINE status summary unavailable")
+            note = ""
+        reply += "\n" + (note or case.public_status_note)
+    return _text(reply, _case_picker(cases.exclude(pk=case.pk), TRACK))
+
+
+def _call_message():
+    return {
+        "type": "flex", "altText": f"เบอร์ติดต่อ {PHONE}",
+        "contents": {
+            "type": "bubble",
+            "body": {"type": "box", "layout": "vertical", "contents": [
+                {"type": "text", "text": f"เบอร์ติดต่อ {PHONE}", "weight": "bold"},
+            ]},
+            "footer": {"type": "box", "layout": "vertical", "contents": [
+                {"type": "button", "style": "primary", "color": "#1677D2",
+                 "action": {"type": "uri", "label": f"โทร {PHONE}", "uri": f"tel:{PHONE}"}},
+            ]},
+        },
+    }
+
+
+def _activate(session, conversation, latitude=None, longitude=None, label=""):
+    session.conversation = conversation
+    session.latitude, session.longitude = latitude, longitude
+    session.location_label = label
+    session.save()
+
+
+def _resume(session):
+    latest = session.conversation.messages.last()
+    if latest and latest.role == "user" and session.latitude is not None and session.longitude is not None:
+        return _run_intake(session, latest)
+    case = getattr(session.conversation, "incident", None)
+    if case:
+        choices = [(RESUME, RESUME), (EDIT, EDIT), (NEW, NEW)]
+        last = session.conversation.messages.filter(role="assistant").last()
+        prompt = last.content if last else "พิมพ์รายละเอียดเพิ่มเติมเกี่ยวกับเคสนี้ได้เลยค่ะ"
+        return _text(f"คุยต่อเรื่องเคส #{case.pk}\n{prompt}", choices)
+    choices = [(EDIT, EDIT)] if _cases(session.conversation.line_user_id).exists() else []
+    prompt = (
+        ASK_LOCATION if session.latitude is None or session.longitude is None
+        else "รับตำแหน่งแล้วค่ะ กรุณาเล่าสถานการณ์และความช่วยเหลือที่ต้องการ"
     )
-    return LineSession.objects.create(external_id=external_id, conversation=conversation)
+    return _text(prompt, choices)
 
 
-def _handle_event(event, access_token):
-    reply_token = event.get("replyToken")
-    source = event.get("source", {})
-    external_id = _source_id(source)
-    if not external_id:
-        return
-    session = _get_session(external_id, source.get("userId") or "")
-    event_type = event.get("type")
-    if event_type == "follow":
-        _reply(reply_token, "สวัสดีค่ะ ฉันคือเจ้าหน้าที่ AI รับแจ้งเหตุ กรุณาส่งตำแหน่งผ่านปุ่ม + > ตำแหน่ง แล้วเล่าสถานการณ์ที่เกิดขึ้นค่ะ", access_token)
-        return
-    if event_type != "message":
-        return
-    message = event.get("message", {})
+def _run_intake(session, latest):
+    conversation = session.conversation
+    previous = list(conversation.messages.exclude(pk=latest.pk).order_by("-pk")[:20])
+    history = "\n".join(f"{item.role}: {item.content}" for item in reversed(previous))
+    try:
+        result = run_agent(
+            current_time=timezone.localtime().isoformat(), history=history, message=latest.content,
+            lat=float(session.latitude), lon=float(session.longitude),
+        )
+    except Exception:
+        logger.warning("LINE intake agent unavailable")
+        return _text(
+            "บันทึกข้อความไว้แล้ว แต่ระบบยังประมวลผลการแจ้งเหตุไม่สำเร็จ กดคุยต่อเพื่อลองอีกครั้งค่ะ",
+            [(RESUME, RESUME)],
+        )
+    incident, created = Incident.objects.update_or_create(
+        conversation=conversation,
+        defaults={"latitude": session.latitude, "longitude": session.longitude,
+                  "location": result.location or session.location_label,
+                  "problem": result.problem, "vulnerable_people": list(result.vulnerable_people),
+                  "priority": result.priority, "is_same_as_login_location": result.is_same_as_login_location,
+                  **resource_fields(result)},
+    )
+    reply = str(result.agent_reply)
+    Message.objects.create(conversation=conversation, role="assistant", content=reply)
+    return _text(f"รับแจ้งเคส #{incident.pk} แล้วค่ะ\n{reply}" if created else reply)
+
+
+def _intake(session, message, text):
+    conversation = session.conversation
     if message.get("type") == "location":
         session.latitude = Decimal(str(message["latitude"]))
         session.longitude = Decimal(str(message["longitude"]))
         session.location_label = " ".join(filter(None, [message.get("title"), message.get("address")]))
         session.save(update_fields=["latitude", "longitude", "location_label", "updated_at"])
-        _reply(reply_token, f"รับตำแหน่งแล้วค่ะ{': ' + session.location_label if session.location_label else ''}\nกรุณาเล่าสถานการณ์และความช่วยเหลือที่ต้องการ", access_token)
-        return
-    if message.get("type") != "text":
-        _reply(reply_token, "ขณะนี้รองรับข้อความและตำแหน่งเท่านั้น กรุณาพิมพ์รายละเอียดเหตุหรือส่งตำแหน่งค่ะ", access_token)
-        return
-    text = message.get("text", "").strip()
-    if not session.latitude or not session.longitude:
-        _reply(reply_token, "ก่อนรับแจ้งเหตุ กรุณาส่งตำแหน่งปัจจุบันใน LINE โดยกดปุ่ม + แล้วเลือก ‘ตำแหน่ง’ ค่ะ", access_token)
-        return
-    previous = list(session.conversation.messages.all())
-    history = "\n".join(f"{item.role}: {item.content}" for item in previous[-20:])
-    Message.objects.create(conversation=session.conversation, role="user", content=text)
-    result = run_agent(current_time=timezone.localtime().isoformat(), history=history, message=text, lat=float(session.latitude), lon=float(session.longitude))
-    reply = str(result.agent_reply)
-    Message.objects.create(conversation=session.conversation, role="assistant", content=reply)
-    Incident.objects.update_or_create(
-        conversation=session.conversation,
-        defaults={"latitude": session.latitude, "longitude": session.longitude, "location": result.location or session.location_label,
-                  "problem": result.problem, "vulnerable_people": list(result.vulnerable_people),
-                  "priority": result.priority, "is_same_as_login_location": result.is_same_as_login_location,
-                  **resource_fields(result)},
+        latest = conversation.messages.last()
+        if latest and latest.role == "user":
+            return _run_intake(session, latest)
+        case = getattr(conversation, "incident", None)
+        if case:
+            case.latitude, case.longitude, case.location = session.latitude, session.longitude, session.location_label
+            case.save(update_fields=["latitude", "longitude", "location", "updated_at"])
+            return _text(f"อัปเดตพิกัดของเคส #{case.pk} แล้วค่ะ")
+        return _resume(session)
+    if not text:
+        return _text("กรุณาพิมพ์รายละเอียดเหตุหรือส่งตำแหน่งค่ะ")
+    latest = Message.objects.create(conversation=conversation, role="user", content=text)
+    if session.latitude is None or session.longitude is None:
+        return _text(f"บันทึกรายละเอียดไว้แล้วค่ะ\n{ASK_LOCATION}")
+    return _run_intake(session, latest)
+
+
+def _case_id(text, command):
+    prefix = command + " "
+    value = text[len(prefix):] if text.startswith(prefix) else ""
+    return int(value) if value.isascii() and value.isdigit() and 0 < len(value) <= 18 else None
+
+
+@transaction.atomic
+def _report(user_id, event_id, message, text):
+    if event_id and not LineEvent.objects.get_or_create(event_id=event_id)[1]:
+        return None
+    session, _ = LineSession.objects.select_for_update().get_or_create(
+        external_id=f"user:{user_id}", defaults={"conversation": lambda: _conversation(user_id)},
     )
-    _reply(reply_token, reply, access_token)
+    if text == NEW:
+        _activate(session, _conversation(user_id))
+        return _text(ASK_LOCATION)
+    if text in (REPORT, RESUME):
+        return _resume(session)
+    if text == EDIT:
+        choices = _case_picker(_cases(user_id), EDIT)
+        return _text("เลือกเคสที่ต้องการแก้ไขค่ะ" if choices else "ยังไม่มีเคสให้แก้ไขค่ะ", choices)
+    if case_id := _case_id(text, EDIT):
+        case = _cases(user_id).filter(pk=case_id).first()
+        if not case:
+            return _text("ไม่พบเคสที่แจ้งผ่าน LINE บัญชีนี้ค่ะ")
+        _activate(session, case.conversation, case.latitude, case.longitude, case.location)
+        return _text(f"พิมพ์ข้อมูลที่ต้องการแก้ไข หรือส่งพิกัดใหม่สำหรับเคส #{case.pk} ได้เลยค่ะ")
+    return _intake(session, message, text)
+
+
+def _handle_event(event, access_token):
+    source = event.get("source", {})
+    user_id = source.get("userId")
+    if source.get("type") != "user" or not user_id:
+        return
+    event_type = event.get("type")
+    if event_type == "follow":
+        reply = _text("สวัสดีค่ะ กดเมนูแจ้งเหตุน้ำท่วม หรือส่งพิกัดและรายละเอียดเพื่อเริ่มแจ้งเหตุได้เลยค่ะ")
+    elif event_type == "message":
+        message = event.get("message", {})
+        text = message.get("text", "").strip()
+        if text == CALL:
+            reply = _call_message()
+        elif text == TRACK or (case_id := _case_id(text, TRACK)):
+            reply = _status(_cases(user_id), None if text == TRACK else case_id)
+        else:
+            reply = _report(user_id, event.get("webhookEventId"), message, text)
+    else:
+        return
+    if reply:
+        _reply(event.get("replyToken"), reply, access_token)
 
 
 def handle_line_webhook(request):
@@ -116,7 +250,7 @@ def handle_line_webhook(request):
         except Exception:
             logger.exception("LINE event processing failed")
             try:
-                _reply(event.get("replyToken"), "ขออภัย ระบบประมวลผลไม่สำเร็จ กรุณาลองใหม่อีกครั้งค่ะ", access_token)
+                _reply(event.get("replyToken"), _text("ระบบประมวลผลไม่สำเร็จ กรุณาลองใหม่อีกครั้งค่ะ"), access_token)
             except Exception:
                 logger.exception("LINE error reply failed")
     return JsonResponse({"ok": True})

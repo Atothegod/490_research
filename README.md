@@ -32,17 +32,17 @@ The Citizen Agent receives the list in `backend/incidents/resource_catalog.py` a
 
 ### Reproduce the current CP-SAT demo from Git
 
-For a new local checkout, copy `.env.example` to `.env`. The example enables CP-SAT and supplies the four demo warehouse mappings. Update `RESOURCE_V2_OSRM_URL` if your approved OSRM Table service uses a different address.
+From `dev-gie01`, use the import script with the existing Django backend and database. If the backend image was built from `main`, rebuild it from `dev-gie01` first. For a new local checkout, copy `.env.example` to `.env`. The example enables CP-SAT and supplies the four demo warehouse mappings. Update `RESOURCE_V2_OSRM_URL` to point to an approved OSRM Table service.
 
 ```bash
 docker compose up -d --build postgres backend
-docker compose exec backend python manage.py seed_songkhla_mock --optimizer-demo --dry-run
-docker compose exec backend python manage.py seed_songkhla_mock --optimizer-demo --replace-legacy-resources
+bash scripts/import-songkhla-demo.sh --dry-run
+bash scripts/import-songkhla-demo.sh
 ```
 
 This loads the same 50 mock incidents and 42 scenario inventory rows as the development demo. The opt-in fixture adds the transport fields for the base stock and one road vehicle and one boat per staging point. The fixture stores demo assumptions only. Django record IDs can differ across databases. Compare cases using `external_incident_id` and stock using `resource_id`.
 
-Use a separate local database when trying the demo. The seed command upserts its known IDs, and `--replace-legacy-resources` archives the older sample inventory. For a controlled comparison, use the recorded incident requirements, keep the Gemini key blank, and use the same Songkhla OSRM road data.
+Run the script against a development database. It upserts the known demo IDs. To also archive the older sample inventory for an exact demo comparison, add `--replace-legacy-resources`. For a controlled comparison, use the recorded incident requirements, keep the Gemini key blank, and use the same Songkhla OSRM road data.
 
 ## Experimental Resource Agent v2 optimizer
 
@@ -82,10 +82,21 @@ docker compose up --build
 
 Set `TAXONOMY_API_KEY` in `.env` before using the Taxonomy explorer. Django creates an in-memory `case_id,problem` CSV from current incidents and proxies it to the configured API without exposing the key to the browser.
 
-`TAXONOMY_API_URL` defaults to the LAN Taxonomy API at `http://192.168.24.30:8000/v1/taxonomy`. The backend container needs network access to that host. The local ngrok service is used only for the LINE webhook.
+`TAXONOMY_API_URL` defaults to the LAN Taxonomy API at `http://192.168.24.30:8000/v1/taxonomy`. The backend container needs network access to that host.
 
 ## LINE webhook
 
-Set `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN`, `NGROK_AUTHTOKEN`, and `NGROK_DOMAIN` in `.env`, then run `docker compose up -d --build`. The ngrok container exposes only the `line-gateway` service and `/webhooks/line/`; it cannot route directly to Django Admin or the dashboard. Inspect the tunnel with `docker compose logs ngrok` or http://localhost:4040.
+Set `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN`, `NGROK_AUTHTOKEN`, and `NGROK_DOMAIN` in `.env`, then run `docker compose up -d --build`. Set the channel webhook to `https://<NGROK_DOMAIN>/webhooks/line/`, verify it, and enable webhook delivery. The gateway also serves `GET /shelters/` on the same domain.
+
+Upload the existing Rich Menu image in LINE Official Account Manager and configure the actions below. No Rich Menu API upload is needed.
+
+| Menu | Action type | Value |
+| --- | --- | --- |
+| แจ้งเหตุน้ำท่วม | Text | แจ้งเหตุน้ำท่วม |
+| ติดตามสถานะ | Text | ติดตามสถานะ |
+| ศูนย์พักพิง | Link | `https://<NGROK_DOMAIN>/shelters/` |
+| โทร | Text | โทรขอความช่วยเหลือ |
+
+Staff can update an incident's status and public note in Django Admin → Incidents. The LINE reply reads the status from the database and uses Gemini to summarize the public note when available. The shelter page requests GPS permission in the browser and uses the coordinates there to sort shelters by straight-line distance.
 
 The browser supplies GPS, Django stores conversation memory and structured incidents in PostgreSQL, and DSPy returns Pydantic-typed fields. The dashboard uses MapLibre with the OpenFreeMap vector style, so it needs browser internet access.

@@ -29,6 +29,12 @@ class Message(models.Model):
         ordering = ["created_at"]
 
 class Incident(models.Model):
+    class Status(models.TextChoices):
+        REPORTED = "REPORTED", "รับแจ้งแล้ว"
+        REVIEWING = "REVIEWING", "กำลังตรวจสอบ"
+        DISPATCHED = "DISPATCHED", "ส่งทีมแล้ว"
+        RESOLVED = "RESOLVED", "ปิดเคสแล้ว"
+
     PRIORITIES = [(x, x) for x in ("CRITICAL", "HIGH", "MEDIUM", "LOW")]
     conversation = models.OneToOneField(Conversation, on_delete=models.CASCADE, related_name="incident")
     external_incident_id = models.CharField(max_length=80, unique=True, null=True, blank=True)
@@ -51,6 +57,9 @@ class Incident(models.Model):
     access_constraints = models.JSONField(default=list, blank=True)
     priority = models.CharField(max_length=10, choices=PRIORITIES, default="LOW")
     is_same_as_login_location = models.BooleanField(default=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.REPORTED)
+    public_status_note = models.CharField(max_length=500, blank=True, help_text="ข้อความที่แชร์กับผู้แจ้งได้")
+    status_updated_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
 
@@ -133,6 +142,10 @@ class LineSession(models.Model):
 
     def __str__(self):
         return self.external_id
+
+
+class LineEvent(models.Model):
+    event_id = models.CharField(max_length=64, primary_key=True)
 
 
 class TaxonomyRun(models.Model):

@@ -5,6 +5,7 @@ urlpatterns = [
     path("", include("incidents.01-citizen_agent.urls")),
     path("", include("incidents.02-resource_agent.urls")),
     path("dashboard/", views.dashboard, name="dashboard"),
+    path("shelters/", views.shelters, name="shelters"),
     path("taxonomy/", views.taxonomy_page, name="taxonomy"),
     path("api/taxonomy/", views.taxonomy_api, name="taxonomy_api"),
     path("api/taxonomy-runs/<int:run_id>/action/", views.taxonomy_run_action, name="taxonomy_run_action"),

@@ -32,6 +32,18 @@ def _run_summary(run):
     }
 
 
+@require_GET
+def shelters(request):
+    rows = Resource.objects.filter(resource_name="ศูนย์พักพิงชั่วคราว").exclude(status="Archived")
+    shelters = [{
+        "name": row.specification or row.resource_name,
+        "address": row.area_location or " ".join(filter(None, [row.tambon, row.amphoe, row.province])),
+        "lat": float(row.latitude) if row.latitude is not None and not row.mock_coordinates else None,
+        "lon": float(row.longitude) if row.longitude is not None and not row.mock_coordinates else None,
+    } for row in rows]
+    return render(request, "incidents/shelters.html", {"shelters": shelters})
+
+
 def dashboard(request):
     preview_run_id = request.GET.get("preview_run")
     published = TaxonomyRun.objects.filter(id=preview_run_id, status="DRAFT").first() if preview_run_id else TaxonomyRun.objects.filter(status="PUBLISHED").first()

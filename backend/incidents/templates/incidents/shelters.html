@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ศูนย์พักพิง</title>
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"
+        media="print" onload="this.media='all'">
+  <style>
+    body { margin: 0; background: #f2f6fa; color: #143454; font: 1rem system-ui, sans-serif; }
+    main { max-width: 880px; margin: auto; padding: 16px; }
+    h1 { margin: 0 0 12px; }
+    #map { height: clamp(220px, 46vh, 480px); border-radius: 12px; background: #e0ebf4; }
+    button { border: 0; border-radius: 8px; padding: 10px 14px; background: #1268a8; color: white; font: inherit; }
+    ol { display: grid; gap: 8px; padding-left: 28px; }
+    li { background: white; padding: 12px; border-radius: 8px; }
+    li span { display: block; margin-top: 4px; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ศูนย์พักพิง</h1>
+  <button id="locate" type="button">ใช้ตำแหน่งปัจจุบัน</button>
+  <p id="location-status" role="status"></p>
+  <ol id="shelter-list">
+    {% for shelter in shelters %}
+      <li><strong>{{ shelter.name }}</strong><span>{{ shelter.address }}</span></li>
+    {% empty %}
+      <li>ยังไม่มีข้อมูลศูนย์พักพิง</li>
+    {% endfor %}
+  </ol>
+  <div id="map" aria-label="แผนที่ศูนย์พักพิง">กำลังโหลดแผนที่…</div>
+</main>
+{{ shelters|json_script:"shelters-data" }}
+<script>
+  const shelters = JSON.parse(document.querySelector('#shelters-data').textContent);
+  const locate = document.querySelector('#locate');
+  const status = document.querySelector('#location-status');
+  const list = document.querySelector('#shelter-list');
+  const hasPoint = ({lat, lon}) => Number.isFinite(lat) && Number.isFinite(lon);
+  const mapElement = document.querySelector('#map');
+  let map, userMarker, position;
+  let mapReady = false;
+
+  function fit(points) {
+    if (!map || !points.length) return;
+    const bounds = new maplibregl.LngLatBounds();
+    points.forEach(({lat, lon}) => bounds.extend([lon, lat]));
+    map.fitBounds(bounds, {padding: 36, maxZoom: 14, duration: 0});
+  }
+
+  function mapUnavailable() {
+    map?.remove();
+    map = null;
+    mapReady = false;
+    mapElement.textContent = 'เปิดแผนที่ไม่ได้ กรุณาดูรายชื่อศูนย์พักพิงด้านบน';
+  }
+
+  function showPosition() {
+    if (!map || !position) return;
+    userMarker?.remove();
+    userMarker = new maplibregl.Marker({color: '#1677d2'})
+      .setLngLat([position.lon, position.lat])
+      .setPopup(new maplibregl.Popup().setText('ตำแหน่งของคุณ')).addTo(map);
+    fit([...shelters.filter(hasPoint), position]);
+  }
+
+  function startMap() {
+    try {
+      mapElement.textContent = '';
+      map = new maplibregl.Map({
+        container: mapElement, style: 'https://tiles.openfreemap.org/styles/liberty',
+        center: [100.47, 7], zoom: 9,
+      });
+      map.once('load', () => {
+        mapReady = true;
+        for (const shelter of shelters.filter(hasPoint)) {
+          const popup = new maplibregl.Popup().setText(shelter.name + ' · ' + shelter.address);
+          new maplibregl.Marker({color: '#12715b'})
+            .setLngLat([shelter.lon, shelter.lat]).setPopup(popup).addTo(map);
+        }
+        if (position) showPosition();
+        else fit(shelters.filter(hasPoint));
+      });
+      map.on('error', () => {
+        if (map && !mapReady) mapUnavailable();
+      });
+    } catch {
+      mapUnavailable();
+    }
+  }
+
+  function distance(from, to) {
+    const radians = degrees => degrees * Math.PI / 180;
+    const a = Math.sin(radians(to.lat - from.lat) / 2) ** 2
+      + Math.cos(radians(from.lat)) * Math.cos(radians(to.lat))
+      * Math.sin(radians(to.lon - from.lon) / 2) ** 2;
+    return 12742 * Math.asin(Math.sqrt(Math.min(1, a)));
+  }
+
+  function renderList(position) {
+    const rows = shelters.map(shelter => ({
+      ...shelter, km: position && hasPoint(shelter) ? distance(position, shelter) : Infinity,
+    })).sort((a, b) => a.km - b.km);
+    list.replaceChildren(...rows.map(row => {
+      const item = document.createElement('li');
+      const name = document.createElement('strong');
+      const details = document.createElement('span');
+      name.textContent = row.name;
+      details.textContent = [
+        row.address,
+        Number.isFinite(row.km) ? `ระยะเส้นตรง ${row.km.toFixed(1)} กม.` : '',
+        hasPoint(row) ? '' : 'ยังไม่มีพิกัดยืนยัน',
+      ].filter(Boolean).join(' · ');
+      item.append(name, details);
+      return item;
+    }));
+  }
+
+  function requestPosition() {
+    if (!navigator.geolocation) {
+      status.textContent = 'เบราว์เซอร์นี้ไม่รองรับการขอตำแหน่ง';
+      return;
+    }
+    status.textContent = 'กำลังขอตำแหน่งปัจจุบัน…';
+    locate.disabled = true;
+    navigator.geolocation.getCurrentPosition(({coords}) => {
+      locate.disabled = false;
+      position = {lat: coords.latitude, lon: coords.longitude};
+      status.textContent = `ตำแหน่งของคุณ ${position.lat.toFixed(5)}, ${position.lon.toFixed(5)}`;
+      renderList(position);
+      if (mapReady) showPosition();
+    }, () => {
+      locate.disabled = false;
+      status.textContent = 'ยังเข้าถึงตำแหน่งไม่ได้ เปิดสิทธิ์ตำแหน่งหรือกดปุ่มเพื่อลองอีกครั้ง';
+    }, {timeout: 10000});
+  }
+
+  locate.addEventListener('click', requestPosition);
+  requestPosition();
+</script>
+<script async src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"
+        onload="startMap()" onerror="mapUnavailable()"></script>
+</body>
+</html>
