@@ -3,6 +3,7 @@ __pycache__/
 *.py[cod]
 *.csv
 !backend/incidents/data/songkhla_resources_2569.csv
+!backend/incidents/01-citizen_agent/recommendation_results.csv
 backend/data/*.csv
 
 !notebooks/data_ssot/*.csv

@@ -1,0 +1,83 @@
+{% extends "incidents/index.html" %}
+{% block title %}ร่างแผนกระจายทรัพยากร{% endblock %}
+{% block head %}
+<style>
+.plan-doc{max-width:1080px;margin:24px auto;padding:0 18px}
+.plan-doc table{border-collapse:collapse;width:100%}
+.plan-doc th,.plan-doc td{padding:10px;text-align:left;border-bottom:1px solid #cbd5e1}
+.plan-doc .table-scroll{overflow:auto}
+@media print{header, .doc-nav{display:none}.plan-doc{margin:0;padding:0;max-width:none}}
+</style>
+{% endblock %}
+{% block content %}
+<article class="plan-doc">
+{% if draft %}
+<nav class="doc-nav"><a href="{% url 'resource_plan_documents' %}">กลับไปรายการร่าง</a> · <button type="button" onclick="window.print()">พิมพ์เอกสาร</button></nav>
+<h1>ร่างแผนกระจายทรัพยากร #{{ draft.pk }}</h1>
+<p>{{ draft.get_status_display }} · {{ draft.created_at|date:"j M Y H:i" }} · {{ plan.scope.value }} · จัดสรรได้ {{ plan.planned_incident_count }} จาก {{ plan.incident_count }} เหตุ</p>
+<p>{{ plan.algorithm }} · {{ plan.routing_mode }}{% if plan.optimization %} · {{ plan.optimization.status }}{% endif %}</p>
+<p>{{ plan.ai_review.executive_summary }}</p>
+
+{% if draft.status != "CLOSED" %}
+<form method="post" action="{% url 'resource_plan_status' draft.pk %}" class="doc-nav">
+{% csrf_token %}
+{% if draft.status == "DRAFT" %}
+<button name="action" value="approve">อนุมัติแผน</button>
+{% else %}
+<button name="action" value="close">ปิดแผน</button>
+{% endif %}
+</form>
+{% endif %}
+
+{% if draft.status == "APPROVED" %}
+<h2>ความเสี่ยงด้านการเข้าถึงปัจจุบัน</h2>
+<ul>
+{% for alert in access_alerts %}
+<li><strong>{{ alert.reason }}</strong> · เหตุในแผน {{ alert.incident_ids|join:", " }}<br>
+รายงาน #{{ alert.report.incident_id }} · {{ alert.report.get_status_display }} · {{ alert.report.updated_at|date:"j M Y H:i" }}</li>
+{% empty %}<li>ไม่มีรายงานล่าสุดใกล้จุดส่งกำลังของแผนนี้</li>{% endfor %}
+</ul>
+{% endif %}
+
+<h2>ความเสี่ยงและข้อสังเกตเมื่อสร้างร่าง</h2>
+<ul>
+{% for risk in plan.ai_review.critical_risks %}<li>{{ risk }}</li>{% endfor %}
+{% for warning in plan.warnings %}<li>{{ warning }}</li>{% endfor %}
+</ul>
+
+<h2>รายการส่งกำลัง</h2>
+<div class="table-scroll">
+<table>
+<thead><tr><th>เหตุและปลายทาง</th><th>คลังต้นทาง</th><th>ทรัพยากร</th><th>ระยะและเวลา</th></tr></thead>
+<tbody>
+{% for step in plan.dispatch_steps %}
+<tr>
+<td>#{{ step.incident_id }} · {{ step.priority }}<br>ต.{{ step.tambon }} อ.{{ step.amphoe }}{% if step.priority == "CRITICAL" %}<br>{{ step.incident_lat }}, {{ step.incident_lon }}{% endif %}</td>
+<td>{{ step.warehouse_id|default:step.resource_id }}{% if step.trip_id %}<br>เที่ยว {{ step.trip_id }}{% endif %}</td>
+<td>{{ step.resource_name }} × {{ step.quantity }} {{ step.unit|default_if_none:"" }}</td>
+<td>{{ step.distance_km }} กม.{% if step.duration_minutes != None %} · {{ step.duration_minutes }} นาที{% endif %}</td>
+</tr>
+{% empty %}
+<tr><td colspan="4">ไม่มีรายการส่งกำลังในร่างนี้</td></tr>
+{% endfor %}
+</tbody>
+</table>
+</div>
+
+<h2>รายการที่ยังขาด</h2>
+<ul>
+{% for item in plan.unmet %}
+<li>เหตุ #{{ item.incident_id }} · {{ item.resource_name }} ขาด {{ item.shortage }} {{ item.unit|default_if_none:"" }} {{ item.reason }}</li>
+{% empty %}<li>ไม่มีรายการขาดในร่างนี้</li>{% endfor %}
+</ul>
+{% else %}
+<h1>ร่างแผนกระจายทรัพยากร</h1>
+<p><a href="{% url 'dashboard' %}">ไปสร้างร่างบน Dashboard</a></p>
+<ul>
+{% for saved in drafts %}
+<li><a href="{% url 'resource_plan_document' saved.pk %}">ร่าง #{{ saved.pk }} · {{ saved.payload.scope.value }}</a> · {{ saved.get_status_display }} · {{ saved.created_at|date:"j M Y H:i" }}</li>
+{% empty %}<li>ยังไม่มีร่างแผน</li>{% endfor %}
+</ul>
+{% endif %}
+</article>
+{% endblock %}

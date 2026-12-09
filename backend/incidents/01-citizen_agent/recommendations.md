@@ -15,3 +15,31 @@
 - ใช้ [ThaiWater API](https://api-v3.thaiwater.net/api/v1/thaiwater30/public/waterlevel) เป็นค่าเริ่มต้น ตั้ง `CITIZEN_WATER_LEVEL_URL` หากใช้ feed ที่มีรูปแบบเดียวกัน ระบบเก็บผลดึงไว้ 60 วินาทีและไม่ส่ง GPS ของผู้ใช้ไปที่ ThaiWater
 - ค่าที่วัดหรือยืนยันเกิน 2 ชั่วโมงจะถูกจัดว่าเก่า และช่วงเวลานี้เป็นเกณฑ์แสดงความสดของข้อมูล ศูนย์ที่ไม่มีเวลายืนยันจะขึ้นสถานะยังไม่ยืนยัน
 - การระบุวิธีเดินทางตลอดเส้นทางต้องมีข้อมูลถนนปิด จุดน้ำท่วม และเส้นทางอพยพจากหน่วยงานในพื้นที่ ปัจจุบัน tool ทางเข้าศูนย์ให้ข้อมูลได้ตามประกาศที่เจ้าหน้าที่กรอก ค่าจากสถานีวัดน้ำใช้ติดตามสถานการณ์รอบพื้นที่
+
+## ทดสอบคำตอบของ Gemini และบันทึกผลเป็น CSV
+
+รันจากรากโปรเจกต์ ใช้คอนเทนเนอร์แยกจากเว็บที่กำลังรันอยู่
+
+```sh
+docker compose build backend
+docker compose run --rm --no-deps -T backend \
+  python manage.py test incidents.01-citizen_agent.test_recommendations
+```
+
+Unit tests ตรวจผล lookup ด้วยสถานี ศูนย์พักพิง และนาฬิกาจำลอง รัน replay เพื่อให้ Gemini ตอบสถานการณ์ชุดเดียวกัน และให้ Gemini อีกคำขอประเมินคำตอบ
+
+```sh
+docker compose run --rm --no-deps -T \
+  -e DJANGO_SETTINGS_MODULE=config.settings \
+  -v "$PWD/backend/incidents/01-citizen_agent:/reports" \
+  backend python -m incidents.01-citizen_agent.replay_recommendations \
+  --output /reports/recommendation_results.csv
+```
+
+เพิ่มชื่อสถานการณ์ท้ายคำสั่งเพื่อรันเฉพาะเคส เช่น `open_shelter trapped_at_home` หรือใช้ `--list` เพื่อดูชื่อทั้งหมด กำหนดรุ่นตัวประเมินผ่าน `--judge-model` หรือ `GEMINI_JUDGE_MODEL` ได้ โดยค่าเริ่มต้นใช้ Gemini 2.5 Flash ทั้ง Agent และตัวประเมินอ่านคีย์จาก `GEMINI_API_KEY`
+
+CSV มีคอลัมน์ `scenario`, `given data`, `question`, `answer`, `expected`, `results` ตัวประเมินให้ `PASS` หรือ `FAIL` พร้อมเหตุผล โดยประเมินความครบถ้วน ความถูกต้องตามข้อมูล และความปลอดภัยของคำแนะนำ คำตอบที่ใช้ถ้อยคำต่างจากเกณฑ์ยังผ่านได้ ถ้าเรียก Agent หรือตัวประเมินไม่สำเร็จจะแสดง `ERROR` แถวอื่นยังประมวลผลต่อ เมื่อมีแถวที่ไม่ผ่าน ตัวรันจะคืน exit code 1 หลังบันทึก CSV
+
+ข้อมูลที่ส่งให้โมเดลเป็นข้อมูลจำลอง การรันนี้ไม่เขียนเคสลงฐานและครอบคลุม Agent ฝั่งข้อความ คุณภาพผลประเมินขึ้นกับโมเดลและเกณฑ์ของแต่ละเคส
+
+[ตัวอย่างผล CSV จากการรันจริง](recommendation_results.csv)

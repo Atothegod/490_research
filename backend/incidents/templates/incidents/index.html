@@ -5,6 +5,7 @@
 <body><header class="topbar"><a class="brand-mark" href="/" aria-label="หน้าแรก">✦</a><a class="brand" href="/"><strong>ศูนย์ประสานเหตุประชาชน</strong><small>Citizen Emergency Coordination</small></a>{% if request.session.portal_role %}<nav class="nav">
 {% if request.session.portal_role == "staff" %}
 <a href="{% url 'dashboard' %}" class="{% block map_nav %}{% endblock %}">ภาพรวม</a>
+<a href="{% url 'resource_plan_documents' %}">ร่างแผนกระจายทรัพยากร</a>
 <a href="{% url 'taxonomy' %}" class="{% block taxonomy_nav %}{% endblock %}">Taxonomy</a>
 {% else %}
 <a href="{% url 'chat' %}">แชต</a>

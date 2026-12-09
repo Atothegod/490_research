@@ -11,6 +11,7 @@ from django.http import JsonResponse
 from django.utils import timezone
 
 from .agent import resource_fields, run_agent
+from ..access_reports import record_access_report
 from ..models import Conversation, Incident, LineSession, Message
 
 logger = logging.getLogger(__name__)
@@ -92,13 +93,14 @@ def _handle_event(event, access_token):
     if not result.reports_incident:
         _reply(reply_token, reply, access_token)
         return
-    Incident.objects.update_or_create(
+    incident, _ = Incident.objects.update_or_create(
         conversation=session.conversation,
         defaults={"latitude": session.latitude, "longitude": session.longitude, "location": result.location or session.location_label,
                   "problem": result.problem, "vulnerable_people": list(result.vulnerable_people),
                   "priority": result.priority, "is_same_as_login_location": result.is_same_as_login_location,
                   **resource_fields(result)},
     )
+    record_access_report(incident, text)
     _reply(reply_token, reply, access_token)
 
 

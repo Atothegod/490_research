@@ -212,3 +212,28 @@ class EvacuationShelter(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class ResourcePlanDraft(models.Model):
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "ร่าง"
+        APPROVED = "APPROVED", "อนุมัติแล้ว"
+        CLOSED = "CLOSED", "ปิดแผน"
+
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    created_at = models.DateTimeField(auto_now_add=True)
+    payload = models.JSONField()
+
+
+class AccessReport(models.Model):
+    class Status(models.TextChoices):
+        REPORTED = "REPORTED", "รอยืนยัน"
+        CONFIRMED = "CONFIRMED", "ยืนยันแล้ว"
+        RESOLVED = "RESOLVED", "หมดผล"
+
+    incident = models.OneToOneField(Incident, on_delete=models.CASCADE)
+    kind = models.CharField(max_length=100)
+    latitude = models.DecimalField(max_digits=10, decimal_places=7, db_index=True)
+    longitude = models.DecimalField(max_digits=10, decimal_places=7)
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.REPORTED)
+    updated_at = models.DateTimeField(auto_now=True)

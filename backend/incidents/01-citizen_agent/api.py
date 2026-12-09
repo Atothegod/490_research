@@ -13,6 +13,7 @@ from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 
 from ..access import require_role
+from ..access_reports import record_access_report
 from ..models import Conversation, Incident, Message
 from .agent import resource_fields, run_agent
 from .line import handle_line_webhook
@@ -182,7 +183,9 @@ def chat_api(request):
             "is_same_as_login_location": result.is_same_as_login_location,
         },
     )
+    access_check = record_access_report(incident, message)
     return JsonResponse({
+        "access_check": access_check,
         "conversation_id": str(conversation.id), "incident_id": incident.id,
         "reply": reply, "priority": result.priority, "problem": result.problem,
         "vulnerable_people": list(result.vulnerable_people),
