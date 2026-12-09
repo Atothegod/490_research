@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils import timezone
 from .models import Conversation, Incident, IncidentClassification, Message, Resource, TaxonomyCategory, TaxonomyRun
 
 
@@ -6,11 +7,16 @@ from .models import Conversation, Incident, IncidentClassification, Message, Res
 class IncidentAdmin(admin.ModelAdmin):
     list_display = (
         "id", "external_incident_id", "priority", "tambon", "amphoe", "province",
-        "location", "reported_at", "updated_at",
+        "location", "status", "reported_at", "updated_at",
     )
-    list_filter = ("priority", "province", "amphoe", "tambon", "is_same_as_login_location")
+    list_filter = ("status", "priority", "province", "amphoe", "tambon", "is_same_as_login_location")
     search_fields = ("external_incident_id", "tambon", "amphoe", "province", "location", "problem", "problem_desc", "vulnerable_people")
-    readonly_fields = ("updated_at",)
+    readonly_fields = ("updated_at", "status_updated_at")
+
+    def save_model(self, request, obj, form, change):
+        if {"status", "public_status_note"}.intersection(form.changed_data):
+            obj.status_updated_at = timezone.now()
+        super().save_model(request, obj, form, change)
 
 
 @admin.register(Conversation)
@@ -29,8 +35,11 @@ class MessageAdmin(admin.ModelAdmin):
 
 @admin.register(Resource)
 class ResourceAdmin(admin.ModelAdmin):
-    list_display = ("resource_id", "resource_name", "quantity", "unit", "status", "tambon", "amphoe", "province")
-    list_filter = ("province", "amphoe", "tambon", "resource_name", "category", "mock_coordinates")
+    list_display = (
+        "resource_id", "resource_name", "quantity", "unit", "status", "transport_mode",
+        "payload_kg_per_unit", "weight_kg_per_unit", "tambon", "amphoe", "province",
+    )
+    list_filter = ("province", "amphoe", "tambon", "resource_name", "category", "transport_mode", "mock_coordinates")
     search_fields = ("resource_id", "resource_name", "tambon", "amphoe", "province", "status")
 
 

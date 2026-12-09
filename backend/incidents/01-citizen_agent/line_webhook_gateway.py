@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Expose only the LINE webhook to a tunnel; all other paths are rejected."""
+"""Expose the LINE webhook and public shelter page to a tunnel."""
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 
 UPSTREAM = os.getenv("LINE_WEBHOOK_UPSTREAM", "http://127.0.0.1:8000/webhooks/line/")
+SHELTERS_UPSTREAM = os.getenv("LINE_SHELTERS_UPSTREAM", "http://127.0.0.1:8000/shelters/")
 GATEWAY_HOST = os.getenv("LINE_GATEWAY_HOST", "127.0.0.1")
 GATEWAY_PORT = int(os.getenv("LINE_GATEWAY_PORT", "8001"))
 
@@ -19,6 +21,8 @@ class Handler(BaseHTTPRequestHandler):
             self.send_response(200)
             self.end_headers()
             self.wfile.write(b"ok")
+        elif urlsplit(self.path).path in ("/shelters", "/shelters/"):
+            self.forward(urllib.request.Request(SHELTERS_UPSTREAM))
         else:
             self.send_error(404)
 
@@ -39,6 +43,9 @@ class Handler(BaseHTTPRequestHandler):
                 "X-Line-Signature": self.headers.get("X-Line-Signature", ""),
             },
         )
+        self.forward(request)
+
+    def forward(self, request):
         try:
             with urllib.request.urlopen(request, timeout=55) as response:
                 payload, status = response.read(), response.status

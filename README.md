@@ -30,6 +30,44 @@ The default scenario uses totals of 86 pumps, 29 flat-bottom boats, and 52 high-
 
 The Citizen Agent receives the list in `backend/incidents/resource_catalog.py` and saves its primary resource assessment to `Incident.inferred_resource`, with `Incident.qty_needed` when a quantity is supported by the report. `Incident.explicit_request` is reserved for what the citizen asked for.
 
+### Reproduce the current CP-SAT demo from Git
+
+From `dev-gie01`, use the import script with the existing Django backend and database. If the backend image was built from `main`, rebuild it from `dev-gie01` first. For a new local checkout, copy `.env.example` to `.env`. The example enables CP-SAT and supplies the four demo warehouse mappings. Update `RESOURCE_V2_OSRM_URL` to point to an approved OSRM Table service.
+
+```bash
+docker compose up -d --build postgres backend
+bash scripts/import-songkhla-demo.sh --dry-run
+bash scripts/import-songkhla-demo.sh
+```
+
+This loads the same 50 mock incidents and 42 scenario inventory rows as the development demo. The opt-in fixture adds the transport fields for the base stock and one road vehicle and one boat per staging point. The fixture stores demo assumptions only. Django record IDs can differ across databases. Compare cases using `external_incident_id` and stock using `resource_id`.
+
+Run the script against a development database. It upserts the known demo IDs. To also archive the older sample inventory for an exact demo comparison, add `--replace-legacy-resources`. For a controlled comparison, use the recorded incident requirements, keep the Gemini key blank, and use the same Songkhla OSRM road data.
+
+## Experimental Resource Agent v2 optimizer
+
+Add these settings to `.env` and rebuild with `docker compose up -d --build backend`.
+Use an approved OSRM Table endpoint reachable from the backend container. The URL below is for a Songkhla OSRM instance already running on the Docker Desktop host.
+
+```dotenv
+RESOURCE_V2_OPTIMIZER_ENABLED=1
+RESOURCE_V2_OSRM_URL=http://host.docker.internal:5917
+```
+
+Use the same Dashboard scope and incident selection with `RESOURCE_V2_OPTIMIZER_ENABLED=0` for the greedy baseline. Recreate the backend after changing its environment. The existing draft endpoint and review step are shared. For a controlled comparison, reuse the same assessment inputs instead of regenerating them with the LLM.
+
+In Django Admin → Resources, fill in `transport_mode` and `payload_kg_per_unit` for a vehicle that can carry cargo, and `weight_kg_per_unit` for stock such as pumps, generators and relief kits. A resource row can represent several identical vehicles with the same load capacity per vehicle. Leave unverified values blank. For example, a row of two pumps each weighing 80.5 kg can use one road vehicle with a verified 200 kg payload. The allocator reserves that vehicle from the same inventory used for vehicle requests.
+
+Use `RESOURCE_V2_WAREHOUSE_BY_RESOURCE` to explicitly map the vehicle's resource ID and the cargo's resource ID to the same warehouse with a single dispatch coordinate. Each resource row is its own warehouse by default. A shared coordinate alone does not establish a shared warehouse. The other two settings below remain available for experimental weights and a separate fleet. A database weight takes precedence over a configured weight. Keep vehicles recorded in the database distinct from those in the separate fleet.
+
+```dotenv
+RESOURCE_V2_WAREHOUSE_BY_RESOURCE='{"EXAMPLE-STOCK-A":"EXAMPLE-WAREHOUSE","EXAMPLE-STOCK-B":"EXAMPLE-WAREHOUSE"}'
+RESOURCE_V2_CARGO_WEIGHTS='[{"resource_type":"ถุงยังชีพ","unit":"ชุด","weight_kg":2}]'
+RESOURCE_V2_CARGO_VEHICLES='[{"vehicle_id":"EXAMPLE-VAN","warehouse_id":"EXAMPLE-WAREHOUSE","capacity_kg":250}]'
+```
+
+The experiment reports travel duration and distance, route failures, and cargo shortages. Equipment with unknown unit weight can appear as a stock proposal with transport unconfirmed. A straight-line distance on an unmet row is diagnostic. OSRM driving does not provide boat or aircraft routes or verify road conditions during a flood. General cargo trips use road vehicles, with water tankers reserved for water-truck requests. Each cargo vehicle can make one trip per draft. Drafts do not update inventory.
+
 ## Run
 
 ```bash
@@ -38,16 +76,27 @@ cp .env.example .env
 docker compose up --build
 ```
 
-- Chat: http://localhost:8000/
-- Incident map: http://localhost:8000/dashboard/
-- Taxonomy explorer: http://localhost:8000/taxonomy/
+- Chat: http://localhost:8002/
+- Incident map: http://localhost:8002/dashboard/
+- Taxonomy explorer: http://localhost:8002/taxonomy/
 
 Set `TAXONOMY_API_KEY` in `.env` before using the Taxonomy explorer. Django creates an in-memory `case_id,problem` CSV from current incidents and proxies it to the configured API without exposing the key to the browser.
 
-`TAXONOMY_API_URL` defaults to the LAN Taxonomy API at `http://192.168.24.30:8000/v1/taxonomy`. The backend container needs network access to that host. The local ngrok service is used only for the LINE webhook.
+`TAXONOMY_API_URL` defaults to the LAN Taxonomy API at `http://192.168.24.30:8000/v1/taxonomy`. The backend container needs network access to that host.
 
 ## LINE webhook
 
-Set `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN`, `NGROK_AUTHTOKEN`, and `NGROK_DOMAIN` in `.env`, then run `docker compose up -d --build`. The ngrok container exposes only the `line-gateway` service and `/webhooks/line/`; it cannot route directly to Django Admin or the dashboard. Inspect the tunnel with `docker compose logs ngrok` or http://localhost:4040.
+Set `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN`, `NGROK_AUTHTOKEN`, and `NGROK_DOMAIN` in `.env`, then run `docker compose up -d --build`. Set the channel webhook to `https://<NGROK_DOMAIN>/webhooks/line/`, verify it, and enable webhook delivery. The gateway also serves `GET /shelters/` on the same domain.
+
+Upload the existing Rich Menu image in LINE Official Account Manager and configure the actions below. No Rich Menu API upload is needed.
+
+| Menu | Action type | Value |
+| --- | --- | --- |
+| แจ้งเหตุน้ำท่วม | Text | แจ้งเหตุน้ำท่วม |
+| ติดตามสถานะ | Text | ติดตามสถานะ |
+| ศูนย์พักพิง | Link | `https://<NGROK_DOMAIN>/shelters/` |
+| โทร | Text | โทรขอความช่วยเหลือ |
+
+Staff can update an incident's status and public note in Django Admin → Incidents. The LINE reply reads the status from the database and uses Gemini to summarize the public note when available. The shelter page requests GPS permission in the browser and uses the coordinates there to sort shelters by straight-line distance.
 
 The browser supplies GPS, Django stores conversation memory and structured incidents in PostgreSQL, and DSPy returns Pydantic-typed fields. The dashboard uses MapLibre with the OpenFreeMap vector style, so it needs browser internet access.
