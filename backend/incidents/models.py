@@ -132,6 +132,35 @@ class Resource(models.Model):
         return f"{self.resource_id} - {self.resource_name} ({self.tambon})"
 
 
+class Shelter(models.Model):
+    class Status(models.TextChoices):
+        ACTIVE = "ACTIVE", "Active"
+        INACTIVE = "INACTIVE", "Inactive"
+
+    resource_id = models.CharField(max_length=20, unique=True)
+    resource_name = models.CharField(max_length=200)
+    area_location = models.TextField(blank=True)
+    tambon = models.CharField(max_length=120, verbose_name="Sub-district")
+    amphoe = models.CharField(max_length=120, verbose_name="District")
+    province = models.CharField(max_length=120, default="สงขลา")
+    latitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    longitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    mock_coordinates = models.BooleanField(default=False)
+    owner_agency = models.TextField(blank=True)
+    contact = models.CharField(max_length=120, blank=True)
+    quantity = models.PositiveIntegerField(default=0, verbose_name="Capacity (people)")
+    status = models.CharField(max_length=8, choices=Status.choices, default=Status.ACTIVE)
+    transport_mode = models.CharField(max_length=5, choices=Resource.TransportMode.choices, null=True, blank=True)
+
+    class Meta:
+        ordering = ["province", "amphoe", "tambon", "resource_id"]
+        verbose_name = "Shelter"
+        verbose_name_plural = "Shelters"
+
+    def __str__(self):
+        return f"{self.resource_id} - {self.resource_name}"
+
+
 class LineSession(models.Model):
     external_id = models.CharField(max_length=200, unique=True)
     conversation = models.OneToOneField(Conversation, on_delete=models.CASCADE, related_name="line_session")

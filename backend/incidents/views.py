@@ -2,17 +2,22 @@ import csv
 import io
 import json
 import os
+from pathlib import Path
 
 import requests
+import mimetypes
 from django.db import transaction
 from django.db.models import Max
-from django.http import JsonResponse
+from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
+from django.utils.safestring import mark_safe
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import Incident, IncidentClassification, Resource, TaxonomyCategory, TaxonomyRun
+from .models import Incident, IncidentClassification, Resource, Shelter, TaxonomyCategory, TaxonomyRun
+
+mimetypes.add_type("image/svg+xml", ".svg", True)
 
 
 TAXONOMY_COLORS = ["#e84a5f", "#f39c35", "#f1c40f", "#73d055", "#20bf6b", "#25b7c7", "#3498db", "#5267df", "#8e5bd9", "#d63cc4"]
@@ -34,14 +39,26 @@ def _run_summary(run):
 
 @require_GET
 def shelters(request):
-    rows = Resource.objects.filter(resource_name="ศูนย์พักพิงชั่วคราว").exclude(status="Archived")
+    rows = Shelter.objects.filter(status=Shelter.Status.ACTIVE)
     shelters = [{
-        "name": row.specification or row.resource_name,
+        "name": row.resource_name,
         "address": row.area_location or " ".join(filter(None, [row.tambon, row.amphoe, row.province])),
+        "tambon": row.tambon,
+        "amphoe": row.amphoe,
+        "province": row.province,
         "lat": float(row.latitude) if row.latitude is not None and not row.mock_coordinates else None,
         "lon": float(row.longitude) if row.longitude is not None and not row.mock_coordinates else None,
     } for row in rows]
-    return render(request, "incidents/shelters.html", {"shelters": shelters})
+    logo_svg = (Path(__file__).resolve().parent / "static" / "incidents" / "natee-thinking.svg").read_text()
+    return render(request, "incidents/shelters.html", {"shelters": shelters, "shelter_logo_svg": mark_safe(logo_svg)})
+
+
+@require_GET
+def shelter_logo(request):
+    base = Path(__file__).resolve().parent / "static" / "incidents"
+    if request.path.endswith(".png"):
+        return FileResponse((base / "line-oa-profile-noring.png").open("rb"), content_type="image/png")
+    return FileResponse((base / "natee-thinking.svg").open("rb"), content_type="image/svg+xml")
 
 
 def dashboard(request):

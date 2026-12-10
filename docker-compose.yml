@@ -39,6 +39,7 @@ services:
       LINE_GATEWAY_PORT: 8001
       LINE_WEBHOOK_UPSTREAM: http://backend:8000/webhooks/line/
       LINE_SHELTERS_UPSTREAM: http://backend:8000/shelters/
+      LINE_LOGO_UPSTREAM: http://backend:8000/shelter-logo.png
     volumes:
       - ./backend/incidents/01-citizen_agent/line_webhook_gateway.py:/gateway/line_webhook_gateway.py:ro
     depends_on:

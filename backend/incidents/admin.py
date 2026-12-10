@@ -1,6 +1,6 @@
 from django.contrib import admin
 from django.utils import timezone
-from .models import Conversation, Incident, IncidentClassification, Message, Resource, TaxonomyCategory, TaxonomyRun
+from .models import Conversation, Incident, IncidentClassification, Message, Resource, Shelter, TaxonomyCategory, TaxonomyRun
 
 
 @admin.register(Incident)
@@ -41,6 +41,14 @@ class ResourceAdmin(admin.ModelAdmin):
     )
     list_filter = ("province", "amphoe", "tambon", "resource_name", "category", "transport_mode", "mock_coordinates")
     search_fields = ("resource_id", "resource_name", "tambon", "amphoe", "province", "status")
+
+
+@admin.register(Shelter)
+class ShelterAdmin(admin.ModelAdmin):
+    list_display = ("resource_id", "resource_name", "amphoe", "province", "quantity", "status")
+    list_filter = ("status", "province", "amphoe", "tambon", "mock_coordinates")
+    search_fields = ("resource_id", "resource_name", "area_location", "tambon", "amphoe", "owner_agency", "contact")
+    ordering = ("resource_id",)
 
 
 @admin.register(TaxonomyRun)
