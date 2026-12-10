@@ -91,8 +91,8 @@ def dashboard(request):
         }
     incidents = [{
         "id": row.id,
-        "lat": float(row.latitude),
-        "lon": float(row.longitude),
+        "lat": float(row.latitude) if row.latitude is not None else None,
+        "lon": float(row.longitude) if row.longitude is not None else None,
         "priority": row.priority,
         "tambon": row.tambon,
         "amphoe": row.amphoe,
