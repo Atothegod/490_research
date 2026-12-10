@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 
 UPSTREAM = os.getenv("LINE_WEBHOOK_UPSTREAM", "http://127.0.0.1:8000/webhooks/line/")
 SHELTERS_UPSTREAM = os.getenv("LINE_SHELTERS_UPSTREAM", "http://127.0.0.1:8000/shelters/")
+LOGO_UPSTREAM = os.getenv("LINE_LOGO_UPSTREAM", "http://127.0.0.1:8000/shelter-logo.png")
 GATEWAY_HOST = os.getenv("LINE_GATEWAY_HOST", "127.0.0.1")
 GATEWAY_PORT = int(os.getenv("LINE_GATEWAY_PORT", "8001"))
 
@@ -23,6 +24,8 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(b"ok")
         elif urlsplit(self.path).path in ("/shelters", "/shelters/"):
             self.forward(urllib.request.Request(SHELTERS_UPSTREAM))
+        elif urlsplit(self.path).path in ("/shelter-logo.png", "/shelter-logo.svg"):
+            self.forward(urllib.request.Request(LOGO_UPSTREAM))
         else:
             self.send_error(404)
 

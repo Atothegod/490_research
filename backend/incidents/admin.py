@@ -9,6 +9,7 @@ from .models import (
     IncidentClassification,
     Message,
     Resource,
+    Shelter,
     TaxonomyCategory,
     TaxonomyRun,
 )
@@ -17,11 +18,35 @@ from .models import (
 @admin.register(Incident)
 class IncidentAdmin(admin.ModelAdmin):
     list_display = (
-        "id", "external_incident_id", "priority", "tambon", "amphoe", "province",
-        "location", "status", "reported_at", "updated_at",
+        "id",
+        "external_incident_id",
+        "priority",
+        "tambon",
+        "amphoe",
+        "province",
+        "location",
+        "status",
+        "reported_at",
+        "updated_at",
     )
-    list_filter = ("status", "priority", "province", "amphoe", "tambon", "is_same_as_login_location")
-    search_fields = ("external_incident_id", "tambon", "amphoe", "province", "location", "problem", "problem_desc", "vulnerable_people")
+    list_filter = (
+        "status",
+        "priority",
+        "province",
+        "amphoe",
+        "tambon",
+        "is_same_as_login_location",
+    )
+    search_fields = (
+        "external_incident_id",
+        "tambon",
+        "amphoe",
+        "province",
+        "location",
+        "problem",
+        "problem_desc",
+        "vulnerable_people",
+    )
     readonly_fields = ("updated_at", "status_updated_at")
 
     def save_model(self, request, obj, form, change):
@@ -34,7 +59,13 @@ class IncidentAdmin(admin.ModelAdmin):
 class ConversationAdmin(admin.ModelAdmin):
     list_display = ("id", "channel", "created_at", "updated_at")
     list_filter = ("channel",)
-    readonly_fields = ("channel", "line_user_id", "voice_draft", "created_at", "updated_at")
+    readonly_fields = (
+        "channel",
+        "line_user_id",
+        "voice_draft",
+        "created_at",
+        "updated_at",
+    )
 
 
 @admin.register(Message)
@@ -47,16 +78,70 @@ class MessageAdmin(admin.ModelAdmin):
 @admin.register(Resource)
 class ResourceAdmin(admin.ModelAdmin):
     list_display = (
-        "resource_id", "resource_name", "quantity", "unit", "status", "transport_mode",
-        "payload_kg_per_unit", "weight_kg_per_unit", "tambon", "amphoe", "province",
+        "resource_id",
+        "resource_name",
+        "quantity",
+        "unit",
+        "status",
+        "transport_mode",
+        "payload_kg_per_unit",
+        "weight_kg_per_unit",
+        "tambon",
+        "amphoe",
+        "province",
     )
-    list_filter = ("province", "amphoe", "tambon", "resource_name", "category", "transport_mode", "mock_coordinates")
-    search_fields = ("resource_id", "resource_name", "tambon", "amphoe", "province", "status")
+    list_filter = (
+        "province",
+        "amphoe",
+        "tambon",
+        "resource_name",
+        "category",
+        "transport_mode",
+        "mock_coordinates",
+    )
+    search_fields = (
+        "resource_id",
+        "resource_name",
+        "tambon",
+        "amphoe",
+        "province",
+        "status",
+    )
+
+
+@admin.register(Shelter)
+class ShelterAdmin(admin.ModelAdmin):
+    list_display = (
+        "resource_id",
+        "resource_name",
+        "amphoe",
+        "province",
+        "quantity",
+        "status",
+    )
+    list_filter = ("status", "province", "amphoe", "tambon", "mock_coordinates")
+    search_fields = (
+        "resource_id",
+        "resource_name",
+        "area_location",
+        "tambon",
+        "amphoe",
+        "owner_agency",
+        "contact",
+    )
+    ordering = ("resource_id",)
 
 
 @admin.register(TaxonomyRun)
 class TaxonomyRunAdmin(admin.ModelAdmin):
-    list_display = ("version", "status", "source_incident_count", "model_name", "created_at", "published_at")
+    list_display = (
+        "version",
+        "status",
+        "source_incident_count",
+        "model_name",
+        "created_at",
+        "published_at",
+    )
     list_filter = ("status", "model_name")
     readonly_fields = ("created_at", "published_at")
 
@@ -75,7 +160,14 @@ class IncidentClassificationAdmin(admin.ModelAdmin):
 
 @admin.register(EvacuationShelter)
 class EvacuationShelterAdmin(admin.ModelAdmin):
-    list_display = ("name", "status", "available_spaces", "status_verified_at", "access_verified_at", "source")
+    list_display = (
+        "name",
+        "status",
+        "available_spaces",
+        "status_verified_at",
+        "access_verified_at",
+        "source",
+    )
     list_filter = ("status",)
     search_fields = ("name", "address", "source")
 
