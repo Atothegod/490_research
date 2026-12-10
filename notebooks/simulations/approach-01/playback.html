@@ -1,0 +1,70 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;padding:18px;background:#f5f6f1;color:#193a39;font:15px system-ui}h1{font-size:24px;margin:0 0 10px}select,button{font:inherit;padding:5px}header,footer{display:flex;gap:9px;align-items:center;flex-wrap:wrap}main{display:grid;grid-template-columns:minmax(320px,2fr) minmax(195px,1fr);gap:15px;margin:12px 0}canvas{width:100%;height:530px;background:#e4eeed;border-radius:9px}aside{padding:12px;background:white;border-radius:9px}p{margin:9px 0}input{width:100%}small{color:#526965}@media(max-width:620px){main{grid-template-columns:1fr}canvas{height:420px}}
+</style>
+<h1>สงขลา · การกระจายถุงยังชีพ</h1>
+<header><select id="district"></select><select id="tambon"></select><select id="incident"></select></header>
+<main><canvas id="map"></canvas><aside><b id="scope"></b><p id="quota"></p><p id="kpi"></p><hr><p id="detail"></p><small>★ จังหวัด　■ อำเภอ　▲ ตำบล<br>● ส้ม อยู่ระหว่างส่ง　● เขียว ถึงเคส<br>× แดง เคสที่ขาด</small></aside></main>
+<footer><button id="play">เล่น</button><button id="reset">เริ่มใหม่</button><select id="speed"><option>1</option><option>10</option><option>60</option><option selected>600</option></select>× <b id="clock"></b></footer>
+<input id="time" type="range" min="0" step=".01" value="0" aria-label="นาทีหลังเริ่มส่ง">
+<small>ขอบเขต GeoThai / OCHA / Royal Thai Survey Department · จุดรับของจากทะเบียนปศุสัตว์และสถานพยาบาล · เส้นทางและภารกิจจำลอง</small>
+<script>
+const D=__WORLD__, $=id=>document.getElementById(id);
+const [dist,tam,inc,canvas,slider]=['district','tambon','incident','map','time'].map($);
+const ctx=canvas.getContext('2d'), bg=document.createElement('canvas');
+let rows=[], areas=[], t=0, running=false, prev=0, project;
+function choices(el,entries,all){el.replaceChildren(new Option(all,''));for(const [id,name] of entries)el.add(new Option(name,id));}
+choices(dist,Object.keys(D.hubs).sort().map(x=>[x,x]),'ทุกอำเภอ');
+function areaChange(){choices(tam,D.tambons.flatMap((a,i)=>!dist.value||a.district===dist.value?[[i,a.name]]:[]),'ทุกตำบล');tambonChange();}
+function tambonChange(){
+  areas=D.tambons.filter(a=>(!dist.value||dist.value===a.district)&&(!tam.value||a===D.tambons[+tam.value]));
+  rows=D.cases.filter(c=>areas.includes(D.tambons[c.t]));
+  choices(inc,tam.value?rows.map(c=>[c.id,'เคส '+c.id+' · P'+(c.priority+1)]):[],'เลือกตำบลเพื่อดูรายเคส');
+  rebuild();
+}
+function rebuild(){
+  const w=canvas.width=bg.width=canvas.clientWidth, h=canvas.height=bg.height=canvas.clientHeight;
+  const pts=areas.flatMap(a=>a.polygons.flatMap(poly=>poly[0]));
+  if(inc.value)pts.push(D.province,D.hubs[dist.value||areas[0].district].center);
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const x=Math.min(...xs),y=Math.min(...ys),dx=Math.max(...xs)-x,dy=Math.max(...ys)-y;
+  const s=Math.min((w-34)/dx,(h-36)/dy);
+  project=p=>[(w-dx*s)/2+(p[0]-x)*s,(h+dy*s)/2-(p[1]-y)*s];
+  const g=bg.getContext('2d');g.clearRect(0,0,w,h);
+  for(const a of areas){g.fillStyle='#f7f5e9';g.strokeStyle='#93a8a1';g.lineWidth=.65;
+    for(const poly of a.polygons){g.beginPath();for(const ring of poly){ring.forEach((p,i)=>i?g.lineTo(...project(p)):g.moveTo(...project(p)));g.closePath();}g.fill('evenodd');g.stroke();}}
+  draw();
+}
+function draw(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(bg,0,0);
+  const chosen=inc.value?rows.filter(c=>c.id===+inc.value):rows;
+  let sent=0,arrived=0,critical=0,timely=0;
+  for(const c of chosen){const a=D.tambons[c.t],hub=D.hubs[a.district].center;
+    if(c.priority===0)critical++;
+    if(!c.sent){if(tam.value){ctx.fillStyle='#b44846';ctx.fillText('×',...project(c.p));}continue;}
+    sent++;if(t>=c.end){arrived++;if(c.priority===0&&c.end+c.wait<=30)timely++;}
+    const path=[D.province,hub,hub,a.center,a.center,c.p], stops=[0,c.a,c.a+5,c.b,c.b+3,c.end];
+    if(inc.value){ctx.beginPath();path.forEach((p,i)=>i?ctx.lineTo(...project(p)):ctx.moveTo(...project(p)));ctx.strokeStyle='#936d43';ctx.stroke();}
+    let p=c.p;
+    for(let i=1;i<stops.length;i++)if(t<stops[i]){let f=(t-stops[i-1])/(stops[i]-stops[i-1]);p=path[i].map((v,j)=>path[i-1][j]+f*(v-path[i-1][j]));break;}
+    const [x,y]=project(p);ctx.fillStyle=t>=c.end?'#237363':'#cc6519';ctx.beginPath();ctx.arc(x,y,inc.value?6:1.7,0,7);ctx.fill();
+  }
+  function mark(p,text,color){ctx.font='bold 13px system-ui';ctx.fillStyle=color;ctx.fillText(text,...project(p));}
+  if(dist.value||tam.value)for(const a of areas)mark(a.center,'▲'+(tam.value?a.name:''),'#654da0');
+  for(const [d,v] of Object.entries(D.hubs))if(!dist.value||d===dist.value)mark(v.center,'■'+d,'#20577b');
+  mark(D.province,'★ จังหวัด','#a14428');
+  $('scope').textContent=inc.value?'เคส '+inc.value:tam.value?areas[0].name:dist.value||'จังหวัดสงขลา';
+  $('quota').textContent='ต้องการ '+chosen.length+' ชุด · โควตา '+sent+' · ขาด '+(chosen.length-sent);
+  $('kpi').textContent='ถึงแล้ว '+arrived+' เคส · วิกฤตถึงทัน 30 นาที '+timely+'/'+critical;
+  const c=chosen[0], a=D.tambons[c.t];
+  $('detail').textContent=inc.value?'ศาลากลาง → '+D.hubs[a.district].site+' → '+a.site+' → เคส '+c.id+' · P'+(c.priority+1)+(c.sent?' · ถึงอำเภอ '+c.a+' / ตำบล '+c.b+' / เคส '+c.end+' นาที':' · รอถุงยังชีพ'): 'เลือกอำเภอและตำบลเพื่อขยายพื้นที่ แล้วเลือกเคสเพื่อดูเที่ยวส่ง';
+  $('clock').textContent=t.toFixed(1)+' นาที';slider.value=t;
+}
+slider.max=Math.ceil(Math.max(...D.cases.filter(c=>c.sent).map(c=>c.end)));
+slider.oninput=()=>{t=+slider.value;draw();};
+function pause(){running=false;$('play').textContent='เล่น';}
+function tick(now){if(!running)return;if(now-prev>=90){t=Math.min(+slider.max,t+(now-prev)*+$('speed').value/60000);prev=now;draw();}if(t>=+slider.max)pause();else frame=requestAnimationFrame(tick);}
+let frame;
+$('play').onclick=()=>{cancelAnimationFrame(frame);if(running){pause();return;}if(t>=+slider.max)t=0;running=true;prev=performance.now();$('play').textContent='หยุด';frame=requestAnimationFrame(tick);};
+$('reset').onclick=()=>{pause();t=0;draw();};dist.onchange=areaChange;tam.onchange=tambonChange;inc.onchange=rebuild;window.onresize=rebuild;areaChange();
+</script></html>
