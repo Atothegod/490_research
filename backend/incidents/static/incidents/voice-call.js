@@ -105,9 +105,33 @@
         session.playAt = 0;
     }
 
+    function updateTranscriptPreview(session, role) {
+        if (activeChat() !== session.chat) return;
+        const text = session.transcript[role].trim();
+        let bubble = session.preview[role];
+        if (!text) {
+            bubble?.parentElement.remove();
+            delete session.preview[role];
+            return;
+        }
+        if (!bubble?.isConnected) {
+            bubble = session.preview[role] = appendMessage(role, text);
+        } else {
+            bubble.textContent = text;
+        }
+        scrollBottom();
+    }
+
+    window.renderVoiceTranscript = () => {
+        if (!call) return;
+        updateTranscriptPreview(call, 'user');
+        updateTranscriptPreview(call, 'assistant');
+    };
+
     function appendTranscript(session, role) {
         let content = session.transcript[role].trim();
         session.transcript[role] = '';
+        updateTranscriptPreview(session, role);
         const needsPin = role === 'assistant' && session.locationRequested && !session.chat.pin;
         if (role === 'assistant') session.locationRequested = false;
         if (needsPin && !content) content = 'กรุณาเลือกจุดเกิดเหตุจากปุ่มด้านล่างค่ะ';
@@ -250,6 +274,7 @@
         if (content) {
             if (content.interrupted) {
                 session.transcript.assistant = '';
+                updateTranscriptPreview(session, 'assistant');
             } else if (content.outputTranscription?.text || content.modelTurn?.parts?.some(part => part.inlineData)) {
                 blockMicrophone(session);
             }
@@ -260,6 +285,7 @@
                 if (!transcription || (role === 'assistant' && content.interrupted)) continue;
                 session.transcript[role] += transcription.text || '';
                 if (role === 'user' && transcription.finished) appendTranscript(session, role);
+                else updateTranscriptPreview(session, role);
             }
             if (!content.interrupted) {
                 for (const part of content.modelTurn?.parts || []) {
@@ -305,7 +331,7 @@
             ? `มีเคส ${chat.incident.case_reference || ''} แล้ว สถานะ ${chat.incident.status || ''} ให้คุยต่อจากเคสเดิมและรอฟังคำถามของผู้ใช้`
             : 'เริ่มสายโดยทักทายสั้น ๆ แล้วถามข้อมูลที่ยังขาด';
         const session = {
-            chat, playing: new Set(), playAt: 0, transcript: {user: '', assistant: ''},
+            chat, playing: new Set(), playAt: 0, transcript: {user: '', assistant: ''}, preview: {},
             micAcceptAfter: 0,
             cancelledTools: new Set(),
             context: `ประวัติการสนทนา\n${history}\n${locationContext}\n${caseContext}`,
