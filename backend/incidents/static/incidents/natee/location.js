@@ -160,11 +160,8 @@ function openLocationCard(bubble, button, message, chat) {
         }
         if (editing) Object.assign(message, {content, pin});
         else chat.messages.push({role: 'user', content, pin, action: 'saved_location'});
-        const callNotified = notifyVoicePin(chat);
+        if (!acknowledgement) notifyVoicePin(chat);
         if (acknowledgement) chat.messages.push({role: 'assistant', content: acknowledgement});
-        else if (!chat.pendingReport && !callNotified) {
-            chat.messages.push({role: 'assistant', content: 'ได้รับหมุดแล้วค่ะ มีรายละเอียดหรือความช่วยเหลืออะไรที่อยากแจ้งเพิ่มไหมคะ?'});
-        }
         save();
         if (chat === activeChat()) {
             resetLocationCard();
