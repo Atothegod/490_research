@@ -15,7 +15,7 @@ from django.utils import timezone
 from .line_call import CALL_COMMAND, call_url
 from .agent import (
     STAFF_CONTACT_DISPLAY, STAFF_CONTACT_NUMBER, STAFF_CONTACT_REPLY,
-    intake_fields, intake_history, reported_text, run_agent, summarize_status,
+    intake_case_reference, intake_fields, intake_history, landmark_update, reported_text, run_agent, summarize_status,
 )
 from ..access_reports import record_access_report
 from ..admin_geography import incident_area
@@ -184,7 +184,15 @@ def _run_intake(session, latest, *, lookup_pin=None):
             "บันทึกข้อความไว้แล้ว แต่ระบบยังประมวลผลการแจ้งเหตุไม่สำเร็จ กดคุยต่อเพื่อลองอีกครั้งค่ะ",
             [(RESUME, RESUME)],
         )
-    status_reference = getattr(result, "case_status_reference", None)
+    landmark = landmark_update(result, latest.content, existing) if not lookup_pin else ""
+    if landmark:
+        existing.location = landmark
+        existing.problem_desc = raw_report
+        existing.save(update_fields=["location", "problem_desc", "updated_at"])
+        reply = f"นทีบันทึกจุดสังเกต «{landmark}» เพิ่มในเคส {ensure_case_reference(existing)} แล้วค่ะ"
+        Message.objects.create(conversation=conversation, role="assistant", content=reply)
+        return _text(reply)
+    status_reference = intake_case_reference(result, latest.content)
     if status_reference:
         cases = _cases(conversation.line_user_id)
         response = _status(
@@ -229,8 +237,6 @@ def _run_intake(session, latest, *, lookup_pin=None):
     record_access_report(incident, latest.content)
     acknowledgement = f"รับแจ้งเคส {reference} แล้วค่ะ"
     response = f"{acknowledgement}\n{reply}" if created else reply
-    if not incident.location:
-        response += "\nถ้าทราบ ช่วยพิมพ์จุดสังเกตคร่าว ๆ เช่น ชื่อซอยหรืออาคารใกล้เคียงค่ะ"
     Message.objects.create(conversation=conversation, role="assistant", content=response)
     return _text(response)
 

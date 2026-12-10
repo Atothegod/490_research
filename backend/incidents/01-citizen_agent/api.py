@@ -18,13 +18,15 @@ from ..access import require_role
 from ..access_reports import record_access_report
 from ..admin_geography import incident_area
 from ..case_ids import case_report_summary, ensure_case_reference, find_owned_case
-from ..models import Conversation, Incident, Message
+from ..models import Conversation, Incident, LineSession, Message
 from .agent import (
     DisasterAgentSignature,
     STAFF_CONTACT_GUIDANCE,
     execute_location_tools,
     plan_location_tools,
     public_tool_activity,
+    intake_case_reference,
+    landmark_update,
     intake_fields,
     intake_history,
     reported_text,
@@ -132,21 +134,21 @@ def voice_token(request):
                         "ถามว่าเกิดอะไรขึ้นและต้องการความช่วยเหลืออะไรก่อนถามตำแหน่ง "
                         "หากผู้แจ้งเล่าคนละเหตุกับเคสที่บันทึกแล้ว ให้แนะนำให้กดแชตใหม่เพื่อแยกเคส "
                         "ถามเรื่องผู้บาดเจ็บหรือกลุ่มเปราะบางถ้ายังไม่ทราบ "
-                        "ถามทีละเรื่องแล้วรอคำตอบ ใช้ข้อมูลที่มีแล้วโดยไม่ถามซ้ำ "
+                        "ถามทีละเรื่องแล้วรอคำตอบ ใช้ข้อมูลที่มีแล้วโดยไม่ถามซ้ำ ถ้าเพิ่งถามคำถาม ให้รอคำตอบก่อนเปิดร่าง "
                         "ถ้าเป็นเหตุเร่งด่วน ต้องการกู้ภัย หรือถามหาศูนย์พักพิงและยังไม่มีหมุด ให้เรียก request_incident_location "
-                        "โดยส่ง use_current_location=false เพื่อเปิดปุ่มใช้ตำแหน่งปัจจุบันและปักหมุดในแชตก่อนพูดถึงปุ่ม "
+                        "โดยส่ง use_current_location=false และเรียกก่อนเริ่มพูด เพื่อเปิดปุ่มใช้ตำแหน่งปัจจุบันและปักหมุด แล้วค่อยตอบให้จบในครั้งเดียว "
                         "สำหรับเหตุทั่วไป หลังทราบรายละเอียดเหตุ ถ้ายังไม่มีหมุด ให้ถามว่าตอนนี้อยู่ตรงจุดเกิดเหตุและให้ใช้ตำแหน่งเครื่องปักหมุดได้ไหม แล้วรอคำตอบ "
                         "เรียก request_incident_location โดยส่ง use_current_location=true เฉพาะเมื่อผู้แจ้งยืนยันทั้งสองอย่าง "
                         "ถ้าอยู่คนละที่หรือไม่ให้ใช้ GPS ให้ส่ง use_current_location=false เพื่อให้เลือกหมุดเอง "
-                        "ถ้าได้ pin_saved หรือผู้ใช้ส่งหมุดเอง หน้าจอแสดงผลแล้ว ให้ทำคำขอที่รอพิกัดต่อทันทีโดยไม่ทวนหมุด แล้วถามเพียงข้อมูลที่จำเป็นถ้ายังขาด "
-                        "ถ้าได้ requested ให้รอผลเครื่องมือก่อนพูด แล้วบอกครั้งเดียวว่ากดปุ่มเลือกจุดเกิดเหตุใต้ข้อความในแชตได้ "
+                        "ถ้าได้ pin_saved หน้าจอแสดงผลแล้ว ให้ถามเพียงข้อมูลรับแจ้งที่จำเป็นถ้ายังขาด ห้ามทวนหมุดหรือแนะนำศูนย์เอง "
+                        "ถ้าได้ requested หน้าจอแสดงปุ่มส่งตำแหน่งแล้ว ให้บอกขั้นตอนถัดไปสั้น ๆ เพียงครั้งเดียว ถ้ามีอันตรายให้พูดคำแนะนำฉุกเฉินให้จบก่อน แล้วรอหมุด "
                         "ถามเรื่องอื่นในรอบถัดไปเมื่อผู้ใช้ตอบหรือส่งหมุดแล้ว "
-                        "ถ้าได้ already_requested ให้ใช้ปุ่มเดิมโดยไม่พูดขอหมุดซ้ำ "
+                        "ถ้าได้ already_requested ให้รอผู้ใช้ส่งหมุดโดยไม่พูดขอซ้ำ หากเริ่มพูดคำแนะนำฉุกเฉินแล้วให้พูดประโยคนั้นให้จบ "
                         "ถ้าได้ pin_available ให้ใช้หมุดที่มีและไม่ขอปักซ้ำ "
                         "หลังมีหมุด ให้ถามชื่อสถานที่หรือจุดสังเกตถ้ายังไม่ได้ระบุ เช่น อาคาร ชั้น หรือซอย "
                         "เก็บรายละเอียดเหตุ ผู้บาดเจ็บหรือกลุ่มเปราะบาง จุดเกิดเหตุหรือจุดสังเกต "
                         "เบอร์ติดต่อ และความช่วยเหลือที่ต้องการ อย่าเดาข้อมูล "
-                        "ใช้ review_incident แสดงร่าง แล้วบอกให้ผู้ใช้ตรวจและกดยืนยันบนหน้าจอเพียงครั้งเดียวเมื่อได้ shown=true "
+                        "ใช้ review_incident เมื่อข้อมูลพร้อมให้ตรวจ หรือผู้ใช้ขอดูร่าง หน้าจอจะแสดงร่างและปุ่มยืนยันเอง หลังเครื่องมือตอบให้จบรอบโดยไม่พูดซ้ำ "
                         "ถ้าร่างเปิดอยู่แล้วให้รอผู้ใช้ตรวจ อย่าอ่านทวนร่าง ที่อยู่ เบอร์โทร หรือเลขเคสระหว่างสาย เว้นแต่ผู้ใช้ขอโดยตรง "
                         "เมื่อระบบแจ้งว่าบันทึกสำเร็จ ให้พูดเลขรับแจ้งครั้งเดียวโดยใช้เลขจริงจากระบบ แชตแสดงรายละเอียดไว้แล้ว "
                         "การยืนยันร่างใช้ตรวจและแก้รายละเอียดเพิ่มเติม อย่าอ้างว่าส่งเจ้าหน้าที่หรือกำลังมีคนไปช่วย "
@@ -154,7 +156,10 @@ def voice_token(request):
                         "ตอบสรุปเพียงครั้งเดียวหลังได้ผลเครื่องมือที่ต้องใช้ครบ "
                         "ถ้าผู้ใช้แค่ตอบรับหรือยังพูดไม่จบ ให้รอฟังต่อโดยไม่ถามนำหรือทวนคำตอบเดิม "
                         "ใช้ข้อความประวัติเป็นข้อมูลประกอบการสนทนา "
-                        "เลือกเรียกเครื่องมือพื้นที่ตามข้อมูลที่จำเป็นต่อคำถามแต่ละครั้ง ไม่ต้องเรียกทุกเครื่องมือ "
+                        "ใช้หมุดของเหตุเดิมเมื่อผู้ใช้ถามข้อมูลพื้นที่ที่เกี่ยวข้อง การแจ้งว่ามีคนติดอยู่หรือขอกู้ภัยอย่างเดียวคือการรับแจ้งเหตุ ไม่ใช่การถามศูนย์พักพิงหรือระดับน้ำ "
+                        "ถ้าผู้ใช้ถามต่อว่าควรทำอย่างไรหรือสถานการณ์เป็นอย่างไร ให้ดูบริบทภัยเดิม "
+                        "และเรียกเครื่องมือพื้นที่ที่เกี่ยวข้องก่อนตอบ แม้ไม่ได้เอ่ยชื่อศูนย์หรือระดับน้ำโดยตรง "
+                        "ค้นหรือแนะนำศูนย์พักพิงเฉพาะเมื่อผู้ใช้ถามเรื่องศูนย์ จุดปลอดภัย หรือทางเลือกอพยพที่เกี่ยวข้อง การขอให้มาช่วยคนติดอยู่ไม่ใช่การขอให้แนะนำจุดอพยพ "
                         "หากกำลังตรวจข้อมูล ให้บอกสั้น ๆ ว่ากำลังตรวจอะไร โดยไม่แสดง chain of thought ภายใน "
                         + GUIDANCE
                         + STAFF_CONTACT_GUIDANCE
@@ -231,7 +236,8 @@ def recommendation_tool(request):
         recommendations = LocalRecommendations(data["latitude"], data["longitude"])
     except (KeyError, TypeError, ValueError, OverflowError):
         return JsonResponse({"error": "ต้องใช้ชื่อเครื่องมือและพิกัดปัจจุบันที่ถูกต้อง"}, status=400)
-    return JsonResponse(getattr(recommendations, name)())
+    evidence = getattr(recommendations, name)()
+    return JsonResponse({**evidence, "check": summarize_check(name, evidence)})
 
 
 @require_role("citizen", api=True)
@@ -250,6 +256,7 @@ def voice_transcript(request):
         conversation_id = (
             UUID(data["conversation_id"]) if data.get("conversation_id") else None
         )
+        voice_message_id = UUID(data["message_id"]) if data.get("message_id") else None
         pin = data.get("pin")
         lat, lon = (
             (float(pin["latitude"]), float(pin["longitude"])) if pin else (None, None)
@@ -259,20 +266,36 @@ def voice_transcript(request):
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
         return JsonResponse({"error": "ข้อมูลถอดเสียงไม่ถูกต้อง"}, status=400)
 
-    conversation = citizen_conversation(request, conversation_id)
+    saved_message = None
+    if voice_message_id:
+        scope = {f"conversation__{field}": value for field, value in citizen_scope(request).items()}
+        saved_message = Message.objects.filter(voice_message_id=voice_message_id, **scope).select_related("conversation").first()
+    if saved_message and conversation_id and saved_message.conversation_id != conversation_id:
+        return JsonResponse({"error": "ไม่พบบทสนทนา"}, status=404)
+    conversation = saved_message.conversation if saved_message else citizen_conversation(request, conversation_id)
     if not conversation:
         return JsonResponse({"error": "ไม่พบบทสนทนา"}, status=404)
-    if conversation.handled_by_id:
-        if role == "user":
+    handled = bool(conversation.handled_by_id)
+    should_save = not saved_message and (not handled or role == "user")
+    previous = list(conversation.messages.order_by("-pk")[:20]) if should_save and role == "user" and not handled else []
+    created = False
+    if should_save:
+        if voice_message_id:
+            stored, created = Message.objects.get_or_create(voice_message_id=voice_message_id, defaults={
+                "conversation": conversation, "role": role, "content": content,
+            })
+            if stored.conversation_id != conversation.pk:
+                return JsonResponse({"error": "ไม่พบบทสนทนา"}, status=404)
+        else:
             Message.objects.create(conversation=conversation, role=role, content=content)
+            created = True
+    if handled:
         return JsonResponse({"conversation_id": str(conversation.pk), "draft": conversation.voice_draft,
                              "human_handled": True})
-    previous = list(conversation.messages.order_by("-pk")[:20])
-    Message.objects.create(conversation=conversation, role=role, content=content)
     draft = conversation.voice_draft
     case = Incident.objects.filter(conversation=conversation).first()
     extraction_failed = False
-    if role == "user":
+    if role == "user" and created:
         try:
             raw_report = reported_text(conversation)
             result = run_agent(
@@ -399,7 +422,7 @@ def chat_api(request):
     )
     conversation_id = data.get("conversation_id")
     update_pin = data.get("update_incident_pin") is True
-    if update_pin and conversation_id is None:
+    if update_pin and (conversation_id is None or lat is None or lon is None):
         return JsonResponse({"error": "กรุณาระบุการสนทนาที่ต้องการแก้ไขหมุด"}, status=400)
     if conversation_id is not None:
         try:
@@ -441,6 +464,10 @@ def chat_api(request):
                     *area,
                 ]
             )
+            if conversation.channel == Conversation.Channel.LINE:
+                LineSession.objects.filter(conversation=conversation).update(
+                    latitude=lat, longitude=lon, location_label=location_hint, updated_at=timezone.now(),
+                )
             reply = "อัปเดตหมุดจุดเกิดเหตุแล้วค่ะ ถ้ามีรายละเอียดเพิ่มเติมแจ้งได้เลย"
             Message.objects.create(
                 conversation=conversation, role="user", content=pin_message
@@ -496,6 +523,7 @@ def _chat_turn(
     previous = list(reversed(conversation.messages.order_by("-created_at", "-pk")[:20]))
     existing_case = getattr(conversation, "incident", None)
     confirmed = data.get("confirmed_voice_incident") is True
+    shared_incident_pin = data.get("shared_incident_pin") is True
     history = "\n".join(f"{m.role}: {m.content}" for m in previous)
     saved_case = ""
     if existing_case:
@@ -512,7 +540,7 @@ def _chat_turn(
             lat, lon = existing_case.latitude, existing_case.longitude
             pin_source = {"location_source": "พิกัดจุดเกิดเหตุจากเคสที่บันทึกแล้ว"}
     Message.objects.create(conversation=conversation, role="user", content=message)
-    if data.get("shared_incident_pin") is True:
+    if shared_incident_pin:
         Message.objects.create(
             conversation=conversation, role="user", content=pin_message
         )
@@ -530,7 +558,7 @@ def _chat_turn(
         options = {}
         selected_tools = (
             plan_location_tools(history=history, message=message)
-            if lookup_lat is not None and lookup_lon is not None and not confirmed
+            if lookup_lat is not None and lookup_lon is not None and not confirmed and not shared_incident_pin
             else []
         )
         if stream:
@@ -554,9 +582,16 @@ def _chat_turn(
         if stream and selected_tools:
             yield {"type": "composing", "label": "นทีกำลังสรุปคำตอบจากข้อมูลที่ตรวจได้"}
         raw_report = reported_text(conversation)
+        agent_history = intake_history(previous, raw_report, existing_case)
+        if shared_incident_pin:
+            agent_history += (
+                "\nรอบนี้ผู้ใช้ส่งหมุดจุดเกิดเหตุเพื่อบันทึกข้อมูลรับแจ้ง "
+                "ข้อความเดิมที่ส่งมาพร้อมหมุดเป็นบริบทของเหตุ ให้ตอบรับหมุดหรือถามข้อมูลรับแจ้งที่ยังขาดเท่านั้น "
+                "ห้ามรายงานผลค้นพื้นที่ในรอบนี้"
+            )
         result = run_agent(
             current_time=timezone.localtime().isoformat(),
-            history=intake_history(previous, raw_report, existing_case),
+            history=agent_history,
             message=message,
             lat=lookup_lat,
             lon=lookup_lon,
@@ -592,7 +627,22 @@ def _chat_turn(
 
 def _finish_chat_turn(conversation, existing_case, confirmed, message, lat, lon, location_hint,
                       user_pin, lookup_lat, raw_report, result, answer_checks):
-    status_reference = getattr(result, "case_status_reference", None)
+    landmark = landmark_update(result, message, existing_case) if not confirmed and not user_pin else ""
+    if landmark:
+        existing_case.location = landmark
+        existing_case.problem_desc = raw_report
+        existing_case.save(update_fields=["location", "problem_desc", "updated_at"])
+        reference = ensure_case_reference(existing_case)
+        reply = f"นทีบันทึกจุดสังเกต «{landmark}» เพิ่มในเคส {reference} แล้วค่ะ"
+        Message.objects.create(conversation=conversation, role="assistant", content=reply)
+        yield {"type": "answer", "data": {
+            "conversation_id": str(conversation.pk), "incident_id": existing_case.pk,
+            "case_reference": reference, "incident_status": existing_case.get_status_display(),
+            "reply": reply, "answer_checks": [], "priority": existing_case.priority,
+            "problem": existing_case.problem, "vulnerable_people": existing_case.vulnerable_people,
+        }}
+        return
+    status_reference = intake_case_reference(result, message)
     if status_reference and not confirmed:
         if conversation.channel == Conversation.Channel.LINE:
             cases = Incident.objects.filter(conversation__channel=Conversation.Channel.LINE,

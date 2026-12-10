@@ -33,6 +33,7 @@ class Message(models.Model):
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
         related_name="inbox_messages",
     )
+    voice_message_id = models.UUIDField(null=True, blank=True, unique=True, editable=False)
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 

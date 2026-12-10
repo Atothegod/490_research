@@ -174,6 +174,24 @@ class LineIntakeTests(TestCase):
         self.assertNotIn("อัปเดตสถานะ", details["text"])
         self.assertEqual(session.conversation.messages.last().content, details["text"])
 
+    def test_landmark_followup_updates_existing_case_even_with_misclassified_reference(self):
+        self.send("แจ้งเคสใหม่")
+        session = LineSession.objects.get(external_id="user:reporter")
+        case = Incident.objects.create(
+            conversation=session.conversation, latitude=7, longitude=100,
+            problem="น้ำท่วมครึ่งขา", priority="HIGH", vulnerable_people=["ผู้สูงอายุ"],
+        )
+        session.conversation.messages.create(role="assistant", content="ขอชื่อซอยที่เกิดเหตุค่ะ")
+        with patch.object(line, "run_agent", return_value=SimpleNamespace(
+            case_status_reference="ซอยวัชรพล", location="ซอยวัชรพล", reports_incident=False,
+        )):
+            reply = self.send("ซอยวัชรพล")
+        case.refresh_from_db()
+        self.assertEqual(case.location, "ซอยวัชรพล")
+        self.assertEqual((case.latitude, case.longitude, case.priority), (7, 100, "HIGH"))
+        self.assertEqual(case.vulnerable_people, ["ผู้สูงอายุ"])
+        self.assertIn("บันทึกจุดสังเกต", reply["text"])
+
     def test_general_question_and_shelter_lookup_do_not_create_an_incident(self):
         with patch.object(line, "run_agent", side_effect=[
             SimpleNamespace(reports_incident=False, agent_reply="นทีช่วยรับแจ้งเหตุได้ค่ะ"),

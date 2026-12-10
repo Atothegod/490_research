@@ -17,9 +17,11 @@ from .line_call import citizen_scope
 
 
 def _scope(user):
+    conversations = Conversation.objects.filter(channel__in=(Conversation.Channel.WEB, Conversation.Channel.LINE))
+    if user.is_active and user.is_superuser:
+        return conversations
     assignment = import_module("incidents.02-resource_agent.operations")._assignment(user)
     level = assignment.Level
-    conversations = Conversation.objects.filter(channel__in=(Conversation.Channel.WEB, Conversation.Channel.LINE))
     province = Q(incident__province__in=(assignment.province, f"จ.{assignment.province}"))
     if assignment.level == level.PROVINCE:
         return conversations.filter(province | Q(incident__province="") | Q(incident__isnull=True))
@@ -139,4 +141,12 @@ def citizen_inbox_updates(request, conversation_id):
     after = request.GET.get("after", "")
     cursor = int(after) if after.isascii() and after.isdecimal() and len(after) < 19 else 0
     messages = row.messages.filter(role="staff", pk__gt=cursor).order_by("pk")[:100]
-    return JsonResponse({"handled": row.handled_by_id is not None, "messages": [_message(item) for item in messages]})
+    case = getattr(row, "incident", None)
+    pin = None
+    if case and case.latitude is not None and case.longitude is not None:
+        pin = {"latitude": float(case.latitude), "longitude": float(case.longitude), "landmark": case.location}
+    return JsonResponse({
+        "handled": row.handled_by_id is not None,
+        "messages": [_message(item) for item in messages],
+        "incident_pin": pin,
+    })

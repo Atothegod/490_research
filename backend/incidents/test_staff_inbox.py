@@ -69,3 +69,16 @@ class StaffInboxTests(TestCase):
         portal = Client()
         portal.post(reverse("staff_login"), {"code": "demo"})
         self.assertEqual(portal.get(reverse("staff_inbox_threads")).status_code, 302)
+
+
+    def test_superuser_can_see_line_chat_outside_operations_province(self):
+        thread = Conversation.objects.create(channel=Conversation.Channel.LINE, line_user_id="outside")
+        Incident.objects.create(conversation=thread, province="ปทุมธานี", problem="น้ำท่วม")
+        Message.objects.create(conversation=thread, role="user", content="ขอความช่วยเหลือ")
+        url = reverse("staff_inbox_threads") + "?channel=LINE"
+        self.assertEqual(self.client.get(url).json()["threads"], [])
+        self.operator.is_superuser = True
+        self.operator.save(update_fields=["is_superuser"])
+        self.assertIn(str(thread.pk), [row["id"] for row in self.client.get(url).json()["threads"]])
+        detail = self.client.get(reverse("staff_inbox_thread", args=[thread.pk])).json()
+        self.assertEqual(detail["messages"][0]["content"], "ขอความช่วยเหลือ")

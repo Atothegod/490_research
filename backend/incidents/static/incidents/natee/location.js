@@ -4,6 +4,7 @@ function renderIncidentPin() {
     const pin = activeChat()?.pin;
     $('status').textContent = pin ? (pin.landmark || 'บันทึกหมุดแล้ว') : 'ยังไม่มีหมุด';
     $('status').classList.toggle('ready', Boolean(pin));
+    $('openChatLocation').textContent = pin ? 'แก้ไขหมุด' : 'ส่งตำแหน่ง';
 }
 
 function requestIncidentLocation(chat, text = 'ขอหมุดจุดเกิดเหตุด้วยค่ะ เลือกบนแผนที่หรือใช้ตำแหน่งปัจจุบันได้') {
@@ -25,6 +26,7 @@ function resetLocationCard() {
     locationSelection.map?.remove();
     locationSelection.card.remove();
     locationSelection.button.hidden = false;
+    if (locationSelection.container) locationSelection.container.hidden = true;
     locationSelection = undefined;
 }
 
@@ -32,6 +34,21 @@ function prepareLocationRender(chat) {
     if (locationSelection && (locationSelection.chat !== chat || locationSelection.message.completed)) {
         resetLocationCard();
     }
+}
+
+function openChatLocationEditor(chat) {
+    if (!chat) return;
+    const container = $('chatLocationEditor');
+    if (locationSelection?.container === container && locationSelection.chat === chat) {
+        locationSelection.card.scrollIntoView({block: 'nearest'});
+        return;
+    }
+    resetLocationCard();
+    const saved = chat.messages.findLast(entry => entry.action === 'saved_location' && !entry.completed);
+    const entry = chat.pin ? saved || {action: 'saved_location'} : {action: 'choose_location'};
+    container.hidden = false;
+    openLocationCard(container, $('openChatLocation'), entry, chat, false, container);
+    locationSelection.card.scrollIntoView({block: 'nearest'});
 }
 
 function addLocationAction(bubble, message, chat) {
@@ -61,14 +78,14 @@ function addLocationAction(bubble, message, chat) {
         button.classList.replace('call-button', 'secondary-button');
     }
     bubble.appendChild(actions);
-    if (locationSelection?.message === message) {
+    if (locationSelection?.message === message && !locationSelection.container) {
         locationSelection.button = actions;
         actions.hidden = true;
         bubble.appendChild(locationSelection.card);
     }
 }
 
-function openLocationCard(bubble, button, message, chat, useDeviceLocation = false) {
+function openLocationCard(bubble, button, message, chat, useDeviceLocation = false, container = null) {
     const card = $('locationTemplate').content.firstElementChild.cloneNode(true);
     const mapElement = card.querySelector('.location-map');
     const status = card.querySelector('.location-status');
@@ -76,7 +93,8 @@ function openLocationCard(bubble, button, message, chat, useDeviceLocation = fal
     const submit = card.querySelector('[type="submit"]');
     const landmark = card.querySelector('input');
     const editing = message.action === 'saved_location';
-    const selection = {card, button, message, chat};
+    const selection = {card, button, message, chat, container};
+    card.querySelector('[data-close-location]').onclick = resetLocationCard;
     submit.textContent = editing ? 'บันทึกหมุดที่แก้ไข' : 'ส่งหมุด';
     locationSelection = selection;
     button.hidden = true;
@@ -144,7 +162,7 @@ function openLocationCard(bubble, button, message, chat, useDeviceLocation = fal
         const description = pin.landmark || `${pin.latitude.toFixed(5)}, ${pin.longitude.toFixed(5)}`;
         const content = `จุดเกิดเหตุ: ${description}`;
         let acknowledgement;
-        if (editing && chat.incident) {
+        if (editing && (chat.incident || chat.savedIncidentPin)) {
             busy = true;
             submit.disabled = true;
             try {
@@ -172,9 +190,9 @@ function openLocationCard(bubble, button, message, chat, useDeviceLocation = fal
         for (const entry of chat.messages) {
             if (entry.action === 'choose_location') entry.completed = true;
         }
-        if (editing) Object.assign(message, {content, pin});
+        if (editing && chat.messages.includes(message)) Object.assign(message, {content, pin});
         else chat.messages.push({role: 'user', content, pin, action: 'saved_location'});
-        if (!acknowledgement) notifyVoicePin(chat);
+        notifyVoicePin(chat, {record: !acknowledgement});
         if (acknowledgement) chat.messages.push({role: 'assistant', content: acknowledgement});
         save();
         if (chat === activeChat()) {

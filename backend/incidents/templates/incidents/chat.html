@@ -146,7 +146,10 @@ main { min-width: 0; min-height: 0; display: flex; flex-direction: column; overf
 .loc[data-s="err"] { color: var(--err); } .loc[data-s="err"] svg { color: var(--err); }
 .loc button { flex-shrink: 0; min-height: 44px; padding: 0 8px; border: 0; background: none; font-size: 14px; font-weight: 600;
   color: var(--blue-d); text-decoration: underline; text-underline-offset: 3px; }
+.loc button.voice-pin-action { background:#2443d6; color:white; border-radius:8px; }
 .loc button:hover { color: var(--navy); }
+#chatLocationEditor:not([hidden]) { padding-bottom: 16px; }
+#chatLocationEditor[hidden] { display: none; }
 .loc button[hidden] { display: none; }
 .composer { display: flex; gap: 10px; align-items: flex-end; }
 .composer textarea { flex: 1; min-width: 0; min-height: 56px; max-height: 160px; padding: 14px 18px; resize: none;
@@ -469,11 +472,12 @@ input:required:user-valid,select:required:user-valid,textarea:required:user-vali
     <p id="voiceStatus" role="status" hidden></p>
     <section class="messages" id="messages" aria-label="ข้อความแชต">
       <div class="feed" id="chatContent" role="log" aria-live="polite"></div>
+      <div class="feed" id="chatLocationEditor" hidden></div>
     </section>
     <div class="foot">
       <div class="loc" role="status">
         <svg class="i" aria-hidden="true"><use href="#pin"/></svg><span id="status">ยังไม่มีหมุด</span>
-        <button type="button" id="openChatLocation">เลือกตำแหน่ง</button>
+        <button type="button" id="openChatLocation">ส่งตำแหน่ง</button>
       </div>
       <p id="staffHandling" class="notice" role="status" hidden>เจ้าหน้าที่กำลังดูแลบทสนทนานี้</p>
       <div class="notice">หากมีอันตรายเร่งด่วน โปรดออกจากพื้นที่เสี่ยงและติดต่อบริการฉุกเฉินทันที</div>
@@ -504,6 +508,7 @@ input:required:user-valid,select:required:user-valid,textarea:required:user-vali
     <p class="location-status" role="status"></p>
     <div class="location-controls">
       <button class="secondary-button" type="button" data-current>ตำแหน่งปัจจุบัน</button>
+      <button class="secondary-button" type="button" data-close-location>ปิดแผนที่</button>
       <button class="call-button" type="submit" disabled>ส่งหมุด</button>
     </div>
   </form>
@@ -548,8 +553,7 @@ function renderAnswerChecks(bubble, message) {
     bubble.appendChild(details);
 }
 
-function renderLiveActivity(activity) {
-    const bubble = $('liveAnswer');
+function renderLiveActivity(activity, bubble = $('liveAnswer')) {
     if (!bubble || !activity.steps.size) return;
     let details = bubble.querySelector('.live-checks');
     if (!details) {
@@ -651,19 +655,7 @@ $('prompt').addEventListener('keydown', event => {
         sendMessage();
     }
 });
-$('openChatLocation').onclick = () => {
-    const chat = activeChat();
-    if (chat.pin) {
-        [...$('chatContent').querySelectorAll('.location-request .location-action')]
-            .findLast(button => button.textContent === 'แก้ไขหมุด')?.click();
-        return;
-    }
-    if (!chat.messages.some(entry => entry.action === 'choose_location' && !entry.completed)) {
-        requestIncidentLocation(chat);
-    }
-    const buttons = $('chatContent').querySelectorAll('.location-request .location-action');
-    [...buttons].findLast(button => button.textContent === 'ใช้ตำแหน่งปัจจุบัน')?.focus();
-};
+$('openChatLocation').onclick = () => openChatLocationEditor(activeChat());
 $('chatForm').onsubmit = event => { event.preventDefault(); sendMessage(); };
 
 function addUserLocationAction(bubble, entry, chat) {
@@ -726,12 +718,18 @@ async function checkStaffMessages() {
         if (!response.ok) return;
         const data = await response.json();
         chat.humanHandled = data.handled;
+        const restoredPin = !chat.pin && data.incident_pin;
+        chat.savedIncidentPin = Boolean(data.incident_pin);
+        if (restoredPin) {
+            chat.pin = restoredPin;
+            if (!data.handled) window.notifyVoicePin?.(chat, {record: false});
+        }
         for (const message of data.messages) {
             chat.messages.push({role: 'staff', content: message.content});
             chat.lastStaffMessage = message.id;
         }
         showStaffState(chat);
-        if (data.messages.length && chat === activeChat()) render();
+        if ((data.messages.length || restoredPin) && chat === activeChat()) render();
         save();
     } catch {
         // The next poll retries transient connection failures.
@@ -815,8 +813,8 @@ async function sendMessage(confirmedSummary, resume = false, localLookup = null)
     }
 }
 </script>
-<script src="{% static 'incidents/natee/location.js' %}?v=incident-location-options"></script>
-<script src="{% static 'incidents/voice-call.js' %}?v=staff-handoff"></script>
+<script src="{% static 'incidents/natee/location.js' %}?v=direct-location-editor"></script>
+<script src="{% static 'incidents/voice-call.js' %}?v=finish-location-turn"></script>
 <script>load();</script>
 </body>
 </html>
