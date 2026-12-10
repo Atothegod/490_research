@@ -6,6 +6,8 @@
     const confirm = $('voiceConfirm');
     let call;
     let reviewChat;
+    let confirming = false;
+    let readback;
     const transcriptWrites = new WeakMap();
 
     window.waitForVoiceTranscript = chat => transcriptWrites.get(chat);
@@ -45,15 +47,16 @@
 
     window.renderVoiceReview = () => {
         if (review.hidden || reviewChat !== activeChat()) return;
-        const bubble = appendMessage('assistant', 'ช่วยตรวจร่างที่สรุปจากการโทร แล้วกดยืนยันเมื่อข้อมูลถูกต้องค่ะ');
+        const bubble = appendMessage('assistant', '');
         bubble.classList.add('location-request');
         bubble.parentElement.classList.add('voice-review-message');
         bubble.appendChild(review);
     };
 
     function status(message) {
-        $('voiceStatus').textContent = message;
-        $('voiceStatus').hidden = !message;
+        const element = $('voiceStatus');
+        if (element.textContent !== message) element.textContent = message;
+        element.hidden = !message;
     }
 
     function send(session, message) {
@@ -62,24 +65,41 @@
         }
     }
 
+    function updateMicrophone(session) {
+        const open = Boolean(session.ready && !session.muted && !session.micBlocked);
+        for (const track of session.stream.getAudioTracks()) track.enabled = open;
+        muteButton.disabled = session.micBlocked;
+        confirm.disabled = confirming || session.micBlocked;
+    }
+
+    function sendVoiceContext(session, message) {
+        blockMicrophone(session, 'นทีกำลังเตรียมคำตอบ');
+        send(session, message);
+    }
+
     window.notifyVoicePin = chat => {
         if (!call?.ready || call.chat !== chat) return false;
-        const landmark = chat.pin.landmark;
+        const {latitude, longitude, landmark} = chat.pin;
+        const pinKey = JSON.stringify([latitude, longitude, landmark]);
+        if (call.pinKey === pinKey) return true;
+        call.pinKey = pinKey;
         ingestTranscript(chat, 'user', landmark ? `จุดเกิดเหตุ: ${landmark}` : 'ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว');
         const update = {realtimeInput: {text: landmark
-            ? `ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว จุดสังเกต: ${landmark} ให้ถามต่อเฉพาะข้อมูลที่ยังขาด`
-            : 'ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว ให้ถามต่อเฉพาะข้อมูลที่ยังขาด'}};
+            ? `บันทึกหมุดบนหน้าจอแล้ว จุดสังเกต: ${landmark} ใช้ข้อมูลนี้และถามเฉพาะข้อมูลที่ยังขาด โดยไม่ทวนหมุด`
+            : 'บันทึกหมุดบนหน้าจอแล้ว ถามต่อเฉพาะข้อมูลที่ยังขาด โดยไม่ทวนหมุด'}};
         if (call.micBlocked) call.pendingPinUpdate = update;
-        else send(call, update);
+        else sendVoiceContext(call, update);
         return true;
     };
 
-    function blockMicrophone(session) {
+    function blockMicrophone(session, message = 'นทีกำลังพูด รอให้พูดจบก่อนนะคะ') {
         clearTimeout(session.micResumeTimer);
         session.assistantTurn = true;
-        if (session.micBlocked) return;
-        session.micBlocked = true;
-        status('นทีกำลังพูด รอให้พูดจบก่อนนะคะ');
+        if (!session.micBlocked) {
+            session.micBlocked = true;
+            updateMicrophone(session);
+        }
+        status(message);
     }
 
     function resumeMicrophoneAfterPlayback(session) {
@@ -89,13 +109,16 @@
         const delay = ((session.audio.outputLatency || 0) + (session.audio.baseLatency || 0)) * 1000 + 120;
         session.micResumeTimer = setTimeout(() => {
             if (call !== session || session.assistantTurn || session.playing.size) return;
+            if (session.pendingPinUpdate) {
+                const update = session.pendingPinUpdate;
+                delete session.pendingPinUpdate;
+                sendVoiceContext(session, update);
+                return;
+            }
             session.micAcceptAfter = session.audio.currentTime;
             session.micBlocked = false;
+            updateMicrophone(session);
             status(session.muted ? 'ปิดไมค์อยู่' : 'พูดต่อได้เลย');
-            if (session.pendingPinUpdate) {
-                send(session, session.pendingPinUpdate);
-                delete session.pendingPinUpdate;
-            }
         }, delay);
     }
 
@@ -163,6 +186,8 @@
         callButton.setAttribute('aria-label', 'โทรหา Agent');
         callButton.title = 'โทรหา Agent';
         muteButton.hidden = true;
+        muteButton.disabled = false;
+        confirm.disabled = confirming;
         muteButton.textContent = 'ปิดไมค์';
         muteButton.setAttribute('aria-pressed', 'false');
         status(message);
@@ -264,47 +289,55 @@
         if (message.setupComplete && !session.ready) {
             clearTimeout(session.timeout);
             session.ready = true;
-            status('กำลังคุยกับ Citizen Agent');
             muteButton.hidden = false;
             // Send previous messages as context, followed by a request to greet the caller.
-            send(session, {realtimeInput: {text: session.context}});
+            sendVoiceContext(session, {realtimeInput: {text: session.context}});
         }
 
         const content = message.serverContent;
         if (content) {
+            const parts = content.modelTurn?.parts || [];
+            const assistantOutput = content.outputTranscription?.text || parts.some(part => part.inlineData);
+            if (assistantOutput && session.micBlocked && !session.assistantTurn) {
+                // No new input could have reached the server while the previous answer is still playing.
+                session.ignoreAssistantTurn = true;
+            }
             if (content.interrupted) {
                 session.transcript.assistant = '';
                 updateTranscriptPreview(session, 'assistant');
-            } else if (content.outputTranscription?.text || content.modelTurn?.parts?.some(part => part.inlineData)) {
+            } else if (assistantOutput && !session.ignoreAssistantTurn) {
                 blockMicrophone(session);
             }
             for (const [role, transcription] of [
                 ['user', content.inputTranscription],
                 ['assistant', content.outputTranscription],
             ]) {
-                if (!transcription || (role === 'assistant' && content.interrupted)) continue;
+                if (!transcription || (role === 'assistant' && (content.interrupted || session.ignoreAssistantTurn))) continue;
                 session.transcript[role] += transcription.text || '';
                 if (role === 'user' && transcription.finished) appendTranscript(session, role);
                 else updateTranscriptPreview(session, role);
             }
-            if (!content.interrupted) {
-                for (const part of content.modelTurn?.parts || []) {
+            if (!content.interrupted && !session.ignoreAssistantTurn) {
+                for (const part of parts) {
                     if (part.inlineData) play(session, part.inlineData);
                 }
             }
             if (content.turnComplete) {
                 appendTranscript(session, 'user');
-                appendTranscript(session, 'assistant');
-            }
-            if (content.turnComplete || content.interrupted) {
-                session.assistantTurn = false;
-                resumeMicrophoneAfterPlayback(session);
+                if (session.ignoreAssistantTurn) {
+                    session.ignoreAssistantTurn = false;
+                } else {
+                    appendTranscript(session, 'assistant');
+                    session.assistantTurn = false;
+                    resumeMicrophoneAfterPlayback(session);
+                }
             }
         }
 
         for (const id of message.toolCallCancellation?.ids || []) session.cancelledTools.add(id);
         const functions = message.toolCall?.functionCalls;
         if (functions?.length) {
+            blockMicrophone(session, 'นทีกำลังตรวจข้อมูล');
             Promise.all(functions.map(tool => toolResult(session, tool))).then(responses => {
                 if (call !== session) return;
                 const active = responses.filter(({id}) => !session.cancelledTools.delete(id));
@@ -314,13 +347,12 @@
     }
 
     async function start() {
-        if (busy) return;
+        if (busy || readback) return;
         if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
             status('เบราว์เซอร์นี้เปิดไมค์ไม่ได้ กรุณาใช้ HTTPS หรือ localhost');
             return;
         }
         const chat = activeChat();
-        window.speechSynthesis?.cancel();
         const history = chat.messages.slice(-12).map(message =>
             `${message.role === 'user' ? 'ผู้ใช้' : 'ผู้ช่วย'}: ${message.content.slice(0, 500)}`
         ).join('\n');
@@ -328,7 +360,7 @@
             ? `มีหมุดจุดเกิดเหตุแล้ว${chat.pin.landmark ? ` จุดสังเกตที่ผู้ใช้ระบุ: ${chat.pin.landmark}` : ''}`
             : 'ยังไม่มีหมุดจุดเกิดเหตุ ให้ฟังรายละเอียดเหตุก่อน แล้วถามว่าผู้ใช้อยู่ที่จุดเกิดเหตุและอนุญาตให้ใช้ตำแหน่งปัจจุบันไหม';
         const caseContext = chat.incident
-            ? `มีเคส ${chat.incident.case_reference || ''} แล้ว สถานะ ${chat.incident.status || ''} ให้คุยต่อจากเคสเดิมและรอฟังคำถามของผู้ใช้`
+            ? `มีเคส ${chat.incident.case_reference || ''} แล้ว สถานะ ${chat.incident.status || ''} พูดเพียงว่าพร้อมคุยต่อ แล้วรอฟังคำถามโดยไม่อ่านเลขเคสซ้ำ`
             : 'เริ่มสายโดยทักทายสั้น ๆ แล้วถามข้อมูลที่ยังขาด';
         const session = {
             chat, playing: new Set(), playAt: 0, transcript: {user: '', assistant: ''}, preview: {},
@@ -353,6 +385,7 @@
                 return;
             }
             session.stream = stream;
+            updateMicrophone(session);
             await session.audio.audioWorklet.addModule(callButton.dataset.workletUrl);
             if (call !== session) return;
             const response = await fetch(callButton.dataset.tokenUrl, {
@@ -399,19 +432,20 @@
 
     callButton.onclick = () => call ? end(call, 'วางสายแล้ว') : start();
     muteButton.onclick = () => {
-        if (!call?.ready) return;
+        if (!call?.ready || call.micBlocked) return;
         call.muted = !call.muted;
-        call.stream.getAudioTracks().forEach(track => { track.enabled = !call.muted; });
-        if (call.muted && !call.micBlocked) send(call, {realtimeInput: {audioStreamEnd: true}});
+        updateMicrophone(call);
+        if (call.muted) send(call, {realtimeInput: {audioStreamEnd: true}});
         if (!call.muted) call.micAcceptAfter = call.audio.currentTime;
-        if (!call.micBlocked) status(call.muted ? 'ปิดไมค์อยู่' : 'พูดต่อได้เลย');
+        status(call.muted ? 'ปิดไมค์อยู่' : 'พูดต่อได้เลย');
         muteButton.setAttribute('aria-pressed', String(call.muted));
         muteButton.textContent = call.muted ? 'เปิดไมค์' : 'ปิดไมค์';
     };
     $('voiceDiscard').onclick = clearReview;
     confirm.onclick = async () => {
-        if (reviewChat !== activeChat() || busy || !summary.value.trim()) return;
+        if (reviewChat !== activeChat() || busy || confirming || call?.micBlocked || !summary.value.trim()) return;
         const reviewOwner = reviewChat;
+        confirming = true;
         confirm.disabled = true;
         $('voiceDiscard').disabled = true;
         try {
@@ -422,17 +456,24 @@
                 if (activeChat() === reviewOwner) {
                     status('บันทึกเหตุแล้ว');
                     if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
-                        const readback = new SpeechSynthesisUtterance(
+                        const utterance = new SpeechSynthesisUtterance(
                             result.reply.replace(/0[\d -]{8,13}\d/g, number => number.replace(/\D/g, '').split('').join(' '))
                         );
-                        readback.lang = 'th-TH';
-                        window.speechSynthesis.cancel();
-                        window.speechSynthesis.speak(readback);
+                        utterance.lang = 'th-TH';
+                        readback = utterance;
+                        callButton.disabled = true;
+                        utterance.onend = utterance.onerror = () => {
+                            if (readback !== utterance) return;
+                            readback = undefined;
+                            callButton.disabled = false;
+                        };
+                        window.speechSynthesis.speak(utterance);
                     }
                 }
             }
         } finally {
-            confirm.disabled = false;
+            confirming = false;
+            confirm.disabled = Boolean(call?.micBlocked);
             $('voiceDiscard').disabled = false;
         }
     };
@@ -442,6 +483,8 @@
         const navigate = window[name];
         window[name] = (...args) => {
             if (call) end(call, '');
+            readback = undefined;
+            callButton.disabled = false;
             window.speechSynthesis?.cancel();
             navigate(...args);
             if (reviewChat !== activeChat()) clearReview();
