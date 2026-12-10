@@ -1,4 +1,5 @@
 import csv
+import json
 import re
 import uuid
 from collections import Counter
@@ -20,6 +21,7 @@ START = datetime(2026, 1, 1, 8, tzinfo=ZoneInfo("Asia/Bangkok"))
 # Demo staging point for resources whose actual depot coordinates are missing.
 HAT_YAI_STAGING = ("7.001800", "100.470800")
 BASE_RESOURCE_CSV = DATA / "songkhla_resources_2569.csv"
+OPTIMIZER_DEMO = DATA / "songkhla_optimizer_demo.json"
 # Simulated staging locations, based on coordinates from the local mock fixtures.
 REINFORCEMENT_HUBS = {
     "HY": ("คลองแห", "หาดใหญ่", "7.060530", "100.474165"),
@@ -157,12 +159,44 @@ def make_reinforcements():
             }
 
 
+def add_optimizer_demo(resources):
+    with OPTIMIZER_DEMO.open(encoding="utf-8") as source:
+        data = json.load(source)
+    by_id = dict(resources)
+    for resource_id, (mode, payload, weight) in data["transport"].items():
+        by_id[resource_id].update(
+            transport_mode=mode, payload_kg_per_unit=payload, weight_kg_per_unit=weight,
+        )
+
+    staging_locations = {
+        **REINFORCEMENT_HUBS,
+        "STG": ("หาดใหญ่", "หาดใหญ่", *HAT_YAI_STAGING),
+    }
+    for hub, (truck_payload, boat_payload) in data["trial_payloads"].items():
+        tambon, amphoe, lat, lon = staging_locations[hub]
+        for code, kind, mode, payload, weight in (
+            ("TRUCK", "รถยกสูง", "ROAD", truck_payload, 3500),
+            ("BOAT", "เรือท้องแบน", "WATER", boat_payload, 250),
+        ):
+            resources.append((f"SK-TRIAL-{hub}-{code}", {
+                "resource_name": kind, "category": "Tactical",
+                "specification": "ยานพาหนะเสริมจำลองสำหรับทดสอบระบบ ค่าความจุเป็นสมมติฐาน",
+                "quantity": 1, "unit": RESOURCE_CATALOG[kind], "status": "Available",
+                "owner_agency": "ศูนย์ระดมทรัพยากรจำลอง", "area_location": f"จุดทดลอง {hub}",
+                "coordinator_contact": "", "province": "สงขลา", "tambon": tambon, "amphoe": amphoe,
+                "latitude": Decimal(lat), "longitude": Decimal(lon), "mock_coordinates": True,
+                "transport_mode": mode, "payload_kg_per_unit": payload, "weight_kg_per_unit": weight,
+            }))
+
+
 class Command(BaseCommand):
     help = "Seed 50 synthetic incidents and import the Songkhla resource inventory"
 
     def add_arguments(self, parser):
         parser.add_argument("--resources", type=Path, help="Use a custom CSV in place of the bundled stock and scenario reinforcements")
         parser.add_argument("--mock-coordinates", action="store_true")
+        parser.add_argument("--optimizer-demo", action="store_true",
+                            help="Load the checked-in 42-row CP-SAT demo with transport data and simulated coordinates")
         parser.add_argument("--replace-legacy-resources", action="store_true")
         parser.add_argument("--dry-run", action="store_true")
 
@@ -170,9 +204,15 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         try:
             resource_path = options["resources"]
-            resources = read_resources(resource_path or BASE_RESOURCE_CSV, options["mock_coordinates"])
+            optimizer_demo = options["optimizer_demo"]
+            if optimizer_demo and resource_path is not None:
+                raise CommandError("--optimizer-demo requires the bundled stock and cases")
+            resources = read_resources(resource_path or BASE_RESOURCE_CSV,
+                                       options["mock_coordinates"] or optimizer_demo)
             if resource_path is None:
                 resources.extend(make_reinforcements())
+            if optimizer_demo:
+                add_optimizer_demo(resources)
             incidents = list(make_incidents())
             legacy_ids = []
             if options["replace_legacy_resources"]:

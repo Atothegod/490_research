@@ -6,7 +6,9 @@ from pydantic import BaseModel, Field
 from ...resource_catalog import LEGACY_RESOURCE_TYPES, RESOURCE_CATALOG
 
 
-ResourceType = Literal[*RESOURCE_CATALOG, *LEGACY_RESOURCE_TYPES]
+CARGO_TYPES = frozenset(("อาหาร", "น้ำดื่ม", "น้ำสะอาด", "food", "water",
+                         "ถุงยังชีพ", "อาหารและสิ่งของยังชีพ"))
+ResourceType = Literal[*RESOURCE_CATALOG, *LEGACY_RESOURCE_TYPES, *sorted(CARGO_TYPES)]
 
 
 class ResourceDemand(BaseModel):
@@ -62,6 +64,11 @@ class DispatchStep(BaseModel):
     route_source: Literal["OSRM", "STRAIGHT_LINE"] = "STRAIGHT_LINE"
     score: float
     reason: str
+    need_id: str | None = None
+    unit: str | None = None
+    warehouse_id: str | None = None
+    waiting_seconds: int | None = None
+    trip_id: str | None = None
 
 
 class PlanReview(BaseModel):
@@ -69,6 +76,16 @@ class PlanReview(BaseModel):
     critical_risks: list[str] = []
     assumptions: list[str] = []
     recommended_actions: list[str] = []
+
+
+class ShelterRecommendation(BaseModel):
+    incident_id: int
+    resource_id: str
+    tambon: str
+    amphoe: str
+    province: str
+    straight_line_km: float
+    status: Literal["PENDING_CAPACITY_CHECK"] = "PENDING_CAPACITY_CHECK"
 
 
 class AreaPlan(BaseModel):
@@ -87,4 +104,6 @@ class AreaPlan(BaseModel):
     llm_used: bool
     routing_mode: str
     warnings: list[str]
+    optimization: dict | None = None
+    shelter_recommendations: list[ShelterRecommendation] = Field(default_factory=list)
 

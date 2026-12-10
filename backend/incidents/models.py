@@ -1,4 +1,7 @@
 import uuid
+from decimal import Decimal
+
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -26,6 +29,12 @@ class Message(models.Model):
         ordering = ["created_at"]
 
 class Incident(models.Model):
+    class Status(models.TextChoices):
+        REPORTED = "REPORTED", "รับแจ้งแล้ว"
+        REVIEWING = "REVIEWING", "กำลังตรวจสอบ"
+        DISPATCHED = "DISPATCHED", "ส่งทีมแล้ว"
+        RESOLVED = "RESOLVED", "ปิดเคสแล้ว"
+
     PRIORITIES = [(x, x) for x in ("CRITICAL", "HIGH", "MEDIUM", "LOW")]
     conversation = models.OneToOneField(Conversation, on_delete=models.CASCADE, related_name="incident")
     external_incident_id = models.CharField(max_length=80, unique=True, null=True, blank=True)
@@ -48,10 +57,18 @@ class Incident(models.Model):
     access_constraints = models.JSONField(default=list, blank=True)
     priority = models.CharField(max_length=10, choices=PRIORITIES, default="LOW")
     is_same_as_login_location = models.BooleanField(default=True)
+    status = models.CharField(max_length=12, choices=Status.choices, default=Status.REPORTED)
+    public_status_note = models.CharField(max_length=500, blank=True, help_text="ข้อความที่แชร์กับผู้แจ้งได้")
+    status_updated_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
 
 class Resource(models.Model):
+    class TransportMode(models.TextChoices):
+        ROAD = "ROAD", "ทางถนน"
+        WATER = "WATER", "ทางน้ำ"
+        AIR = "AIR", "ทางอากาศ"
+
     resource_id = models.CharField(max_length=20, unique=True)
     resource_name = models.CharField(max_length=200)
     tambon = models.CharField(max_length=120)
@@ -68,6 +85,20 @@ class Resource(models.Model):
     status = models.TextField()
     latitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
     longitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
+    transport_mode = models.CharField(
+        max_length=5, choices=TransportMode.choices, null=True, blank=True,
+        help_text="เลือกสำหรับยานพาหนะ เว้นว่างสำหรับอุปกรณ์หรือเมื่อยังไม่ทราบ",
+    )
+    payload_kg_per_unit = models.DecimalField(
+        max_digits=9, decimal_places=3, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.001"))],
+        help_text="น้ำหนักสิ่งของที่รับเพิ่มได้ต่อคันหรือต่อลำ (กก.) รถในแถวเดียวกันต้องมีความจุเท่ากัน",
+    )
+    weight_kg_per_unit = models.DecimalField(
+        max_digits=9, decimal_places=3, null=True, blank=True,
+        validators=[MinValueValidator(Decimal("0.001"))],
+        help_text="น้ำหนักพร้อมขนต่อหน่วยตามช่องหน่วยนับ (กก.) เช่น ต่อเครื่องหรือต่อชุด",
+    )
 
     @classmethod
     def mapped_available(cls):
@@ -81,6 +112,21 @@ class Resource(models.Model):
 
     class Meta:
         ordering = ["province", "amphoe", "tambon", "resource_id"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(transport_mode__isnull=True) | models.Q(transport_mode__in=["ROAD", "WATER", "AIR"]),
+                name="resource_valid_transport_mode",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(payload_kg_per_unit__isnull=True)
+                | models.Q(payload_kg_per_unit__gt=0, transport_mode__isnull=False),
+                name="resource_payload_requires_mode",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(weight_kg_per_unit__isnull=True) | models.Q(weight_kg_per_unit__gt=0),
+                name="resource_positive_unit_weight",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.resource_id} - {self.resource_name} ({self.tambon})"
@@ -96,6 +142,10 @@ class LineSession(models.Model):
 
     def __str__(self):
         return self.external_id
+
+
+class LineEvent(models.Model):
+    event_id = models.CharField(max_length=64, primary_key=True)
 
 
 class TaxonomyRun(models.Model):

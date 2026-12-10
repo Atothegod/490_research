@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 
@@ -49,3 +50,9 @@ USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+RESOURCE_V2_OPTIMIZER_ENABLED = os.getenv("RESOURCE_V2_OPTIMIZER_ENABLED", "0") == "1"
+RESOURCE_V2_OSRM_URL = os.getenv("RESOURCE_V2_OSRM_URL", "")
+RESOURCE_V2_WAREHOUSE_BY_RESOURCE = json.loads(os.getenv("RESOURCE_V2_WAREHOUSE_BY_RESOURCE", "{}"))
+RESOURCE_V2_CARGO_WEIGHTS = json.loads(os.getenv("RESOURCE_V2_CARGO_WEIGHTS", "[]"))
+RESOURCE_V2_CARGO_VEHICLES = json.loads(os.getenv("RESOURCE_V2_CARGO_VEHICLES", "[]"))

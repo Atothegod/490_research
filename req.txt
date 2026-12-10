@@ -1,0 +1,6 @@
+# Resource allocation notebook (Python 3.11 or 3.12)
+numpy==2.4.6; python_version < "3.12"
+numpy==2.5.5; python_version >= "3.12"
+pandas==2.3.3
+ortools==9.15.6755
+ipykernel==7.4.0

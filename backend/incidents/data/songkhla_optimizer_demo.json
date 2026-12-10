@@ -1,0 +1,40 @@
+{
+  "transport": {
+    "SK-SIM-HY-BOAT": ["WATER",600,250],
+    "SK-SIM-HY-EMS": [null,null,3500],
+    "SK-SIM-HY-GEN": [null,null,1200],
+    "SK-SIM-HY-PUMP": [null,null,350],
+    "SK-SIM-HY-RELIEF": [null,null,8],
+    "SK-SIM-HY-TRUCK": ["ROAD",1000,3500],
+    "SK-SIM-HY-WATER": ["ROAD",6000,8000],
+    "SK-SIM-MS-BOAT": ["WATER",600,250],
+    "SK-SIM-MS-EMS": [null,null,3500],
+    "SK-SIM-MS-GEN": [null,null,1200],
+    "SK-SIM-MS-PUMP": [null,null,350],
+    "SK-SIM-MS-RELIEF": [null,null,8],
+    "SK-SIM-MS-TRUCK": ["ROAD",1000,3500],
+    "SK-SIM-MS-WATER": ["ROAD",6000,8000],
+    "SK-SIM-SD-BOAT": ["WATER",600,250],
+    "SK-SIM-SD-EMS": [null,null,3500],
+    "SK-SIM-SD-GEN": [null,null,1200],
+    "SK-SIM-SD-PUMP": [null,null,350],
+    "SK-SIM-SD-RELIEF": [null,null,8],
+    "SK-SIM-SD-TRUCK": ["ROAD",1000,3500],
+    "SK-SIM-SD-WATER": ["ROAD",6000,8000],
+    "SK-SUP-001": [null,null,1200],
+    "SK-TAC-001": [null,null,350],
+    "SK-TAC-002": [null,null,350],
+    "SK-TAC-003": ["ROAD",6000,8000],
+    "SK-TAC-004": ["ROAD",6000,8000],
+    "SK-TAC-005": [null,null,2500],
+    "SK-TAC-006": [null,null,1500],
+    "SK-TAC-007": [null,null,6000],
+    "SK-TAC-008": [null,null,3500]
+  },
+  "trial_payloads": {
+    "HY": [1250,750],
+    "MS": [1750,600],
+    "SD": [1400,700],
+    "STG": [1500,650]
+  }
+}

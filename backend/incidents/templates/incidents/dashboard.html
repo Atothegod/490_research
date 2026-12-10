@@ -221,12 +221,36 @@ function renderLegend(){if(state.mode==='priority')$('#legend').innerHTML='<b>�
 function renderAll(doFit=false){const rows=filtered();$('#totalKpi').textContent=rows.length;$('#criticalKpi').textContent=rows.filter(i=>i.priority==='CRITICAL').length;$('#areaKpi').textContent=new Set(rows.map(i=>i.tambon)).size;renderAreas();$('#crumb').textContent=[state.area?`${{province:'จ.',amphoe:'อ.',tambon:'ต.'}[state.level]}${state.area}`:'ทุกพื้นที่'].join('');renderList(rows);renderLegend();renderMapPoints(rows);if(doFit&&ready)fit(rows)}
 function selectIncident(id,move=false){const i=allIncidents.find(x=>x.id===id);if(!i)return;state.selected=id;renderList(filtered());$('#detailTitle').textContent=`เหตุ #${i.id} · ${PL[i.priority]||i.priority}`;$('#detailArea').textContent=`ต.${i.tambon} อ.${i.amphoe} จ.${i.province}`;$('#detailBody').innerHTML=`<section class="section"><h3>ปัญหาที่รายงาน</h3><p>${esc(i.problem||'ไม่ระบุปัญหา')}</p></section><section class="section"><h3>หมวดเหตุ</h3><div class="tags"><span class="tag" style="border-left:4px solid ${i.taxonomy?.color||'#999'}">${esc(i.taxonomy?.name||'ยังไม่ได้จัดหมวด')}</span></div></section><button class="allocate" onclick="allocate(${i.id})">สร้างข้อเสนอจัดสรรทรัพยากร</button><div id="allocationResult"></div>`;$('#details').classList.add('open');if(move&&map)map.easeTo({center:[i.lon,i.lat],zoom:14,duration:450,offset:mq.matches?[0,-innerHeight*.28]:[0,0]})}
 async function allocate(id){const box=$('#allocationResult');box.innerHTML='<div class="spinner"></div><div class="empty">กำลังคำนวณ…</div>';try{const r=await fetch(`/api/allocation-proposal/${id}/`),d=await r.json();if(!r.ok)throw Error(d.error||'คำนวณไม่สำเร็จ');box.innerHTML=`<div class="notice">${esc(d.explanation)}</div>`+d.allocations.map(a=>`<div class="allocation"><b>${esc(a.resource_name)} · ${esc(a.resource_id)}</b><small>เสนอ ${a.allocated_quantity} จากที่มี ${a.available_quantity} · ต.${esc(a.tambon)}</small><small>${esc(a.reason)}</small></div>`).join('')+d.unmet_needs.map(x=>`<div class="notice">ยังจัดสรรไม่ครบ: ${esc(x)}</div>`).join('')}catch(e){box.innerHTML=`<div class="notice">${esc(e.message)}</div>`}}
+function summarizePlanCenters(plan){
+ const plannedTripIds=new Set((plan.optimization?.cargo_trips||[])
+  .filter(trip=>trip.trip_id&&trip.vehicle_id&&trip.capacity_kg>0)
+  .map(trip=>trip.trip_id));
+ const centers=new Map();
+ for(const step of plan.dispatch_steps){
+  const key=`${step.center_lon},${step.center_lat}`;
+  const center=centers.get(key)||{
+   lon:step.center_lon,lat:step.center_lat,resources:new Set(),units:0,tripIds:new Set()
+  };
+  center.units+=step.quantity;
+  center.resources.add(step.resource_id);
+  if(plannedTripIds.has(step.trip_id))center.tripIds.add(step.trip_id);
+  centers.set(key,center);
+ }
+ return [...centers.values()].map(center=>{
+  const trips=center.tripIds.size;
+  const label=`ศูนย์ต้นทาง · ${center.units} หน่วยจัดสรร`+(trips?` · ${trips} เที่ยว`:'');
+  return {...center,trips,label,resourceList:[...center.resources].join(', ')};
+ });
+}
 function drawPlan(plan){
  currentPlan=plan;if(!ready)return;
  const features=plan.dispatch_steps.map(s=>({type:'Feature',geometry:{type:'LineString',coordinates:s.route_geometry?.length>1?s.route_geometry:[[s.center_lon,s.center_lat],[s.incident_lon,s.incident_lat]]},properties:{order:s.order,priority:s.priority}}));
  const stops={type:'FeatureCollection',features:plan.dispatch_steps.map(s=>({type:'Feature',geometry:{type:'Point',coordinates:[s.incident_lon,s.incident_lat]},properties:{order:String(s.order),color:priorityColors[s.priority]||'#168aad'}}))};
- const centerMap=new Map();plan.dispatch_steps.forEach(s=>{const key=`${s.center_lon},${s.center_lat}`;const c=centerMap.get(key)||{lon:s.center_lon,lat:s.center_lat,resources:new Set(),trips:0};c.resources.add(s.resource_id);c.trips++;centerMap.set(key,c)});
- const centers={type:'FeatureCollection',features:[...centerMap.values()].map(c=>({type:'Feature',geometry:{type:'Point',coordinates:[c.lon,c.lat]},properties:{label:'R',title:'ศูนย์ต้นทาง',trips:c.trips,resources:[...c.resources].join(', ')}}))};
+ const centerSummaries=summarizePlanCenters(plan);
+ const centers={type:'FeatureCollection',features:centerSummaries.map(c=>({
+  type:'Feature',geometry:{type:'Point',coordinates:[c.lon,c.lat]},
+  properties:{label:c.label,units:c.units,trips:c.trips,resources:c.resourceList}
+ }))};
  planCenterMarkers.forEach(marker=>marker.remove());planCenterMarkers=[];
  centerMap.forEach(c=>{const el=document.createElement('div');el.className='plan-center-marker';el.textContent='R';el.title=`${c.trips} เที่ยว · ${[...c.resources].join(', ')}`;const label=document.createElement('span');label.textContent=`ศูนย์ต้นทาง · ${c.trips} เที่ยว`;const n=document.createElement('i');n.className='trips';n.textContent=c.trips;el.appendChild(n);el.appendChild(label);el.tabIndex=0;planCenterMarkers.push(new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([c.lon,c.lat]).addTo(map))});
  const routes={type:'FeatureCollection',features};
