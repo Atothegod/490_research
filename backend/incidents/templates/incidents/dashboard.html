@@ -210,12 +210,6 @@ body{overflow:hidden}
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script><script>
 const allIncidents=JSON.parse(document.querySelector('#incident-data').textContent),resourceCenters=JSON.parse(document.querySelector('#resource-center-data').textContent),categories=JSON.parse(document.querySelector('#category-data').textContent),priorityColors={CRITICAL:'#c62828',HIGH:'#ef5b0c',MEDIUM:'#f2ad00',LOW:'#18a653'},mapStyles={light:'https://tiles.openfreemap.org/styles/liberty',dark:'https://tiles.openfreemap.org/styles/dark'};let state={mode:'priority',level:'province',area:null,selected:null,mapTheme:localStorage.getItem('incident-map-theme')==='light'?'light':'dark'},ready=false,hasFitted=false,currentPlan=null;
 let map=null,incidentHoverPopup=null,planCenterMarkers=[];
-const natee = {
- ready: "{% static 'incidents/natee/natee-ready.svg' %}",
- thinking: "{% static 'incidents/natee/natee-thinking.svg' %}",
- done: "{% static 'incidents/natee/natee-done.svg' %}",
- alert: "{% static 'incidents/natee/natee-alert.svg' %}",
-};
 const $=s=>document.querySelector(s),esc=v=>{const d=document.createElement('div');d.textContent=v??'';return d.innerHTML},textOf=i=>[i.province,i.amphoe,i.tambon,i.location,i.problem,i.taxonomy?.name].join(' ').toLowerCase();
 function filtered(){const q=$('#search').value.trim().toLowerCase(),p=$('#priorityFilter').value,t=$('#taxonomyFilter').value;return allIncidents.filter(i=>(!q||textOf(i).includes(q))&&(!p||i.priority===p)&&(!t||String(i.taxonomy?.category_id)===t)&&(!state.area||i[state.level]===state.area))}
 function markerColor(i){return state.mode==='taxonomy'?(i.taxonomy?.color||'#81909d'):(priorityColors[i.priority]||'#81909d')}
@@ -229,54 +223,14 @@ function renderLegend(){if(state.mode==='priority')$('#legend').innerHTML='<b>�
 function renderAll(doFit=false){const rows=filtered();$('#totalKpi').textContent=rows.length;$('#criticalKpi').textContent=rows.filter(i=>i.priority==='CRITICAL').length;$('#areaKpi').textContent=new Set(rows.map(i=>i.tambon)).size;renderAreas();renderList(rows);renderLegend();renderMapPoints(rows);if(doFit&&ready)fit(rows)}
 function selectIncident(id,move=false){const i=allIncidents.find(x=>x.id===id);if(!i)return;state.selected=id;renderList(filtered());$('#detailTitle').textContent=`เหตุ #${i.id} · ${i.priority}`;$('#detailArea').textContent=`ต.${i.tambon} อ.${i.amphoe} จ.${i.province}`;$('#detailBody').innerHTML=`<section class="section"><h3>ปัญหาที่รายงาน</h3><p>${esc(i.problem||'ไม่ระบุปัญหา')}</p></section><section class="section"><h3>Taxonomy</h3><div class="tags"><span class="tag" style="border-left:4px solid ${i.taxonomy?.color||'#999'}">${esc(i.taxonomy?.name||'ยังไม่ได้จัดหมวด')}</span></div></section><button class="allocate" onclick="allocate(${i.id})">สร้างข้อเสนอจัดสรรทรัพยากร</button><div id="allocationResult"></div>`;$('#details').classList.add('open');if(move&&map)map.easeTo({center:[i.lon,i.lat],zoom:14,duration:450})}
 async function allocate(id){const box=$('#allocationResult');box.innerHTML='<div class="spinner"></div><div class="empty">กำลังคำนวณ…</div>';try{const r=await fetch(`/api/allocation-proposal/${id}/`),d=await r.json();if(!r.ok)throw Error(d.error||'คำนวณไม่สำเร็จ');box.innerHTML=`<div class="notice">${esc(d.explanation)}</div>`+d.allocations.map(a=>`<div class="allocation"><b>${esc(a.resource_name)} · ${esc(a.resource_id)}</b><small>เสนอ ${a.allocated_quantity} จากที่มี ${a.available_quantity} · ต.${esc(a.tambon)}</small><small>${esc(a.reason)}</small></div>`).join('')+d.unmet_needs.map(x=>`<div class="notice">ยังจัดสรรไม่ครบ: ${esc(x)}</div>`).join('')}catch(e){box.innerHTML=`<div class="notice">${esc(e.message)}</div>`}}
-function summarizePlanCenters(plan){
- const plannedTripIds=new Set((plan.optimization?.cargo_trips||[])
-  .filter(trip=>trip.trip_id&&trip.vehicle_id&&trip.capacity_kg>0)
-  .map(trip=>trip.trip_id));
- const centers=new Map();
- for(const step of plan.dispatch_steps){
-  const key=`${step.center_lon},${step.center_lat}`;
-  const center=centers.get(key)||{
-   lon:step.center_lon,lat:step.center_lat,resources:new Set(),units:0,tripIds:new Set()
-  };
-  center.units+=step.quantity;
-  center.resources.add(step.resource_id);
-  if(plannedTripIds.has(step.trip_id))center.tripIds.add(step.trip_id);
-  centers.set(key,center);
- }
- return [...centers.values()].map(center=>{
-  const trips=center.tripIds.size;
-  const label=`ศูนย์ต้นทาง · ${center.units} หน่วยจัดสรร`+(trips?` · ${trips} เที่ยว`:'');
-  return {...center,trips,label,resourceList:[...center.resources].join(', ')};
- });
-}
 function drawPlan(plan){
  currentPlan=plan;if(!ready)return;
- const mappedTrips=new Set();
- const distinctSteps=plan.dispatch_steps.filter(s=>{
-  if(!s.trip_id)return true;
-  if(mappedTrips.has(s.trip_id))return false;
-  mappedTrips.add(s.trip_id);
-  return true;
- });
- const features=distinctSteps.map(s=>({type:'Feature',geometry:{type:'LineString',coordinates:s.route_geometry?.length>1?s.route_geometry:[[s.center_lon,s.center_lat],[s.incident_lon,s.incident_lat]]},properties:{order:s.order,priority:s.priority,color:priorityColors[s.priority]||'#168aad'}}));
+ const features=plan.dispatch_steps.map(s=>({type:'Feature',geometry:{type:'LineString',coordinates:s.route_geometry?.length>1?s.route_geometry:[[s.center_lon,s.center_lat],[s.incident_lon,s.incident_lat]]},properties:{order:s.order,priority:s.priority,color:priorityColors[s.priority]||'#168aad'}}));
  const stops={type:'FeatureCollection',features:plan.dispatch_steps.map(s=>({type:'Feature',geometry:{type:'Point',coordinates:[s.incident_lon,s.incident_lat]},properties:{order:String(s.order),color:priorityColors[s.priority]||'#168aad'}}))};
- const centerSummaries=summarizePlanCenters(plan);
- const centers={type:'FeatureCollection',features:centerSummaries.map(c=>({
-  type:'Feature',geometry:{type:'Point',coordinates:[c.lon,c.lat]},
-  properties:{label:c.label,units:c.units,trips:c.trips,resources:c.resourceList}
- }))};
+ const centerMap=new Map();plan.dispatch_steps.forEach(s=>{const key=`${s.center_lon},${s.center_lat}`;const c=centerMap.get(key)||{lon:s.center_lon,lat:s.center_lat,resources:new Set(),trips:0};c.resources.add(s.resource_id);c.trips++;centerMap.set(key,c)});
+ const centers={type:'FeatureCollection',features:[...centerMap.values()].map(c=>({type:'Feature',geometry:{type:'Point',coordinates:[c.lon,c.lat]},properties:{label:'R',title:'ศูนย์ต้นทาง',trips:c.trips,resources:[...c.resources].join(', ')}}))};
  planCenterMarkers.forEach(marker=>marker.remove());planCenterMarkers=[];
- centerSummaries.forEach(c=>{
-  const el=document.createElement('div');
-  el.className='plan-center-marker';
-  el.textContent='R';
-  el.title=`${c.label} · ${c.resourceList}`;
-  const label=document.createElement('span');
-  label.textContent=c.label;
-  el.appendChild(label);
-  planCenterMarkers.push(new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([c.lon,c.lat]).addTo(map));
- });
+ centerMap.forEach(c=>{const el=document.createElement('div');el.className='plan-center-marker';el.textContent='R';el.title=`${c.trips} เที่ยว · ${[...c.resources].join(', ')}`;const label=document.createElement('span');label.textContent=`ศูนย์ต้นทาง · ${c.trips} เที่ยว`;el.appendChild(label);planCenterMarkers.push(new maplibregl.Marker({element:el,anchor:'center'}).setLngLat([c.lon,c.lat]).addTo(map))});
  const routes={type:'FeatureCollection',features};
  if(!map.getSource('dispatch-routes'))map.addSource('dispatch-routes',{type:'geojson',data:routes});else map.getSource('dispatch-routes').setData(routes);
  if(!map.getLayer('dispatch-routes'))map.addLayer({id:'dispatch-routes',type:'line',source:'dispatch-routes',paint:{'line-color':['get','color'],'line-width':['interpolate',['linear'],['zoom'],7,2.5,13,4.5],'line-opacity':.88,'line-dasharray':[2,1]}});
@@ -287,64 +241,21 @@ function drawPlan(plan){
  if(!map.getLayer('dispatch-center-halo'))map.addLayer({id:'dispatch-center-halo',type:'circle',source:'dispatch-centers',paint:{'circle-radius':25,'circle-color':'#31f2c2','circle-opacity':.28,'circle-stroke-color':'#31f2c2','circle-stroke-width':5}});
  if(!map.getLayer('dispatch-centers'))map.addLayer({id:'dispatch-centers',type:'circle',source:'dispatch-centers',paint:{'circle-radius':15,'circle-color':'#063b5c','circle-stroke-color':'#31f2c2','circle-stroke-width':5}});
  if(!map.getLayer('dispatch-center-r'))map.addLayer({id:'dispatch-center-r',type:'symbol',source:'dispatch-centers',layout:{'text-field':'R','text-size':16},paint:{'text-color':'#fff'}});
- if(!map.getLayer('dispatch-center-name'))map.addLayer({id:'dispatch-center-name',type:'symbol',source:'dispatch-centers',layout:{'text-field':['get','label'],'text-size':12,'text-offset':[0,-2.2],'text-anchor':'bottom','text-allow-overlap':true},paint:{'text-color':'#fff','text-halo-color':'#063b5c','text-halo-width':2}});
+ if(!map.getLayer('dispatch-center-name'))map.addLayer({id:'dispatch-center-name',type:'symbol',source:'dispatch-centers',layout:{'text-field':['concat','ศูนย์ต้นทาง · ',['to-string',['get','trips']],' เที่ยว'],'text-size':12,'text-offset':[0,-2.2],'text-anchor':'bottom','text-allow-overlap':true},paint:{'text-color':'#fff','text-halo-color':'#063b5c','text-halo-width':2}});
  if(plan.dispatch_steps.length){const bounds=new maplibregl.LngLatBounds();plan.dispatch_steps.forEach(s=>{bounds.extend([s.center_lon,s.center_lat]);bounds.extend([s.incident_lon,s.incident_lat])});setTimeout(()=>map.fitBounds(bounds,{padding:{top:180,bottom:150,left:110,right:Math.min(500,window.innerWidth*.34)},maxZoom:12.5,duration:700}),80)}
 }
-function openResourceAgent(){const rows=filtered(),scope=state.area?`${state.level}: ${state.area}`:'เหตุทั้งหมดที่ผ่านตัวกรอง';$('#detailTitle').textContent='Resource Agent v2';$('#detailArea').textContent='Gemini demand analysis + constrained optimizer + road routing';$('#detailBody').innerHTML=`<div class="agent-intro"><img class="agent-avatar" src="${natee.ready}" alt=""><h2>นที · Resource Planner v2</h2><p>ฉันจะตีความ demand และ constraints ด้วย Gemini แล้วให้ optimizer คุมสต็อก ลำดับ และเส้นทาง</p></div><div class="agent-scope"><b>ขอบเขตที่จะนำมาวางแผน</b><div>${esc(scope)}</div><small>${rows.length} เหตุการณ์ · สีและ Taxonomy ตามตัวกรองปัจจุบัน</small></div><div class="notice">ระบบจะแสดง Decision Trace ที่ตรวจสอบได้ แต่ไม่เปิดเผย hidden chain-of-thought ของโมเดล</div><button id="runDraftButton" class="draft-action" ${rows.length?'':'disabled'}>✦ ให้ Agent v2 ร่างแผน ${rows.length} เหตุ</button>`;$('#details').classList.add('open');$('#runDraftButton').onclick=runAreaPlan}
-function shelterDetails(recommendations){
- if(!recommendations?.length)return '';
- const entries=recommendations.map(s=>{
-  const area=[[s.tambon,'ต.'],[s.amphoe,'อ.'],[s.province,'จ.']]
-   .filter(([name])=>name).map(([name,prefix])=>prefix+name).join(' ');
-  return `<div class="notice"><b>เหตุ #${s.incident_id} · ศูนย์พักพิง ${esc(s.resource_id)}</b><br>${esc(area)} · ระยะเส้นตรง ${s.straight_line_km} กม.<br>รอตรวจสอบที่ว่าง</div>`;
- }).join('');
- return '<h3>ศูนย์พักพิงที่แนะนำ</h3>'+entries;
-}
-function optimizationDetails(result){
- if(!result)return '';
- const stock=result.stock_check.map(row=>row.stock_gap_qty===null
-  ?`<li>${esc(row.resource_name)} · ต้องการ ${row.required_qty} ${esc(row.unit)} · บริการประจำที่</li>`
-  :`<li>${esc(row.resource_name)} · ต้องการ ${row.required_qty} · พร้อมส่ง ${row.available_qty} ${esc(row.unit)}</li>`).join('');
- const trips=result.cargo_trips.map(trip=>`<li>${esc(trip.vehicle_id)} → เหตุ #${trip.incident_id} · ${trip.load_kg}/${trip.capacity_kg} กก. · ${trip.distance_km} กม. · ${trip.duration_minutes} นาที</li>`).join('');
- return `<div class="notice">CP-SAT: ${esc(result.status)} · OSRM Table: ${esc(result.routing_status)}${result.failed_stage?' · ขั้น '+esc(result.failed_stage):''}</div>${stock?'<h3>สต็อกก่อนตรวจเส้นทาง</h3><ul>'+stock+'</ul>':''}${trips?'<h3>เที่ยวขนส่ง</h3><ul>'+trips+'</ul>':''}`;
-}
+function openResourceAgent(){const rows=filtered(),scope=state.area?`${state.level}: ${state.area}`:'เหตุทั้งหมดที่ผ่านตัวกรอง';$('#detailTitle').textContent='Resource Agent v2';$('#detailArea').textContent='Gemini demand analysis + constrained optimizer + road routing';$('#detailBody').innerHTML=`<div class="agent-intro"><img class="agent-avatar" src="${$('#areaPlanButton img').src}" alt="Resource Agent persona"><h2>นที · Resource Planner v2</h2><p>ฉันจะตีความ demand และ constraints ด้วย Gemini แล้วให้ optimizer คุมสต็อก ลำดับ และเส้นทาง</p></div><div class="agent-scope"><b>ขอบเขตที่จะนำมาวางแผน</b><div>${esc(scope)}</div><small>${rows.length} เหตุการณ์ · สีและ Taxonomy ตามตัวกรองปัจจุบัน</small></div><div class="notice">ระบบจะแสดง Decision Trace ที่ตรวจสอบได้ แต่ไม่เปิดเผย hidden chain-of-thought ของโมเดล</div><button id="runDraftButton" class="draft-action" ${rows.length?'':'disabled'}>✦ ให้ Agent v2 ร่างแผน ${rows.length} เหตุ</button>`;$('#details').classList.add('open');$('#runDraftButton').onclick=runAreaPlan}
 async function runAreaPlan(){
  const rows=filtered();if(!rows.length)return;
  $('#detailTitle').textContent='Resource Agent v2 · กำลังร่างแผน';$('#detailArea').textContent=`Gemini กำลังวิเคราะห์ ${rows.length} เหตุ แล้วส่งให้ optimizer`;
- $('#detailBody').innerHTML=`<div class="agent-intro" role="status"><img class="agent-avatar" src="${natee.thinking}" alt=""><h2>กำลังสร้างร่างแผน v2</h2><p>กำลังประเมินความต้องการ ตรวจเส้นทาง และจัดสรรสต็อก</p></div><div class="spinner" aria-hidden="true"></div>`;
+ $('#detailBody').innerHTML='<div class="agent-intro"><img class="agent-avatar" src="'+$('#areaPlanButton img').src+'" alt=""><h2>กำลังสร้างร่างแผน v2</h2><p>สกัด demand → ตรวจ constraints → จัดสรร stock → หาเส้นทางถนน → AI review</p></div><div class="spinner"></div>';
  try{
-  const csrf=$('#area-plan-csrf input[name="csrfmiddlewaretoken"]')?.value;
-  if(!csrf){
-   const error=new Error('ข้อมูลยืนยันคำขอหมดอายุ กรุณาโหลด Dashboard ใหม่แล้วสร้างร่างอีกครั้ง');
-   error.reloadDashboard=true;
-   throw error;
-  }
-  const r=await fetch('/api/resource-agent/v2/plan/',{
-   method:'POST',
-   headers:{'Content-Type':'application/json','Accept':'application/json','X-CSRFToken':csrf},
-   body:JSON.stringify({incident_ids:rows.map(i=>i.id),scope:{level:state.level,value:state.area||'เหตุที่ผ่านตัวกรองทั้งหมด'}})
-  });
-  if(r.status===403){
-   const error=new Error('Django ปฏิเสธคำขอ กรุณาโหลด Dashboard ใหม่เพื่อรับ CSRF token แล้วสร้างร่างอีกครั้ง');
-   error.reloadDashboard=true;
-   throw error;
-  }
-  const d=(r.headers.get('content-type')||'').includes('application/json')?await r.json().catch(()=>null):null;
-  if(!r.ok||!d)throw Error(d?.error||`วางแผนไม่สำเร็จ (HTTP ${r.status})`);
-  drawPlan(d);
-  const needsReview = d.unmet.length > 0 || (d.optimization && d.optimization.status !== 'OPTIMAL');
-  const planAvatar = needsReview ? natee.alert : natee.done;
-  const documentLink = d.draft_url ? `<p><a href="${esc(d.draft_url)}">เปิดเอกสารร่างแผน #${esc(d.draft_id)}</a></p>` : "";
+  const r=await fetch('/api/resource-agent/v2/plan/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':document.cookie.match(/csrftoken=([^;]+)/)?.[1]||''},body:JSON.stringify({incident_ids:rows.map(i=>i.id),scope:{level:state.level,value:state.area||'เหตุที่ผ่านตัวกรองทั้งหมด'}})}),d=await r.json();if(!r.ok)throw Error(d.error||'วางแผนไม่สำเร็จ');drawPlan(d);
   const review=`<div class="ai-review"><span class="agent-badge ${d.llm_used?'':'fallback'}">${d.llm_used?'Gemini + Optimizer':'Fallback mode'}</span><h3>AI Plan Review</h3><p>${esc(d.ai_review.executive_summary)}</p>${d.ai_review.critical_risks.map(x=>`<div>⚠ ${esc(x)}</div>`).join('')}${d.ai_review.recommended_actions.map(x=>`<div>→ ${esc(x)}</div>`).join('')}</div>`;
   const traces=d.decision_traces.map(t=>`<details class="trace"><summary>เหตุ #${t.incident_id} · คะแนน ${t.priority_score}</summary><div class="trace-body"><b>ทำไมเคสนี้มาก่อน/หลัง</b><p>${esc(t.sequence_reason)}</p><b>จ่ายอะไร</b><ul class="trace-list">${t.extracted_demands.map(x=>`<li>${esc(x.resource_type)} ${x.quantity} ${esc(x.unit)} — ${esc(x.basis)} (${Math.round(x.confidence*100)}%)</li>`).join('')}</ul><b>Constraints</b><ul class="trace-list">${t.constraints.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>ไม่พบจากข้อมูล</li>'}</ul><b>หลักฐาน</b><ul class="trace-list">${t.evidence.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><b>เหตุผลเลือกคลัง</b><p>${esc(t.allocation_reason)}</p><b>Validation</b><ul class="trace-list">${t.validation_checks.map(x=>`<li>✓ ${esc(x)}</li>`).join('')}</ul></div></details>`).join('');
   $('#detailTitle').textContent='ร่างแผนโดย Resource Agent v2';$('#detailArea').textContent=`${d.routing_mode} · รอเจ้าหน้าที่ตรวจสอบ · ${d.incident_count} เหตุ`;
-  $('#detailBody').innerHTML=`<div class="agent-intro"><img class="agent-avatar" src="${planAvatar}" alt=""><h2>ร่างแผน v2 พร้อมตรวจสอบ</h2>${documentLink}<p>Decision Trace ด้านล่างแสดงหลักฐาน constraints และกฎที่มีผลต่อทุกการตัดสินใจ</p></div><div class="plan-summary"><div class="plan-kpi"><b>${d.planned_incident_count}</b><small>เหตุที่จัดแผนได้</small></div><div class="plan-kpi"><b>${d.total_allocated}</b><small>หน่วยที่เสนอ</small></div><div class="plan-kpi"><b>${d.unmet.length}</b><small>รายการขาด</small></div></div>${review}${shelterDetails(d.shelter_recommendations)}${optimizationDetails(d.optimization)}<h3>Decision Trace</h3>${traces}<h3>ลำดับส่งกำลัง</h3>`+d.dispatch_steps.map(s=>`<div class="dispatch-step" style="--step-color:${priorityColors[s.priority]}"><b>${s.order}. เหตุ #${s.incident_id} · ${esc(s.resource_name)} × ${s.quantity} ${esc(s.unit||'')}</b><small>${esc(s.priority)} · ต.${esc(s.tambon)} · ${s.distance_km} กม.${s.duration_minutes?' · '+s.duration_minutes+' นาที':''} · ${s.route_source}</small><small>จาก ${esc(s.warehouse_id||s.resource_id)}${s.warehouse_id&&s.warehouse_id!==s.resource_id?' · '+esc(s.resource_id):''}${s.trip_id?' · เที่ยว '+esc(s.trip_id):''} — ${esc(s.reason)}</small></div>`).join('')+d.unmet.map(x=>`<div class="notice">เหตุ #${x.incident_id}: ${esc(x.resource_name)} ขาด ${x.shortage} จาก ${x.requested} ${esc(x.unit||'')}<br>${esc(x.reason||'')}${x.route_options?.some(r=>r.straight_line_km!==null)?' · ระยะเส้นตรงใกล้สุด '+Math.min(...x.route_options.filter(r=>r.straight_line_km!==null).map(r=>r.straight_line_km))+' กม.':''}</div>`).join('')+d.warnings.map(x=>`<div class="notice">${esc(x)}</div>`).join('')+`<button class="draft-action secondary" onclick="this.textContent='✓ ทำเครื่องหมายว่ารอเจ้าหน้าที่อนุมัติ';this.disabled=true">ส่งร่างเข้าสู่ขั้นตรวจสอบ</button>`;
- }catch(e){
-  $('#detailTitle').textContent='Resource Agent v2 · สร้างร่างไม่สำเร็จ';
-  $('#detailArea').textContent='';
-  $('#detailBody').innerHTML=`<div class="agent-intro" role="alert"><img class="agent-avatar" src="${natee.alert}" alt=""><p>${esc(e.message)}</p></div><button id="retryAreaPlan" class="draft-action">${e.reloadDashboard?'โหลด Dashboard ใหม่':'ลองใหม่'}</button>`;
-  $('#retryAreaPlan').onclick=e.reloadDashboard?()=>location.reload():openResourceAgent;
- }
+  $('#detailBody').innerHTML=`<div class="agent-intro"><img class="agent-avatar" src="${$('#areaPlanButton img').src}" alt=""><h2>ร่างแผน v2 พร้อมตรวจสอบ</h2><p>Decision Trace ด้านล่างแสดงหลักฐาน constraints และกฎที่มีผลต่อทุกการตัดสินใจ</p></div><div class="plan-summary"><div class="plan-kpi"><b>${d.planned_incident_count}</b><small>เหตุที่จัดแผนได้</small></div><div class="plan-kpi"><b>${d.total_allocated}</b><small>หน่วยที่เสนอ</small></div><div class="plan-kpi"><b>${d.unmet.length}</b><small>รายการขาด</small></div></div>${review}<h3>Decision Trace</h3>${traces}<h3>ลำดับส่งกำลัง</h3>`+d.dispatch_steps.map(s=>`<div class="dispatch-step" style="--step-color:${priorityColors[s.priority]}"><b>${s.order}. เหตุ #${s.incident_id} · ${esc(s.resource_name)} × ${s.quantity}</b><small>${esc(s.priority)} · ต.${esc(s.tambon)} · ${s.distance_km} กม.${s.duration_minutes?' · '+s.duration_minutes+' นาที':''} · ${s.route_source}</small><small>จาก ${esc(s.resource_id)} — ${esc(s.reason)}</small></div>`).join('')+d.unmet.map(x=>`<div class="notice">เหตุ #${x.incident_id}: ${esc(x.resource_name)} ขาด ${x.shortage} จาก ${x.requested}</div>`).join('')+d.warnings.map(x=>`<div class="notice">${esc(x)}</div>`).join('')+`<button class="draft-action secondary" onclick="this.textContent='✓ ทำเครื่องหมายว่ารอเจ้าหน้าที่อนุมัติ';this.disabled=true">ส่งร่างเข้าสู่ขั้นตรวจสอบ</button>`;
+ }catch(e){$('#detailBody').innerHTML=`<div class="notice">${esc(e.message)}</div><button class="draft-action" onclick="openResourceAgent()">ลองใหม่</button>`}
 }
 function updateThemeUI(){const dark=state.mapTheme==='dark';$('#mapPane').classList.toggle('dark-map',dark);$('#themeButton').textContent=dark?'☀️ แผนที่สว่าง':'🌙 แผนที่มืด';$('#themeButton').setAttribute('aria-pressed',String(dark))}
 function installIncidentLayer(){if(!map.getSource('incidents'))map.addSource('incidents',{type:'geojson',data:geo(filtered())});if(!map.getLayer('incident-points'))map.addLayer({id:'incident-points',type:'circle',source:'incidents',paint:{'circle-color':['get','color'],'circle-radius':['interpolate',['linear'],['zoom'],7,5,11,8,15,11],'circle-opacity':.94,'circle-stroke-color':state.mapTheme==='dark'?'#f8fbff':'#fff','circle-stroke-width':2.25}});if(!map.getSource('resource-centers'))map.addSource('resource-centers',{type:'geojson',data:centerGeo()});if(!map.getLayer('resource-center-halo'))map.addLayer({id:'resource-center-halo',type:'circle',source:'resource-centers',paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,12,13,18],'circle-color':'#2ee6ad','circle-opacity':.32,'circle-stroke-color':'#2ee6ad','circle-stroke-width':3}});if(!map.getLayer('resource-centers'))map.addLayer({id:'resource-centers',type:'circle',source:'resource-centers',paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,7,13,11],'circle-color':'#073b5c','circle-stroke-color':'#fff','circle-stroke-width':3}});if(!map.getLayer('resource-center-label'))map.addLayer({id:'resource-center-label',type:'symbol',source:'resource-centers',layout:{'text-field':'R','text-size':11},paint:{'text-color':'#fff'}});ready=true;renderMapPoints(filtered());if(currentPlan)drawPlan(currentPlan);if(!hasFitted){hasFitted=true;map.resize();fit()}}
