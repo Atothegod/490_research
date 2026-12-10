@@ -85,6 +85,10 @@
         if (role === 'assistant') session.locationRequested = false;
         if (needsPin && !content) content = 'กรุณาเลือกจุดเกิดเหตุจากปุ่มด้านล่างค่ะ';
         if (!content) return;
+        const previous = session.chat.messages.at(-1);
+        const normalize = text => text.normalize('NFC').replace(/[\s\p{P}]/gu, '');
+        if (role === 'assistant' && !needsPin && previous?.role === role
+            && normalize(previous.content) === normalize(content)) return;
         session.chat.messages.push({role, content, ...(needsPin && {action: 'choose_location'})});
         ingestTranscript(session.chat, role, content);
         if (role === 'user' && session.chat.title === 'แชตใหม่') {
@@ -215,12 +219,13 @@
         if (content) {
             if (content.interrupted) {
                 stopPlayback(session);
+                session.transcript.assistant = '';
             }
             for (const [role, transcription] of [
                 ['user', content.inputTranscription],
                 ['assistant', content.outputTranscription],
             ]) {
-                if (!transcription) continue;
+                if (!transcription || (role === 'assistant' && content.interrupted)) continue;
                 session.transcript[role] += transcription.text || '';
                 if (role === 'user' && transcription.finished) appendTranscript(session, role);
             }
@@ -253,16 +258,20 @@
             return;
         }
         const chat = activeChat();
+        window.speechSynthesis?.cancel();
         const history = chat.messages.slice(-12).map(message =>
             `${message.role === 'user' ? 'ผู้ใช้' : 'ผู้ช่วย'}: ${message.content.slice(0, 500)}`
         ).join('\n');
         const locationContext = chat.pin
             ? `มีหมุดจุดเกิดเหตุแล้ว${chat.pin.landmark ? ` จุดสังเกตที่ผู้ใช้ระบุ: ${chat.pin.landmark}` : ''}`
             : 'ยังไม่มีหมุดจุดเกิดเหตุ ให้ฟังรายละเอียดเหตุก่อน แล้วถามว่าผู้ใช้อยู่ที่จุดเกิดเหตุและอนุญาตให้ใช้ตำแหน่งปัจจุบันไหม';
+        const caseContext = chat.incident
+            ? `มีเคส ${chat.incident.case_reference || ''} แล้ว สถานะ ${chat.incident.status || ''} ให้คุยต่อจากเคสเดิมและรอฟังคำถามของผู้ใช้`
+            : 'เริ่มสายโดยทักทายสั้น ๆ แล้วถามข้อมูลที่ยังขาด';
         const session = {
             chat, playing: new Set(), playAt: 0, transcript: {user: '', assistant: ''},
             cancelledTools: new Set(),
-            context: `ประวัติการสนทนา\n${history}\n${locationContext}\nเริ่มสายโดยทักทายสั้น ๆ แล้วถามข้อมูลที่ยังขาด`,
+            context: `ประวัติการสนทนา\n${history}\n${locationContext}\n${caseContext}`,
         };
         call = session;
         callButton.dataset.active = 'true';
@@ -340,9 +349,21 @@
         confirm.disabled = true;
         $('voiceDiscard').disabled = true;
         try {
-            if (await sendMessage(summary.value.trim())) {
+            if (reviewOwner.pin && call?.chat === reviewOwner) end(call, 'กำลังบันทึกข้อมูลที่ยืนยัน');
+            const result = await sendMessage(summary.value.trim());
+            if (result?.incident_id) {
                 clearReview();
-                if (activeChat() === reviewOwner) status('บันทึกเหตุแล้ว');
+                if (activeChat() === reviewOwner) {
+                    status('บันทึกเหตุแล้ว');
+                    if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+                        const readback = new SpeechSynthesisUtterance(
+                            result.reply.replace(/0[\d -]{8,13}\d/g, number => number.replace(/\D/g, '').split('').join(' '))
+                        );
+                        readback.lang = 'th-TH';
+                        window.speechSynthesis.cancel();
+                        window.speechSynthesis.speak(readback);
+                    }
+                }
             }
         } finally {
             confirm.disabled = false;
@@ -355,6 +376,7 @@
         const navigate = window[name];
         window[name] = (...args) => {
             if (call) end(call, '');
+            window.speechSynthesis?.cancel();
             navigate(...args);
             if (reviewChat !== activeChat()) clearReview();
         };

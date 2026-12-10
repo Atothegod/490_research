@@ -40,7 +40,7 @@ class Command(BaseCommand):
                 "latitude": row.get("latitude", "").strip() or None,
                 "longitude": row.get("longitude", "").strip() or None,
                 "owner_agency": row.get("owner_agency", "").strip(),
-                "contact": row.get("coordinator_contact", "").strip(),
+                "contact": (row.get("contact") or row.get("coordinator_contact") or "").strip(),
                 "quantity": int(row.get("quantity", "").strip() or 0),
                 "status": status_map[status_text],
                 "mock_coordinates": row.get("mock_coordinates", "FALSE").strip().lower() == "true",

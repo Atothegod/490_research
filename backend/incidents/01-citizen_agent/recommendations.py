@@ -11,7 +11,7 @@ from django.core.cache import cache
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from ..models import EvacuationShelter
+from ..models import EvacuationShelter, Shelter
 
 THAIWATER_URL = "https://api-v3.thaiwater.net/api/v1/thaiwater30/public/waterlevel"
 BANGKOK = ZoneInfo("Asia/Bangkok")
@@ -23,6 +23,8 @@ GUIDANCE = (
     "ระยะทางเป็นเส้นตรง ไม่ใช่ระยะขับรถ ห้ามสรุปว่าถนนผ่านได้หรือแนะนำเส้นทางจากระดับน้ำ "
     "ให้ใช้เฉพาะประกาศทางเข้าจากหน่วยงานที่ยังใหม่ ระบุขอบเขตว่าไม่ครอบคลุมตลอดเส้นทาง "
     "เสนอศูนย์เป็นตัวเลือกเฉพาะเมื่อยืนยันว่าเปิดรับล่าสุด และให้ตรวจสอบที่ว่างกับผู้ดูแลก่อนออกเดินทาง "
+    "ถ้าพบรายชื่อจากทะเบียนศูนย์ที่ยังไม่ยืนยัน ให้บอกชื่อและเบอร์ติดต่อเพื่อสอบถามได้ "
+    "ระบุว่ายังไม่ยืนยันว่าเปิดรับ และอย่าแนะนำให้ออกเดินทางไปที่นั่น "
     "ถ้าเส้นทางยังไม่ยืนยัน ให้บอกว่ายืนยันการเดินทางไม่ได้ และแนะนำให้ติดต่อเจ้าหน้าที่ในพื้นที่ "
     "เมื่อถามว่าควรเดินทางไหม ให้ตอบเรื่องการเดินทางและสถานะศูนย์ก่อน แล้วสรุประดับน้ำสถานีใกล้สุดที่มีข้อมูลใหม่ "
     "บอกเวลาวัดของสถานีนั้นโดยตรง หากมีอันตรายเฉพาะหน้าให้นำด้วยคำแนะนำให้ติดต่อเจ้าหน้าที่ฉุกเฉิน "
@@ -91,6 +93,30 @@ class LocalRecommendations:
                 "available_spaces": shelter.available_spaces if status == EvacuationShelter.Status.OPEN else None,
                 "contact": shelter.contact, "accessibility": shelter.accessibility,
                 "source": shelter.source, "source_url": shelter.source_url,
+            })
+        known_names = {row["name"].strip().casefold() for row in results}
+        directory = Shelter.objects.filter(
+            status=Shelter.Status.ACTIVE,
+            mock_coordinates=False,
+            latitude__range=(self.lat - 0.181, self.lat + 0.181),
+            longitude__isnull=False,
+        )
+        nearby = []
+        for shelter in directory:
+            distance = self.distance(float(shelter.latitude), float(shelter.longitude))
+            if distance <= 20 and shelter.resource_name.strip().casefold() not in known_names:
+                nearby.append((distance, shelter))
+        for distance, shelter in sorted(nearby, key=lambda item: item[0]):
+            name_key = shelter.resource_name.strip().casefold()
+            if name_key in known_names:
+                continue
+            known_names.add(name_key)
+            results.append({
+                "name": shelter.resource_name, "address": shelter.area_location,
+                "distance_km_straight_line": round(distance, 1),
+                "status": EvacuationShelter.Status.UNKNOWN, "verified_at": None,
+                "available_spaces": None, "contact": shelter.contact,
+                "source": "ทะเบียนศูนย์พักพิง", "source_url": None,
             })
         results.sort(key=lambda row: row["status"] != EvacuationShelter.Status.OPEN)
         return {"status": "available" if results else "no_nearby_data", "shelters": results[:5]}

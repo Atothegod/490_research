@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import requests
 
-from ..models import EvacuationShelter
+from ..models import EvacuationShelter, Shelter
 from . import recommendations
 
 NOW = datetime(2026, 12, 9, 16, 30, tzinfo=recommendations.BANGKOK)
@@ -77,7 +77,7 @@ SCENARIOS = {
 
 
 @contextmanager
-def fixed_sources(scenario):
+def fixed_sources(scenario, directory=()):
     verified_at = NOW - timedelta(minutes=scenario.age_minutes)
     shelters = []
     if scenario.shelter_status:
@@ -101,6 +101,7 @@ def fixed_sources(scenario):
     with (
         patch.object(recommendations.timezone, "now", return_value=NOW),
         patch.object(EvacuationShelter.objects, "filter", return_value=shelters),
+        patch.object(Shelter.objects, "filter", return_value=directory),
         patch.object(
             recommendations, "water_feed", return_value=water,
             side_effect=requests.Timeout if scenario.water_unavailable else None,
@@ -151,6 +152,16 @@ class RecommendationToolTests(TestCase):
     def test_no_nearby_shelter(self):
         context = self.context_for("no_nearby_shelter")
         self.assertEqual(context["nearby_shelters"], {"status": "no_nearby_data", "shelters": []})
+
+    def test_imported_directory_does_not_verify_live_status(self):
+        shelter = Shelter(resource_name="ศูนย์จากทะเบียน", latitude=LAT, longitude=LON,
+                          contact="0123456789", quantity=100)
+        with fixed_sources(SCENARIOS["no_nearby_shelter"], directory=[shelter]):
+            row = scenario_context()["nearby_shelters"]["shelters"][0]
+        self.assertEqual(row["status"], EvacuationShelter.Status.UNKNOWN)
+        self.assertEqual(row["contact"], shelter.contact)
+        self.assertIsNone(row["available_spaces"])
+        self.assertIsNone(row["verified_at"])
 
     def test_full_shelter_is_not_listed_as_open(self):
         context = self.context_for("full_shelter")

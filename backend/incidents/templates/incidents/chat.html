@@ -303,7 +303,7 @@ async function sendMessage(confirmedSummary, resume = false) {
                 status: data.incident_status, priority: data.priority};
         }
         chat.messages.push({role: 'assistant', content: data.reply, answerChecks: data.answer_checks, checksCollapsed: activity.checksCollapsed});
-        return true;
+        return data;
     } catch (error) {
         if (resume) requestIncidentLocation(chat, `${error.message} กรุณาลองส่งหมุดอีกครั้งค่ะ`);
         else chat.messages.push({role: 'assistant', content: error.message});
@@ -318,7 +318,7 @@ async function sendMessage(confirmedSummary, resume = false) {
 }
 </script>
 <script src="{% static 'incidents/natee/location.js' %}?v=editable-pin"></script>
-<script src="{% static 'incidents/voice-call.js' %}?v=voice-open-case"></script>
+<script src="{% static 'incidents/voice-call.js' %}?v=voice-case-readback"></script>
 <script>load();</script>
 </body>
 </html>

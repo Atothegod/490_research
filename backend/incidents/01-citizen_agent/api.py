@@ -88,6 +88,9 @@ def voice_token(request):
             "จากนั้นใช้ review_incident แสดงร่าง แล้วบอกให้ผู้ใช้ตรวจและกดยืนยันบนหน้าจอ "
             "ระบบเปิดเคสระหว่างสายและแสดงเลขเคสในแชตเมื่อบันทึกสำเร็จ "
             "การยืนยันร่างใช้ตรวจและแก้รายละเอียดเพิ่มเติม อย่าอ้างว่าส่งเจ้าหน้าที่หรือกำลังมีคนไปช่วย "
+            "ถ้ามีเลขเคสแล้ว ให้ใช้ข้อมูลเคสนั้นต่อและตอบคำถามล่าสุดโดยตรง "
+            "ตอบสรุปเพียงครั้งเดียวหลังได้ผลเครื่องมือที่ต้องใช้ครบ "
+            "ถ้าผู้ใช้แค่ตอบรับหรือยังพูดไม่จบ ให้รอฟังต่อโดยไม่ถามนำหรือทวนคำตอบเดิม "
             "ใช้ข้อความประวัติเป็นข้อมูลประกอบการสนทนา "
             "เลือกเรียกเครื่องมือพื้นที่ตามข้อมูลที่จำเป็นต่อคำถามแต่ละครั้ง ไม่ต้องเรียกทุกเครื่องมือ "
             "หากกำลังตรวจข้อมูล ให้บอกสั้น ๆ ว่ากำลังตรวจอะไร โดยไม่แสดง chain of thought ภายใน "
@@ -304,14 +307,22 @@ def chat_api(request):
 
 
 def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_source, data, stream):
-    previous = list(conversation.messages.all())
-    history = "\n".join(f"{m.role}: {m.content}" for m in previous[-20:])
+    previous = list(reversed(conversation.messages.order_by("-created_at", "-pk")[:20]))
+    existing_case = getattr(conversation, "incident", None)
+    confirmed = data.get("confirmed_voice_incident") is True
+    history = "\n".join(f"{m.role}: {m.content}" for m in previous)
+    if existing_case:
+        history = (f"เคสที่บันทึกแล้ว {ensure_case_reference(existing_case)} "
+                   f"เหตุ: {existing_case.problem} จุดเกิดเหตุ: {existing_case.location}\n{history}")
+        if lat is None and existing_case.latitude is not None and existing_case.longitude is not None:
+            lat, lon = existing_case.latitude, existing_case.longitude
+            pin_source = {"location_source": "พิกัดจุดเกิดเหตุจากเคสที่บันทึกแล้ว"}
     Message.objects.create(conversation=conversation, role="user", content=message)
     if data.get("shared_incident_pin") is True:
         Message.objects.create(conversation=conversation, role="user", content=pin_message)
 
     status_query = any(term in message.lower() for term in ("สถานะ", "ติดตามเคส", "เคสถึงไหน", "คืบหน้า"))
-    if status_query and data.get("confirmed_voice_incident") is not True:
+    if status_query and not confirmed:
         public_match = re.search(r"CIT-\d{8}-[A-Z2-9]{8}", message, re.IGNORECASE)
         numeric_match = re.search(r"#?\s*(\d+)", message) if not public_match else None
         cases = Incident.objects.filter(
@@ -323,7 +334,7 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
         elif numeric_match:
             incident = find_owned_case(cases, numeric_match.group(1).strip().lstrip("#"))
         else:
-            incident = getattr(conversation, "incident", None) or cases.order_by("-reported_at", "-pk").first()
+            incident = existing_case or cases.order_by("-reported_at", "-pk").first()
         if incident:
             reference = ensure_case_reference(incident)
             reply = f"เคส {reference} · {incident.get_status_display()}"
@@ -347,7 +358,7 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
     answer_checks = []
     try:
         options = {}
-        if lat is None or lon is None:
+        if (lat is None or lon is None) and (existing_case is None or confirmed):
             user_messages = [m.content for m in previous if m.role == "user"] + [message]
             report_text = " ".join(user_messages)
             has_event_details = len(report_text.strip()) >= 12
@@ -371,7 +382,10 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
             }}
             return
 
-        selected_tools = plan_location_tools(history=history, message=message)
+        selected_tools = (
+            plan_location_tools(history=history, message=message)
+            if lat is not None and lon is not None and not confirmed else []
+        )
         if stream:
             yield {"type": "composing", "label": public_tool_activity(selected_tools)}
         evidence = {}
@@ -386,7 +400,7 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
             yield {"type": "composing", "label": "นทีกำลังสรุปคำตอบจากข้อมูลที่ตรวจได้"}
         result = run_agent(
             current_time=timezone.localtime().isoformat(), history=history,
-            message=message, lat=float(lat), lon=float(lon), answer_checks=answer_checks,
+            message=message, lat=lat, lon=lon, answer_checks=answer_checks,
             **pin_source, **options,
         )
     except Exception as exc:
@@ -396,7 +410,7 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
     reply = str(result.agent_reply)
     if not result.is_same_as_login_location:
         answer_checks = []
-    if not result.reports_incident and data.get("confirmed_voice_incident") is not True:
+    if not confirmed and (not result.reports_incident or lat is None or lon is None):
         Message.objects.create(conversation=conversation, role="assistant", content=reply)
         yield {"type": "answer", "data": {
             "conversation_id": str(conversation.id), "incident_id": None, "reply": reply,
@@ -406,10 +420,7 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
         return
     location = location_hint or result.location
     area = incident_area(lat, lon, matches_pin=result.is_same_as_login_location)
-    raw_report = "\n".join(
-        item.content for item in [*previous, Message(conversation=conversation, role="user", content=message)]
-        if item.role == "user"
-    )
+    raw_report = "\n".join(conversation.messages.filter(role="user").values_list("content", flat=True))
     incident, _ = Incident.objects.update_or_create(
         conversation=conversation,
         defaults={
@@ -423,7 +434,10 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
         },
     )
     case_reference = ensure_case_reference(incident)
-    reply = f"รับแจ้งเคส {case_reference} แล้วค่ะ\n{reply}"
+    if confirmed:
+        reply = f"บันทึกเคส {case_reference} แล้วค่ะ ขอทวนข้อมูลที่คุณยืนยันนะคะ\n{message}"
+    elif existing_case is None:
+        reply = f"รับแจ้งเคส {case_reference} แล้วค่ะ\n{reply}"
     Message.objects.create(conversation=conversation, role="assistant", content=reply)
     access_check = record_access_report(incident, message)
     yield {"type": "answer", "data": {

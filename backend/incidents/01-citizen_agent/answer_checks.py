@@ -18,7 +18,7 @@ def _time(value):
 def summarize_check(tool, data):
     if tool == "nearby_shelters":
         shelters = data["shelters"]
-        open_shelters = [row for row in shelters if row["status"] == "OPEN"]
+        open_shelters = [row for row in shelters if row["status"].lower() == "open"]
         if open_shelters:
             nearest = open_shelters[0]
             places = nearest.get("available_spaces")
