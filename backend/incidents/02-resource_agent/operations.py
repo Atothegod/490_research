@@ -106,7 +106,7 @@ def dashboard(request):
     plan_key = request.GET.get("plan", "")
     current = plans.filter(pk=plan_key).first() if plan_key.isascii() and plan_key.isdigit() and len(plan_key) <= 18 else None
     if not current and request.session.get("active_plan_id"):
-        current = plans.filter(pk=request.session["active_plan_id"]).first()
+        current = plans.filter(pk=request.session["active_plan_id"], district=amphoe).first()
     if current and current.district and current.district != amphoe:
         current = None
     if not current and amphoe:

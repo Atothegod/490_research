@@ -370,20 +370,24 @@ def build_province_plan(draft):
                          for entry in unmet}
     reserved, allocated = Counter(), Counter()
     province_previews = []
+    province_roads = {}
     for index, (key, group) in enumerate(groups.items(), 1):
         amphoe, resource, unit, *_ = key
         district_steps = by_group[index]
         if province_only:
             for step in district_steps:
                 reserved[amphoe, "", step.resource_id, resource, unit] += step.quantity
-                if not overview and len(province_previews) < 24:
+                if not overview:
                     origin = _coordinates(stock_by_id[step.resource_id])
                     destination = hubs[amphoe]
-                    route = road_route(*origin, *destination, base_url=settings.RESOURCE_V2_OSRM_URL)
-                    if route["source"] == "OSRM":
-                        province_previews.append({"stage": "province", "amphoe": amphoe, "tambon": "",
-                                                  "origin": origin, "destination": destination,
-                                                  "geometry": route["geometry"]})
+                    key = (amphoe, origin, destination)
+                    if key not in province_roads:
+                        route = road_route(*origin, *destination, base_url=settings.RESOURCE_V2_OSRM_URL)
+                        province_roads[key] = route["source"]
+                        if route["source"] == "OSRM" and route["geometry"]:
+                            province_previews.append({"stage": "province", "amphoe": amphoe, "tambon": "",
+                                                      "origin": origin, "destination": destination,
+                                                      "geometry": route["geometry"]})
             for case in group.cases:
                 case.outcome = "UNALLOCATED" if district_steps else outcomes_by_group.get(index, "UNALLOCATED")
             continue

@@ -172,6 +172,12 @@ def dashboard(request, *, province="สงขลา", amphoe="", tambon="", plan
          "properties": {"name": name, "point": hubs.get(f"{district}/{name}", {}).get("point")}}
         for name, district, polygons in province_boundaries(province)
     ]} if not amphoe and not reports_tab else {"type": "FeatureCollection", "features": []}
+    district_hubs = [
+        {"district": district, "name": hubs[district].get("name") or district,
+         "point": hubs[district]["point"]}
+        for district in sorted({district for _, district, _ in province_boundaries(province)})
+        if hubs.get(district, {}).get("point")
+    ] if not (reports_tab or amphoe) and province == "สงขลา" else []
     stage = "tambon" if tambon else "amphoe" if amphoe else "province"
     routes = [step for step in plan.payload.get("route_previews", []) if step.get("stage") == stage
               and (not amphoe or step["amphoe"] == amphoe) and (not tambon or step["tambon"] == tambon)] if plan else []
@@ -180,7 +186,7 @@ def dashboard(request, *, province="สงขลา", amphoe="", tambon="", plan
         "published_run": published, "taxonomy_categories": categories, "preview_mode": preview_mode,
         "district_resources": list(areas.values()), "area_geometry": {"type": "FeatureCollection", "features": features},
         "amphoe": amphoe, "tambon": tambon, "plan": plan, "plan_routes": routes,
-        "district_geometry": district_geometry, "tambon_context": tambon_context,
+        "district_hubs": district_hubs, "district_geometry": district_geometry, "tambon_context": tambon_context,
         "can_draft": can_draft, "plan_parent": plan_parent,
     })
 

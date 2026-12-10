@@ -211,6 +211,10 @@ body{overflow:hidden}
 .planning-map .maplibregl-ctrl-bottom-right,.planning-map .maplibregl-ctrl-bottom-left{bottom:4px}
 #planStatus{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .plan-document-link{border:1px solid currentColor;border-radius:8px;padding:5px 9px}
+.district-hub-pin,.district-hub-key{display:inline-grid;place-items:center;width:23px;height:23px;border:2px solid #fff;border-radius:6px;background:#097567;color:white}
+.district-hub-pin{cursor:pointer;box-shadow:0 1px 4px #15265788}
+.district-hub-pin svg{width:14px;height:14px}
+.district-hub-key{width:14px;height:14px}
 .report-areas{display:grid;gap:6px}
 </style>{% endblock %}
 {% block content %}<div class="ops{% if not reports_tab %} planning-map{% endif %}">{% if reports_tab %}<aside class="sidebar" id="sheet"><button type="button" class="sheet-handle" id="sheetHandle" aria-expanded="false" aria-controls="sheet" aria-label="ขยายรายการเหตุ"><span></span></button><header class="side-head"><h1>รายการแจ้งเหตุ</h1>{% if published_run %}<span class="version {% if preview_mode %}draft{% endif %}"><i class="status-dot"></i>{% if preview_mode %}PREVIEW{% else %}LIVE{% endif %} · Taxonomy v{{ published_run.version }}</span>{% else %}<a class="sys-note" href="{% url 'taxonomy' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>ยังไม่มีกลุ่มเหตุที่เผยแพร่ · ไปจัดกลุ่ม ›</a>{% endif %}<div class="kpis"><button type="button" class="kpi kpi-critical" id="criticalKpiBtn" aria-label="กรองเฉพาะเหตุวิกฤต"><b id="criticalKpi">0</b><span>◆ วิกฤต</span></button><div class="kpi"><b id="totalKpi">0</b><span>เหตุที่แสดง · <i id="areaKpi">0</i> ตำบล</span></div></div></header>
@@ -223,22 +227,23 @@ body{overflow:hidden}
 </section><div class="case-head"><span>รายการเหตุ</span><b id="caseCount">0 รายการ</b></div><div id="caseList" class="case-list"></div></aside>{% endif %}
 <main id="mapPane" class="map-pane"><div id="map"></div><div class="map-toolbar">
 {% if not reports_tab %}
-{% if not amphoe %}<span class="tool">จังหวัด{{ province }}</span>{% endif %}
+
 {% if amphoe %}<a class="tool" href="{% url 'dashboard' %}{% if tambon %}?amphoe={{ amphoe|urlencode }}{% endif %}">‹ {% if tambon %}{{ amphoe }}{% else %}สงขลา{% endif %}</a>{% endif %}
 {% if can_draft %}
 <form method="post" action="{% url 'dashboard_plan_create' %}">
  {% csrf_token %}<input type="hidden" name="map" value="1">
  {% if plan_parent %}<input type="hidden" name="district" value="{{ amphoe }}"><input type="hidden" name="parent" value="{{ plan_parent.pk }}">{% endif %}
- <button class="tool province-plan-entry" type="submit">{% if amphoe %}ร่างแผนอำเภอ{% else %}ร่างแผนจังหวัด{% endif %}</button>
+ <button class="tool province-plan-entry" type="submit">{% if amphoe %}ร่างแผนอำเภอ{% else %}ร่างแผนกระจายทรัพยากร{% endif %}</button>
 </form>
 {% elif request.user.is_authenticated %}<button class="tool" disabled title="ต้องมียอดรับจากแผนจังหวัดก่อน และใช้สิทธิ์จังหวัดหรืออำเภอ">ร่างแผนพื้นที่</button>
 {% else %}<a class="tool province-plan-entry" href="{% url 'dashboard_login' %}">เข้าสู่ระบบเพื่อร่างแผน</a>{% endif %}
-{% if plan %}<span id="planStatus" class="tool" role="status" data-state="{{ plan.job_state }}" data-url="{% url 'dashboard_plan_progress' plan.pk %}" data-document-url="{% url 'dashboard_plan_document' plan.pk %}{% if amphoe %}?amphoe={{ amphoe|urlencode }}{% if tambon %}&amp;tambon={{ tambon|urlencode }}{% endif %}{% endif %}">{% if plan.job_state == 'READY' %}<span>แผนคำนวณเสร็จแล้ว</span><a class="plan-document-link" href="{% url 'dashboard_plan_document' plan.pk %}{% if amphoe %}?amphoe={{ amphoe|urlencode }}{% if tambon %}&amp;tambon={{ tambon|urlencode }}{% endif %}{% endif %}">ดูร่างเอกสาร #{{ plan.pk }}</a>{% elif plan.job_state == 'FAILED' %}<span>คำนวณไม่สำเร็จ ลองร่างใหม่ได้</span>{% else %}<span>กำลังให้ Agent และ Optimization คำนวณแผน…</span>{% endif %}</span>{% if plan.job_state == 'READY' and not plan_routes %}<span class="tool">ไม่มีเส้นทางในระดับที่เปิดอยู่</span>{% endif %}{% endif %}
+{% if plan %}<span id="planStatus" class="tool" role="status" data-state="{{ plan.job_state }}" data-stage="{% if tambon %}tambon{% elif amphoe %}amphoe{% else %}province{% endif %}" data-amphoe="{{ amphoe }}" data-tambon="{{ tambon }}" data-url="{% url 'dashboard_plan_progress' plan.pk %}" data-document-url="{% url 'dashboard_plan_document' plan.pk %}{% if amphoe %}?amphoe={{ amphoe|urlencode }}{% if tambon %}&amp;tambon={{ tambon|urlencode }}{% endif %}{% endif %}">{% if plan.job_state == 'READY' %}<span>{% if plan_routes %}ร่างแผนพร้อม · {{ plan_routes|length }} เส้นทาง{% else %}ร่างแผนพร้อม · ไม่มีเส้นทางในพื้นที่นี้{% endif %}</span><a class="plan-document-link" href="{% url 'dashboard_plan_document' plan.pk %}{% if amphoe %}?amphoe={{ amphoe|urlencode }}{% if tambon %}&amp;tambon={{ tambon|urlencode }}{% endif %}{% endif %}">ดูร่างเอกสาร #{{ plan.pk }}</a>{% elif plan.job_state == 'FAILED' %}<span>คำนวณไม่สำเร็จ ลองร่างใหม่ได้</span>{% else %}<span>กำลังให้ Agent และ Optimization คำนวณแผน…</span>{% endif %}</span>{% endif %}
 {% endif %}
 </div><div class="view-tools"><button id="fitButton" class="tool icon" type="button" title="แสดงทั้งหมด" aria-label="แสดงทั้งหมด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="themeButton" class="tool" type="button" aria-pressed="false"></button></div><details class="legend-wrap" open><summary>คำอธิบายแผนที่</summary><div class="mode" role="group" aria-label="ระบายสีหมุดตาม"><button class="active" data-mode="priority">ความเร่งด่วน</button><button data-mode="taxonomy">หมวดเหตุ</button></div><div id="legend" class="legend"></div></details><aside id="details" class="details"><header class="detail-head"><div><b id="detailTitle">รายละเอียดเหตุ</b><small id="detailArea"></small></div><button id="closeDetails" class="close">×</button></header><div id="detailBody" class="detail-body"></div></aside></main></div>{{ incidents|json_script:"incident-data" }}{{ resource_centers|json_script:"resource-center-data" }}{{ taxonomy_categories|json_script:"category-data" }}{% endblock %}
 {% block scripts %}
 {{ district_resources|json_script:"district-resource-data" }}
 {{ area_geometry|json_script:"area-geometry-data" }}
+{{ district_hubs|json_script:"district-hub-data" }}
 {{ district_geometry|json_script:"district-geometry-data" }}
 {{ tambon_context|json_script:"tambon-context-data" }}
 {{ plan_routes|json_script:"plan-route-data" }}
@@ -270,7 +275,7 @@ function centerGeo(){return{type:'FeatureCollection',features:resourceCenters.ma
 function fit(rows=filtered()){rows=rows.filter(hasCoordinates);if(!map||!rows.length)return;const bounds=new maplibregl.LngLatBounds();rows.forEach(i=>bounds.extend([i.lon,i.lat]));map.fitBounds(bounds,{padding:70,maxZoom:14,duration:450})}
 function renderMapPoints(rows){if(ready&&map?.getSource('incidents'))map.getSource('incidents').setData(geo(rows))}
 function renderList(rows){$('#caseCount').textContent=`${rows.length} รายการ`;$('#caseList').innerHTML=rows.length?rows.map(i=>`<article class="case ${state.selected===i.id?'active':''}" data-id="${i.id}" style="--case-color:${markerColor(i)}"><div class="case-top"><b>#${i.id} ${esc(i.problem||'เหตุการณ์')}</b><span class="priority" style="background:${priorityColors[i.priority]}">${i.priority}</span></div><p>${esc(i.location||'ไม่ระบุจุดสังเกต')}</p><small>ต.${esc(i.tambon)} · อ.${esc(i.amphoe)}${hasCoordinates(i) ? '' : ' · ไม่มีพิกัด'}</small></article>`).join(''):'<div class="empty">ไม่พบเหตุที่ตรงกับตัวกรอง</div>';document.querySelectorAll('.case').forEach(el=>el.onclick=()=>selectIncident(Number(el.dataset.id),true))}
-function renderLegend(){if(state.mode==='priority')$('#legend').innerHTML='<b>ระดับความเร่งด่วน</b>'+Object.entries(priorityColors).map(([n,c])=>`<div class="legend-row"><i class="swatch" style="background:${c}"></i>${n}</div>`).join('');else $('#legend').innerHTML='<b>Taxonomy Groups</b>'+categories.map(c=>`<div class="legend-row"><i class="swatch" style="background:${c.color}"></i>${esc(c.name)}</div>`).join('')+(categories.length?'':'<div class="legend-row">ยังไม่มีข้อมูลที่เผยแพร่</div>');$('#legend').insertAdjacentHTML('beforeend','<div class="center-key"><i class="center-symbol">R</i><span>ศูนย์กระจายทรัพยากร</span></div>')}
+function renderLegend(){if(state.mode==='priority')$('#legend').innerHTML='<b>ระดับความเร่งด่วน</b>'+Object.entries(priorityColors).map(([n,c])=>`<div class="legend-row"><i class="swatch" style="background:${c}"></i>${n}</div>`).join('');else $('#legend').innerHTML='<b>Taxonomy Groups</b>'+categories.map(c=>`<div class="legend-row"><i class="swatch" style="background:${c.color}"></i>${esc(c.name)}</div>`).join('')+(categories.length?'':'<div class="legend-row">ยังไม่มีข้อมูลที่เผยแพร่</div>');$('#legend').insertAdjacentHTML('beforeend','<div class="center-key"><i class="center-symbol">R</i><span>ศูนย์กระจายทรัพยากร</span></div>');if(districtHubs.length)$('#legend').insertAdjacentHTML('beforeend','<div class="legend-row"><i class="district-hub-key"></i>จุดรับทรัพยากรอำเภอ</div>')}
 function renderAll(doFit=false){const rows=filtered();if(reportsTab){$('#totalKpi').textContent=rows.length;$('#criticalKpi').textContent=rows.filter(i=>i.priority==='CRITICAL').length;$('#areaKpi').textContent=new Set(rows.map(i=>i.tambon)).size;renderList(rows);}renderLegend();renderMapPoints(rows);if(doFit&&ready)fit(rows)}
 function selectIncident(id,move=false){const i=allIncidents.find(x=>x.id===id);if(!i)return;state.selected=id;renderList(filtered());$('#detailTitle').textContent=`เหตุ #${i.id} · ${i.priority}`;$('#detailArea').textContent=`ต.${i.tambon} อ.${i.amphoe} จ.${i.province}`;$('#detailBody').innerHTML=`<section class="section"><h3>ปัญหาที่รายงาน</h3><p>${esc(i.problem||'ไม่ระบุปัญหา')}</p></section><section class="section"><h3>Taxonomy</h3><div class="tags"><span class="tag" style="border-left:4px solid ${i.taxonomy?.color||'#999'}">${esc(i.taxonomy?.name||'ยังไม่ได้จัดหมวด')}</span></div></section><button class="allocate" onclick="allocate(${i.id})">สร้างข้อเสนอจัดสรรทรัพยากร</button><div id="allocationResult"></div>`;$('#details').classList.add('open');if(move&&map&&hasCoordinates(i))map.easeTo({center:[i.lon,i.lat],zoom:14,duration:450})}
 async function allocate(id){const box=$('#allocationResult');box.innerHTML='<div class="spinner"></div><div class="empty">กำลังคำนวณ…</div>';try{const r=await fetch(`/api/allocation-proposal/${id}/`),d=await r.json();if(!r.ok)throw Error(d.error||'คำนวณไม่สำเร็จ');box.innerHTML=`<div class="notice">${esc(d.explanation)}</div>`+d.allocations.map(a=>`<div class="allocation"><b>${esc(a.resource_name)} · ${esc(a.resource_id)}</b><small>เสนอ ${a.allocated_quantity} จากที่มี ${a.available_quantity} · ต.${esc(a.tambon)}</small><small>${esc(a.reason)}</small></div>`).join('')+d.unmet_needs.map(x=>`<div class="notice">ยังจัดสรรไม่ครบ: ${esc(x)}</div>`).join('')}catch(e){box.innerHTML=`<div class="notice">${esc(e.message)}</div>`}}
@@ -397,9 +402,13 @@ async function watchPlan(){
   const response=await fetch(status.dataset.url,{headers:{'Accept':'application/json'}});if(!response.ok)throw Error('อ่านสถานะแผนไม่ได้');
   const data=await response.json();status.dataset.state=data.state;
   if(data.state==='READY'){
-   text.textContent=data.routes.length?'เส้นทางจากแผนที่คำนวณแล้ว':'คำนวณแผนเสร็จแล้ว';
+   const roads = data.routes.filter(road => road.stage === status.dataset.stage
+    && (!status.dataset.amphoe || road.amphoe === status.dataset.amphoe)
+    && (!status.dataset.tambon || road.tambon === status.dataset.tambon));
+   plannedRoads.splice(0, plannedRoads.length, ...roads);
+   if (roads.length && map?.getSource('planning-areas')) setRouteLayer(roads);
+   text.textContent = roads.length ? `ร่างแผนพร้อม · ${roads.length} เส้นทาง` : 'ร่างแผนพร้อม · ไม่มีเส้นทางในพื้นที่นี้';
    const link=document.createElement('a');link.className='plan-document-link';link.href=status.dataset.documentUrl;link.textContent='ดูร่างเอกสาร';status.appendChild(link);
-   if(data.routes.length){plannedRoads.splice(0,plannedRoads.length,...data.routes);if(map?.isStyleLoaded())setRouteLayer(data.routes)}
    return;
   }
   if(data.state==='FAILED'){text.textContent=data.error||'คำนวณไม่สำเร็จ ลองร่างใหม่ได้';return}
@@ -407,12 +416,37 @@ async function watchPlan(){
  }catch(error){text.textContent='กำลังเชื่อมต่อสถานะการคำนวณ…'}
  window.setTimeout(watchPlan,2000);
 }
+const districtHubs = JSON.parse($('#district-hub-data').textContent);
+
+function addReceivingCenters() {
+ for (const hub of districtHubs) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'district-hub-pin';
+  button.setAttribute('aria-label', `จุดรับทรัพยากรอำเภอ${hub.district} · ${hub.name}`);
+  button.title = hub.name;
+  button.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 9l9-6 9 6v12H3zM8 21v-8h8v8"/></svg>';
+  const details = document.createElement('div');
+  const name = document.createElement('strong');
+  name.textContent = hub.name;
+  const caption = document.createElement('p');
+  caption.textContent = `จุดรับทรัพยากรในแผน · อำเภอ${hub.district}`;
+  const link = document.createElement('a');
+  link.href = areaUrl({amphoe: hub.district});
+  link.textContent = 'ดูพื้นที่อำเภอ';
+  details.append(name, caption, link);
+  new maplibregl.Marker({element:button}).setLngLat(hub.point)
+   .setPopup(new maplibregl.Popup({offset:14}).setDOMContent(details)).addTo(map);
+ }
+}
+
 function addDistrictPins(){
  if (reportsTab) {
   map.on('click', 'incident-points', event => selectIncident(Number(event.features[0].properties.id)));
   map.once('load', () => fit());
   return;
  }
+ addReceivingCenters();
  map.on('style.load',installAreaLayers);
  map.on('click','incident-points',event=>selectIncident(Number(event.features[0].properties.id)));
  map.on('mousemove','planning-areas',event=>{
