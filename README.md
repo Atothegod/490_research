@@ -106,7 +106,9 @@ Set `TAXONOMY_API_KEY` in `.env` before using the Taxonomy explorer. Django crea
 
 ## LINE webhook
 
-Set `LINE_CHANNEL_SECRET`, `LINE_CHANNEL_ACCESS_TOKEN`, `NGROK_AUTHTOKEN`, and `NGROK_DOMAIN` in `.env`, then run `docker compose up -d --build`. Set the channel webhook to `https://<NGROK_DOMAIN>/webhooks/line/`, verify it, and enable webhook delivery. The gateway also serves `GET /shelters/` on the same domain.
+Set `LINE_CHANNEL_SECRET` from the Messaging API channel's Basic settings and `LINE_CHANNEL_ACCESS_TOKEN` from that channel's Messaging API settings. Set `GEMINI_API_KEY`, `NGROK_AUTHTOKEN`, and `NGROK_DOMAIN` in `.env`, then run `docker compose --profile routing up -d --build`. In LINE Developers, set Webhook URL to `https://<NGROK_DOMAIN>/webhooks/line/`, use Verify, and enable Use webhook. In LINE Official Account Manager → Response settings, disable Auto-response messages and Greeting message if the bot should send those replies. The gateway also serves `GET /shelters/` on the same domain.
+
+Messaging API handles the one-to-one OA conversation and the native location picker. LINE and the web chat use the same Gemini intake and local recommendation tools. The native OA conversation presents messages and quick replies. The live Gemini call and voice review belong to the web UI. LIFF uses a separate LINE Login app and a publicly hosted web UI endpoint.
 
 Upload the existing Rich Menu image in LINE Official Account Manager and configure the actions below. No Rich Menu API upload is needed.
 
@@ -114,6 +116,7 @@ Upload the existing Rich Menu image in LINE Official Account Manager and configu
 | --- | --- | --- |
 | แจ้งเหตุน้ำท่วม | Text | แจ้งเหตุน้ำท่วม |
 | ติดตามสถานะ | Text | ติดตามสถานะ |
+| ปักหมุด | Link | `https://line.me/R/nv/location/` |
 | ศูนย์พักพิง | Link | `https://<NGROK_DOMAIN>/shelters/` |
 | โทร | Text | โทรขอความช่วยเหลือ |
 
@@ -125,4 +128,4 @@ The browser supplies GPS, Django stores conversation memory and structured incid
 
 On Citizen Chat, send or describe the incident first. If the conversation is missing a pin, the agent sends an inline **เลือกจุดเกิดเหตุ** action. It lets the reporter touch a point on the map or use the device's current location, optionally adding a landmark. The chat reuses its pin for typed reports and voice intake. Voice review also appears in the conversation.
 
-For a LINE OA rich menu, add a **ปักหมุด** button with URI action `https://line.me/R/nv/location/`. In the one-to-one OA chat, the user selects and sends a pin. The webhook keeps it for the current intake, including when the user starts a first report after sending the pin. Without a pin, the bot offers **เลือกจุดเกิดเหตุ** after receiving the description. Web chat and LINE each keep their own conversation and location.
+For a LINE OA rich menu, add a **ปักหมุด** button with URI action `https://line.me/R/nv/location/`. In the one-to-one OA chat, the user selects and sends a pin. The webhook keeps it for the current intake, including when the user starts a first report after sending the pin. Gemini can offer **เลือกจุดเกิดเหตุ** for a report or **แชร์ตำแหน่งปัจจุบัน** for a nearby search. A pin sent for a lookup is used for that lookup. Web chat and LINE each keep their own conversation and location.

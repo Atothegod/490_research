@@ -4,7 +4,7 @@ from unittest.mock import patch
 
 from django.test import TestCase
 
-from .models import Conversation, Incident, Resource
+from .models import Conversation, Incident, LineSession, Shelter
 
 line = import_module("incidents.01-citizen_agent.line")
 
@@ -30,7 +30,8 @@ class LineIntakeTests(TestCase):
             self.send("แจ้งเหตุน้ำท่วม")
             self.send("น้ำท่วมหน้าบ้าน")
             self.send("แจ้งเหตุน้ำท่วม")
-            agent.assert_not_called()
+            agent.assert_called_once()
+            self.assertIsNone(agent.call_args.kwargs["lat"])
             acknowledgement = self.send(location)
             self.assertEqual(agent.call_args.kwargs["message"], "น้ำท่วมหน้าบ้าน")
             first = Incident.objects.get(conversation__line_user_id="reporter")
@@ -52,16 +53,23 @@ class LineIntakeTests(TestCase):
                 start = self.send(command)
                 self.assertIn("เกิดอะไรขึ้น", start["text"])
                 self.assertNotIn("quickReply", start)
-                picker = self.send("ถนนหน้าตลาดน้ำท่วม ต้องการเรือ")
+                with patch.object(line, "run_agent", return_value=SimpleNamespace(
+                    reports_incident=True, agent_reply="มีเด็กเล็กหรือผู้ที่ต้องการความช่วยเหลือไหมคะ?",
+                )):
+                    picker = self.send("ถนนหน้าตลาดน้ำท่วม ต้องการเรือ")
                 self.assertIn("เด็กเล็ก", picker["text"])
                 self.assertNotIn("quickReply", picker)
 
     def test_location_is_requested_after_event_and_vulnerability_answer(self):
         self.send("แจ้งเคสใหม่", user_id="ordered-flow")
-        first = self.send("สะพานขาด รถเข้าไม่ได้ ต้องการอาหาร", user_id="ordered-flow")
-        self.assertIn("เด็กเล็ก", first["text"])
-        self.assertNotIn("quickReply", first)
-        second = self.send("ไม่มีผู้สูงอายุ เด็ก หรือผู้บาดเจ็บ", user_id="ordered-flow")
+        with patch.object(line, "run_agent", side_effect=[
+            SimpleNamespace(reports_incident=True, agent_reply="มีเด็กเล็กไหมคะ?"),
+            SimpleNamespace(reports_incident=True, needs_incident_location=True, agent_reply="ขอหมุดค่ะ"),
+        ]):
+            first = self.send("สะพานขาด รถเข้าไม่ได้ ต้องการอาหาร", user_id="ordered-flow")
+            self.assertIn("เด็กเล็ก", first["text"])
+            self.assertNotIn("quickReply", first)
+            second = self.send("อยู่กันสองคน เดินไหวทั้งคู่ครับ", user_id="ordered-flow")
         self.assertEqual(second["quickReply"]["items"][0]["action"],
                          {"type": "location", "label": "เลือกจุดเกิดเหตุ"})
 
@@ -76,7 +84,7 @@ class LineIntakeTests(TestCase):
     def test_retains_landmark_separately_from_pin_in_both_message_orders(self):
         pin = {"type": "location", "latitude": 7, "longitude": 100, "title": "ป้ายจากแผนที่"}
         result = SimpleNamespace(
-            agent_reply="รับทราบค่ะ", location="ซอย 5 ข้างโรงเรียน", problem="น้ำท่วม",
+            agent_reply="รับทราบค่ะ", needs_incident_location=True, location="ซอย 5 ข้างโรงเรียน", problem="น้ำท่วม",
             vulnerable_people=[], priority="HIGH", is_same_as_login_location=True,
         )
         cases = Incident.objects.filter(conversation__line_user_id__in=("text-first", "pin-first"))
@@ -138,11 +146,28 @@ class LineIntakeTests(TestCase):
             case.refresh_from_db()
             self.assertIn("เจ้าหน้าที่กำลังตรวจพิกัด", latest["text"])
             self.assertIn(case.external_incident_id, latest["text"])
-            self.assertIn("กำลังตรวจสอบ", self.send("สถานะเคสของฉันเป็นอย่างไร")["text"])
+            with patch.object(line, "run_agent", return_value=SimpleNamespace(case_status_reference="latest")):
+                self.assertIn("กำลังตรวจสอบ", self.send("เรื่องที่แจ้งไปเป็นไงบ้าง")["text"])
             self.assertIn(case.external_incident_id, self.send(f"ติดตามสถานะ {case.external_incident_id}")["text"])
             foreign_reply = self.send(f"ติดตามสถานะ {case.pk}", user_id="other")
             self.assertIn("ไม่พบเคส", foreign_reply["text"])
             self.assertEqual(summarize.call_count, 3)
+
+    def test_general_question_and_shelter_lookup_do_not_create_an_incident(self):
+        with patch.object(line, "run_agent", side_effect=[
+            SimpleNamespace(reports_incident=False, agent_reply="นทีช่วยรับแจ้งเหตุได้ค่ะ"),
+            SimpleNamespace(reports_incident=False, needs_user_location=True, agent_reply="ขอพิกัดเพื่อค้นศูนย์ค่ะ"),
+            SimpleNamespace(reports_incident=False, agent_reply="พบข้อมูลศูนย์พักพิงใกล้คุณค่ะ"),
+        ]) as agent:
+            self.assertIn("ช่วยรับแจ้งเหตุ", self.send("นายช่วยอะไรได้บ้าง")["text"])
+            picker = self.send("มีศูนย์พักพิงเปิดใกล้ฉันไหม")
+            self.assertEqual(picker["quickReply"]["items"][0]["action"]["label"], "แชร์ตำแหน่งปัจจุบัน")
+            response = self.send({"type": "location", "latitude": 7, "longitude": 100})
+        self.assertIn("พบข้อมูลศูนย์", response["text"])
+        self.assertEqual(agent.call_args.kwargs["lat"], 7)
+        self.assertEqual(agent.call_args.kwargs["message"], "มีศูนย์พักพิงเปิดใกล้ฉันไหม")
+        self.assertIsNone(LineSession.objects.get(external_id="user:reporter").latitude)
+        self.assertFalse(Incident.objects.filter(conversation__line_user_id="reporter").exists())
 
     def test_call_replies_with_blue_tel_button(self):
         message = self.send("โทรขอความช่วยเหลือ")
@@ -152,15 +177,15 @@ class LineIntakeTests(TestCase):
         self.assertEqual(button["action"]["uri"], "tel:0874919999")
 
     def test_shelter_page_limits_public_data(self):
-        shelter = Resource.objects.create(
-            resource_id="test-shelter", resource_name="ศูนย์พักพิงชั่วคราว",
-            specification="ศูนย์ทดสอบ", latitude=7, longitude=100,
-            status="Available", coordinator_contact="private-test-number",
+        shelter = Shelter.objects.create(
+            resource_name="ศูนย์ทดสอบ", latitude=7, longitude=100,
+            status=Shelter.Status.ACTIVE, contact="private-test-number",
         )
         response = self.client.get("/shelters/")
         self.assertEqual(response.status_code, 200)
         rows = response.context["shelters"]
-        self.assertIn({"name": shelter.specification, "address": "", "lat": 7, "lon": 100}, rows)
-        self.assertContains(response, "<strong>ศูนย์ทดสอบ</strong>", html=True)
+        self.assertTrue(any(row["name"] == shelter.resource_name and row["lat"] == 7
+                            and row["lon"] == 100 for row in rows))
+        self.assertContains(response, "ศูนย์ทดสอบ")
         self.assertNotContains(response, "private-test-number")
         self.assertNotContains(response, "incident-data")

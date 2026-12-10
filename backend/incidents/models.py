@@ -171,6 +171,7 @@ class LineSession(models.Model):
     latitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
     longitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
     location_label = models.TextField(blank=True)
+    pending_location = models.CharField(max_length=12, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
