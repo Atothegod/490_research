@@ -1,0 +1,14 @@
+{% extends 'incidents/index.html' %}
+{% load static %}
+{% block title %}เอกสารจัดสรรทรัพยากร{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'incidents/operations.css' %}?v=dashboard-workflow">{% endblock %}
+{% block documents_nav %}active{% endblock %}
+{% block content %}<div class="frame">
+<section class="heading"><h1>เอกสารจัดสรรทรัพยากร</h1></section>
+<section class="card plans">
+  <ul class="area-list">{% for plan in plans %}
+    <li><a href="{% url 'dashboard_plan_document' plan.pk %}">แผน #{{ plan.pk }} · {{ plan.district|default:"จังหวัดสงขลา" }}</a>
+    <small>{{ plan.created_at|date:"d/m/Y H:i" }} · {% if plan.job_state == 'READY' %}{{ plan.get_status_display }}{% else %}{{ plan.get_job_state_display }}{% endif %}</small></li>
+  {% empty %}<li>ยังไม่มีร่างแผน <a href="{% url 'dashboard' %}?tab=inventory">ดูสต็อกทรัพยากร</a></li>{% endfor %}</ul>
+</section>
+</div>{% endblock %}

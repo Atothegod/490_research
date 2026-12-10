@@ -1,0 +1,18 @@
+{% extends 'incidents/operations_base.html' %}
+{% block title %}เข้าสู่ระบบ · ศูนย์ปฏิบัติการสงขลา{% endblock %}
+{% block operations_content %}
+  <section class="card sign-in">
+    <h1>เข้าสู่ระบบเจ้าหน้าที่</h1>
+    <p>ใช้บัญชีที่ได้รับมอบหมายพื้นที่ปฏิบัติการ</p>
+    <form method="post">
+      {% csrf_token %}
+      {{ form.non_field_errors }}
+      <label for="{{ form.username.id_for_label }}">ชื่อผู้ใช้</label>
+      {{ form.username }}
+      <label for="{{ form.password.id_for_label }}">รหัสผ่าน</label>
+      {{ form.password }}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="button primary">เข้าสู่ระบบ</button>
+    </form>
+  </section>
+{% endblock %}

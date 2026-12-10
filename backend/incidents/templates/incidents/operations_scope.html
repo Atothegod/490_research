@@ -1,0 +1,13 @@
+<nav class="scope" aria-label="พื้นที่">
+  {% if assignment.level == 'province' %}
+    <a href="{{ scope_url }}">สงขลา</a>
+  {% else %}
+    <span>สงขลา</span>
+  {% endif %}
+  {% if amphoe %}
+    <span aria-hidden="true">›</span>
+    {% if assignment.level != 'tambon' %}<a href="{{ scope_url }}?amphoe={{ amphoe|urlencode }}">{{ amphoe }}</a>
+    {% else %}<span>{{ amphoe }}</span>{% endif %}
+  {% endif %}
+  {% if tambon %}<span aria-hidden="true">›</span><strong>{{ tambon }}</strong>{% endif %}
+</nav>

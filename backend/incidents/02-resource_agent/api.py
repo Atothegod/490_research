@@ -81,14 +81,14 @@ def area_allocation_plan_v2_api(request):
 @require_role("staff")
 @require_safe
 def resource_plan_documents(request):
-    drafts = ResourcePlanDraft.objects.order_by("-pk")[:50]
+    drafts = ResourcePlanDraft.objects.filter(province="").order_by("-pk")[:50]
     return render(request, "incidents/resource_plan.html", {"drafts": drafts})
 
 
 @require_role("staff")
 @require_safe
 def resource_plan_document(request, draft_id):
-    draft = get_object_or_404(ResourcePlanDraft, pk=draft_id)
+    draft = get_object_or_404(ResourcePlanDraft, pk=draft_id, province="")
     return render(request, "incidents/resource_plan.html", {
         "draft": draft, "plan": draft.payload, "access_alerts": plan_access_alerts(draft),
     })
@@ -97,7 +97,7 @@ def resource_plan_document(request, draft_id):
 @require_role("staff")
 @require_POST
 def resource_plan_status(request, draft_id):
-    draft = get_object_or_404(ResourcePlanDraft, pk=draft_id)
+    draft = get_object_or_404(ResourcePlanDraft, pk=draft_id, province="")
     status = ResourcePlanDraft.Status
     transitions = {"approve": (status.DRAFT, status.APPROVED), "close": (status.APPROVED, status.CLOSED)}
     transition = transitions.get(request.POST.get("action"))

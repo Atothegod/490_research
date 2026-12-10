@@ -7,7 +7,7 @@ from pathlib import Path
 import requests
 import mimetypes
 from django.db import transaction
-from django.db.models import Max
+from django.db.models import Max, Sum
 from django.http import FileResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
@@ -16,24 +16,28 @@ from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from .access import require_role
+from .admin_geography import district_boundaries, province_boundaries
 from .models import Incident, Resource, Shelter, TaxonomyRun
+from .resource_catalog import RESOURCE_CATALOG
 from .taxonomy_response import matched_assignments, normalize_taxonomy, store_taxonomy
 
 mimetypes.add_type("image/svg+xml", ".svg", True)
 
 
-def _run_summary(run):
-    return {
+def _run_summary(run, *, include_model=True):
+    summary = {
         "id": run.id,
         "version": run.version,
         "status": run.status,
         "prompt": run.prompt,
-        "model_name": run.model_name,
         "source_incident_count": run.source_incident_count,
         "category_count": run.categories.count(),
         "created_at": timezone.localtime(run.created_at).isoformat(),
         "published_at": timezone.localtime(run.published_at).isoformat() if run.published_at else None,
     }
+    if include_model:
+        summary["model_name"] = run.model_name
+    return summary
 
 
 @require_GET
@@ -73,8 +77,14 @@ def shelter_logo(request):
     )
 
 
-@require_role("staff")
-def dashboard(request):
+def dashboard(request, *, province="สงขลา", amphoe="", tambon="", plan=None, plan_parent=None, can_draft=False):
+    reports_tab = request.GET.get("tab") == "reports"
+    cases = Incident.objects.filter(province__in=(province, f"จ.{province}"))
+    inventory = Resource.objects.filter(province__in=(province, f"จ.{province}"))
+    if amphoe:
+        cases, inventory = cases.filter(amphoe=amphoe), inventory.filter(amphoe=amphoe)
+    if tambon:
+        cases, inventory = cases.filter(tambon=tambon), inventory.filter(tambon=tambon)
     preview_run_id = request.GET.get("preview_run")
     published = TaxonomyRun.objects.filter(id=preview_run_id, status="DRAFT").first() if preview_run_id else TaxonomyRun.objects.filter(status="PUBLISHED").first()
     preview_mode = bool(preview_run_id and published)
@@ -89,10 +99,11 @@ def dashboard(request):
             }
             for row in published.classifications.select_related("category")
         }
+    report_rows = cases if reports_tab or tambon or preview_mode else cases.none()
     incidents = [{
         "id": row.id,
-        "lat": float(row.latitude),
-        "lon": float(row.longitude),
+        "lat": float(row.latitude) if row.latitude is not None else None,
+        "lon": float(row.longitude) if row.longitude is not None else None,
         "priority": row.priority,
         "tambon": row.tambon,
         "amphoe": row.amphoe,
@@ -101,11 +112,10 @@ def dashboard(request):
         "problem": row.problem,
         "taxonomy": classifications.get(row.id),
         "updated_at": timezone.localtime(row.updated_at).isoformat(),
-    } for row in Incident.objects.all()]
+    } for row in report_rows]
     categories = list(published.categories.values("id", "name", "color")) if published else []
     center_map = {}
-    provinces = {row["province"] for row in incidents}
-    for resource in Resource.mapped_available().filter(province__in=provinces):
+    for resource in inventory.filter(pk__in=Resource.mapped_available().values("pk")):
         key = (float(resource.latitude), float(resource.longitude))
         center = center_map.setdefault(key, {
             "id": f"center-{len(center_map) + 1}", "lat": key[0], "lon": key[1],
@@ -120,9 +130,58 @@ def dashboard(request):
         **center, "tambons": sorted(center["tambons"]), "amphoes": sorted(center["amphoes"]),
         "resources": [{"name": name, "quantity": quantity} for name, quantity in sorted(center["resources"].items())],
     } for center in center_map.values()]
+    hubs = json.loads((Path(__file__).parent / "data" / "songkhla_plan_hubs.json").read_text())
+    area_field = "tambon" if amphoe else "amphoe"
+    balances = {}
+    for row in inventory.filter(provincial_stock=False, status="Available").values(
+        area_field, "resource_name", "unit",
+    ).annotate(total=Sum("quantity")):
+        key = row[area_field], row["resource_name"], row["unit"] or RESOURCE_CATALOG.get(row["resource_name"], "")
+        balances[key] = balances.get(key, 0) + row["total"]
+    areas = {}
+    for subdistrict, district, polygons in province_boundaries(province):
+        if (amphoe and district != amphoe) or (tambon and subdistrict != tambon):
+            continue
+        name = subdistrict if amphoe else district
+        key = f"{district}/{subdistrict}" if amphoe else district
+        area = areas.setdefault(name, {"name": name, "amphoe": district, "tambon": subdistrict if amphoe else "",
+                                      "point": hubs.get(key, {}).get("point"), "needs": [], "polygons": []})
+        area["polygons"].extend(polygons)
+    demand = cases.exclude(status__in=(Incident.Status.RESOLVED, Incident.Status.DISPATCHED)).exclude(
+        inferred_resource="",
+    ).filter(qty_needed__gt=0).values(area_field, "inferred_resource").annotate(total=Sum("qty_needed"))
+    for row in demand:
+        area = areas.get(row[area_field])
+        if area:
+            kind, quantity = row["inferred_resource"], row["total"]
+            unit = RESOURCE_CATALOG.get(kind, "")
+            available = balances.get((row[area_field], kind, unit), 0)
+            area["needs"].append({"resource": kind, "unit": unit, "needed": quantity,
+                                  "available": available, "shortage": max(0, quantity - available)})
+    features = [
+        {"type": "Feature", "geometry": {"type": "MultiPolygon", "coordinates": area.pop("polygons")},
+         "properties": {"name": area["name"], "shortage": sum(x["shortage"] > 0 for x in area["needs"])}}
+        for area in areas.values()
+    ]
+    district_geometry = {"type": "FeatureCollection", "features": [
+        feature for feature in district_boundaries(province)
+        if not amphoe or feature["properties"]["name"] == amphoe
+    ]} if not reports_tab else {"type": "FeatureCollection", "features": []}
+    tambon_context = {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "geometry": {"type": "MultiPolygon", "coordinates": polygons},
+         "properties": {"name": name, "point": hubs.get(f"{district}/{name}", {}).get("point")}}
+        for name, district, polygons in province_boundaries(province)
+    ]} if not amphoe and not reports_tab else {"type": "FeatureCollection", "features": []}
+    stage = "tambon" if tambon else "amphoe" if amphoe else "province"
+    routes = [step for step in plan.payload.get("route_previews", []) if step.get("stage") == stage
+              and (not amphoe or step["amphoe"] == amphoe) and (not tambon or step["tambon"] == tambon)] if plan else []
     return render(request, "incidents/dashboard.html", {
-        "incidents": incidents, "resource_centers": resource_centers,
+        "reports_tab": reports_tab, "province": province, "incidents": incidents, "resource_centers": resource_centers,
         "published_run": published, "taxonomy_categories": categories, "preview_mode": preview_mode,
+        "district_resources": list(areas.values()), "area_geometry": {"type": "FeatureCollection", "features": features},
+        "amphoe": amphoe, "tambon": tambon, "plan": plan, "plan_routes": routes,
+        "district_geometry": district_geometry, "tambon_context": tambon_context,
+        "can_draft": can_draft, "plan_parent": plan_parent,
     })
 
 
@@ -130,7 +189,10 @@ def dashboard(request):
 @ensure_csrf_cookie
 def taxonomy_page(request):
     incident_rows = [{"case_id": row.id, "area": f"ต.{row.tambon} อ.{row.amphoe} จ.{row.province}", "priority": row.priority, "problem": row.problem} for row in Incident.objects.all()]
-    runs = [_run_summary(run) for run in TaxonomyRun.objects.prefetch_related("categories")[:20]]
+    runs = [
+        _run_summary(run, include_model=False)
+        for run in TaxonomyRun.objects.prefetch_related("categories")[:20]
+    ]
     published = next((run for run in runs if run["status"] == "PUBLISHED"), None)
     return render(request, "incidents/taxonomy.html", {"incident_rows": incident_rows, "taxonomy_runs": runs, "published_run": published})
 

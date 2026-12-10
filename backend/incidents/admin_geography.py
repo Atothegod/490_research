@@ -12,6 +12,28 @@ BOUNDARIES = Path(__file__).parent / "data/admin_boundaries/thailand-v2026.12.7.
 AREA_FIELDS = ("tambon", "amphoe", "province")
 CELLS_PER_DEGREE = 4
 
+@lru_cache(maxsize=4)
+def province_boundaries(province):
+    with gzip.open(BOUNDARIES, "rt", encoding="utf-8") as source:
+        return [(tambon, amphoe, polygons) for tambon, amphoe, name, polygons in json.load(source)
+                if name == province]
+
+
+@lru_cache(maxsize=4)
+def district_boundaries(province):
+    from shapely import make_valid, union_all
+    from shapely.geometry import Polygon, mapping
+
+    districts = defaultdict(list)
+    for _, district, polygons in province_boundaries(province):
+        districts[district].extend(make_valid(Polygon(rings[0], rings[1:])) for rings in polygons)
+
+    return [
+        {"type": "Feature", "geometry": mapping(union_all(shapes)),
+         "properties": {"name": district}}
+        for district, shapes in districts.items()
+    ]
+
 
 def _cell(coordinate):
     return floor(coordinate * CELLS_PER_DEGREE)

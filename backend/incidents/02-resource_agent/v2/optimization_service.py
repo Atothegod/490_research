@@ -121,7 +121,8 @@ def _warehouse_reason(option, stock_by_warehouse, routable, selected_warehouses,
     return f"มีของและเส้นทางใช้ได้ ({minutes} นาที) ตามแผนจัดสรรรวมทุกเคส"
 
 
-def build_optimized_dispatch(assessments, incidents, resources, planned_at, scores, components):
+def build_optimized_dispatch(assessments, incidents, resources, planned_at, scores, components,
+                             *, require_equipment_transport=False, route_lookup=None):
     config_error = None
     try:
         warehouses, weights, vehicles = _transport_config(resources)
@@ -160,7 +161,8 @@ def build_optimized_dispatch(assessments, incidents, resources, planned_at, scor
             key = resource_type, unit
             cargo = resource_type in CARGO_TYPES or (
                 resource_type in EQUIPMENT_TYPES
-                and any(weight_by_resource[r.resource_id] is not None for r in inventory[key])
+                and (require_equipment_transport
+                     or any(weight_by_resource[r.resource_id] is not None for r in inventory[key]))
             )
             need = Need(f"I{case_id}-{index}", case_id, demand.quantity, PRIORITIES[4 - rank],
                         waiting, cargo)
@@ -190,7 +192,8 @@ def build_optimized_dispatch(assessments, incidents, resources, planned_at, scor
             options[need.id].append((row, origin, destination, issue))
             if not issue and not config_error:
                 road_pairs.add((origin, destination))
-    costs, routing_status = road_table(road_pairs, settings.RESOURCE_V2_OSRM_URL)
+    lookup = route_lookup or road_table
+    costs, routing_status = lookup(road_pairs, settings.RESOURCE_V2_OSRM_URL)
     candidates = []
     for need in needs:
         for row, origin, destination, issue in options[need.id]:

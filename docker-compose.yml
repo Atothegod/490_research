@@ -20,6 +20,7 @@ services:
     environment:
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
+      RESOURCE_V2_OSRM_URL: ${RESOURCE_V2_OSRM_URL:-http://osrm:5000}
       TAXONOMY_API_URL: ${TAXONOMY_API_URL:-http://192.168.24.30:8000/v1/taxonomy}
     ports:
       - "${BACKEND_HOST_PORT:-8002}:8000"
@@ -29,6 +30,35 @@ services:
     command: >
       sh -c "python manage.py migrate --noinput &&
              python manage.py runserver 0.0.0.0:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/', timeout=2)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  plan-worker:
+    build: ./backend
+    env_file:
+      - .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      RESOURCE_V2_OSRM_URL: ${RESOURCE_V2_OSRM_URL:-http://osrm:5000}
+    command: ["python", "manage.py", "run_plan_worker"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  osrm:
+    image: ${OSRM_IMAGE:-ghcr.io/project-osrm/osrm-backend@sha256:e1929ae2818226284d7ef007329098a30851c11528ab3712bc9c8d68da78278b}
+    profiles: [routing]
+    command: ["osrm-routed", "--algorithm", "ch", "--threads", "2", "/data/graph/songkhla.osrm"]
+    volumes:
+      - ./.osrm-data:/data:ro
+    ports:
+      - "127.0.0.1:5917:5000"
+    restart: unless-stopped
 
   line-gateway:
     image: python:3.12-alpine

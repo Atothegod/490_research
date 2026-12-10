@@ -1,0 +1,38 @@
+{% extends 'incidents/index.html' %}
+{% load static %}
+{% block title %}Single Source of Truth · สงขลา{% endblock %}
+{% block head %}<link rel="stylesheet" href="{% static 'incidents/operations.css' %}?v=dashboard-workflow">{% endblock %}
+{% block inventory_nav %}active{% endblock %}
+{% block content %}<div class="frame">
+<section class="heading">
+  <div><h1>Single Source of Truth</h1><p>สต็อกทรัพยากรจังหวัดสงขลา แยกส่วนกลางและสต็อกในพื้นที่</p></div>
+</section>
+<section class="card plans">
+  <form method="get" class="heading-actions">
+    <input type="hidden" name="tab" value="inventory">
+    <label>อำเภอ <select name="amphoe"><option value="">ทุกอำเภอ</option>{% for district in districts %}{% if district %}<option {% if district == amphoe %}selected{% endif %}>{{ district }}</option>{% endif %}{% endfor %}</select></label>
+    <label>ตำบล <select name="tambon"><option value="">ทุกตำบล</option>{% for area in tambons %}<option {% if area == tambon %}selected{% endif %}>{{ area }}</option>{% endfor %}</select></label>
+    {% if assignment.level == 'province' %}<label>คลัง <select name="stock"><option value="">ทั้งหมด</option><option value="province" {% if stock_filter == 'province' %}selected{% endif %}>ส่วนกลางจังหวัด</option></select></label>{% endif %}
+    <label>ค้นหา <input name="q" value="{{ search }}" placeholder="ชื่อหรือรหัสทรัพยากร"></label>
+    <button class="button">กรอง</button>
+  </form>
+  <div class="table-scroll"><table>
+    <thead><tr><th>ทรัพยากร</th><th>อำเภอ / ตำบล</th><th>คงเหลือ</th><th>คลัง</th></tr></thead>
+    <tbody>
+      {% for resource in rows %}
+      <tr>
+        <td>{{ resource.resource_name }} <small>{{ resource.resource_id }}</small></td>
+        <td>{{ resource.amphoe }}{% if resource.tambon %} / {{ resource.tambon }}{% endif %}</td>
+        <td>{{ resource.quantity }} {{ resource.unit }}</td>
+        <td>{% if resource.provincial_stock %}ส่วนกลางจังหวัด{% else %}ในพื้นที่{% endif %}{% if resource.mock_coordinates %} · พิกัดจำลอง{% endif %}</td>
+      </tr>
+      {% empty %}<tr><td colspan="4">ไม่พบทรัพยากรตามตัวกรอง</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+  {% if rows.has_other_pages %}<nav class="pagination">
+    {% if rows.has_previous %}<a href="?tab=inventory&amp;page={{ rows.previous_page_number }}&amp;amphoe={{ amphoe|urlencode }}&amp;tambon={{ tambon|urlencode }}&amp;stock={{ stock_filter|urlencode }}&amp;q={{ search|urlencode }}">ก่อนหน้า</a>{% endif %}
+    <span>หน้า {{ rows.number }} / {{ rows.paginator.num_pages }}</span>
+    {% if rows.has_next %}<a href="?tab=inventory&amp;page={{ rows.next_page_number }}&amp;amphoe={{ amphoe|urlencode }}&amp;tambon={{ tambon|urlencode }}&amp;stock={{ stock_filter|urlencode }}&amp;q={{ search|urlencode }}">ถัดไป</a>{% endif %}
+  </nav>{% endif %}
+</section>
+</div>{% endblock %}

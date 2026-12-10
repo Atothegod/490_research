@@ -1,0 +1,1151 @@
+{
+  "บางกล่ำ": {
+    "name": "สำนักงานปศุสัตว์อำเภอบางกล่ำ",
+    "point": [
+      100.410544,
+      7.089415
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "รัตภูมิ": {
+    "name": "สำนักงานปศุสัตว์อำเภอรัตภูมิ",
+    "point": [
+      100.273248,
+      7.135078
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "ระโนด": {
+    "name": "สำนักงานปศุสัตว์อำเภอระโนด",
+    "point": [
+      100.324085,
+      7.768891
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "สะบ้าย้อย": {
+    "name": "สำนักงานปศุสัตว์อำเภอสะบ้าย้อย",
+    "point": [
+      100.948283,
+      6.627083
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "จะนะ": {
+    "name": "สำนักงานปศุสัตว์อำเภอจะนะ",
+    "point": [
+      100.740554,
+      6.914265
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "เมืองสงขลา": {
+    "name": "สำนักงานปศุสัตว์อำเภอเมืองสงขลา",
+    "point": [
+      100.597978,
+      7.196503
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "สทิงพระ": {
+    "name": "สำนักงานปศุสัตว์อำเภอสทิงพระ",
+    "point": [
+      100.439444,
+      7.47215
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "เทพา": {
+    "name": "สำนักงานปศุสัตว์อำเภอเทพา",
+    "point": [
+      100.96554,
+      6.82878
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "นาทวี": {
+    "name": "สำนักงานปศุสัตว์อำเภอนาทวี",
+    "point": [
+      100.692245,
+      6.741537
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "กระแสสินธุ์": {
+    "name": "สำนักงานปศุสัตว์อำเภอกระแสสินธุ์",
+    "point": [
+      100.328947,
+      7.617869
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "สะเดา": {
+    "name": "สำนักงานปศุสัตว์อำเภอสะเดา",
+    "point": [
+      100.424131,
+      6.638397
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "หาดใหญ่": {
+    "name": "สำนักงานปศุสัตว์อำเภอหาดใหญ่",
+    "point": [
+      100.457263,
+      7.002052
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "นาหม่อม": {
+    "name": "สำนักงานปศุสัตว์อำเภอนาหม่อม",
+    "point": [
+      100.557206,
+      6.958509
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "ควนเนียง": {
+    "name": "สำนักงานปศุสัตว์อำเภอควนเนียง",
+    "point": [
+      100.358849,
+      7.190789
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "คลองหอยโข่ง": {
+    "name": "สำนักงานปศุสัตว์อำเภอคลองหอยโข่ง",
+    "point": [
+      100.388683,
+      6.899107
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "สิงหนคร": {
+    "name": "สำนักงานปศุสัตว์อำเภอสิงหนคร",
+    "point": [
+      100.552459,
+      7.237748
+    ],
+    "source": "https://dld.go.th/th/images/stories/about_us/gisdld/09.pdf"
+  },
+  "เมืองสงขลา/บ่อยาง": {
+    "name": "กรมสุขภาพจิต โรงพยาบาลจิตเวชสงขลาราชนครินทร์",
+    "point": [
+      100.6138,
+      7.178654
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/บ้านพรุ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านพรุ จังหวัดสงขลา",
+    "point": [
+      100.4616,
+      6.900726
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สิงหนคร/ม่วงงาม": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลม่วงงาม จังหวัดสงขลา",
+    "point": [
+      100.4932,
+      7.345106
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/บ่อตรุ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ่อตรุ จังหวัดสงขลา",
+    "point": [
+      100.3974,
+      7.649165
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/คู": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลแค จังหวัดสงขลา",
+    "point": [
+      100.6781,
+      6.828571
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เทพา/ท่าม่วง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลพรุชิง จังหวัดสงขลา",
+    "point": [
+      101.0481,
+      6.706714
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เมืองสงขลา/เขารูปช้าง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลสวนตูล จังหวัดสงขลา",
+    "point": [
+      100.6205,
+      7.152108
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/หาดใหญ่": {
+    "name": "โรงพยาบาลหาดใหญ่ จังหวัดสงขลา",
+    "point": [
+      100.4669,
+      7.016594
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาทวี/คลองกวาง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลนาปรัง จังหวัดสงขลา",
+    "point": [
+      100.63,
+      6.622377
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะเดา/สำนักแต้ว": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลห้วยคู จังหวัดสงขลา",
+    "point": [
+      100.4907,
+      6.597494
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "รัตภูมิ/เขาพระ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลนาสีทอง จังหวัดสงขลา",
+    "point": [
+      100.2077,
+      7.103421
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เมืองสงขลา/พะวง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลนาป๋อง จังหวัดสงขลา",
+    "point": [
+      100.6054,
+      7.081501
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สิงหนคร/ป่าขาด": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลสว่างอารมณ์ จังหวัดสงขลา",
+    "point": [
+      100.478,
+      7.256554
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาทวี/สะท้อน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านป็อง จังหวัดสงขลา",
+    "point": [
+      100.7429,
+      6.590347
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "บางกล่ำ/บ้านหาร": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านหาร จังหวัดสงขลา",
+    "point": [
+      100.452,
+      7.065178
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "บางกล่ำ/ท่าช้าง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านหัวควน ท่าช้าง จังหวัดสงขลา",
+    "point": [
+      100.4064,
+      7.054248
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สิงหนคร/ทำนบ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านพร้าว จังหวัดสงขลา",
+    "point": [
+      100.5064,
+      7.24645
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เมืองสงขลา/เกาะแต้ว": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ่ออิฐ จังหวัดสงขลา",
+    "point": [
+      100.6603,
+      7.108735
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สทิงพระ/บ่อดาน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ่อดาน จังหวัดสงขลา",
+    "point": [
+      100.453,
+      7.430585
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/ฉลุง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลฉลุง จังหวัดสงขลา",
+    "point": [
+      100.3096,
+      6.996533
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาทวี/นาทวี": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลลำลอง จังหวัดสงขลา",
+    "point": [
+      100.8021,
+      6.708583
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สิงหนคร/ชะแล้": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลชะแล้ จังหวัดสงขลา",
+    "point": [
+      100.4396,
+      7.31261
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะบ้าย้อย/เปียน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลเปียน จังหวัดสงขลา",
+    "point": [
+      101.0032,
+      6.63143
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/ทุ่งตำเสา": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลหูแร่ จังหวัดสงขลา",
+    "point": [
+      100.3425,
+      6.977747
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะเดา/ปาดังเบซาร์": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านไร่ อำเภอสะเดา จังหวัดสงขลา",
+    "point": [
+      100.3308,
+      6.69381
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "กระแสสินธุ์/โรง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลโรง จังหวัดสงขลา",
+    "point": [
+      100.3256,
+      7.671113
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/ตะเครียะ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลสามอ่าง จังหวัดสงขลา",
+    "point": [
+      100.2605,
+      7.828335
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/จะโหนง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านตรับ จังหวัดสงขลา",
+    "point": [
+      100.6589,
+      6.999708
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "กระแสสินธุ์/กระแสสินธุ์": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลกระแสสินธุ์ จังหวัดสงขลา",
+    "point": [
+      100.3074,
+      7.580771
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/แดนสงวน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลแดนสงวน จังหวัดสงขลา",
+    "point": [
+      100.2791,
+      7.896753
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/สะกอม": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลสะกอม อำเภอจะนะ จังหวัดสงขลา",
+    "point": [
+      100.8039,
+      6.939139
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เทพา/สะกอม": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลสะกอม อำเภอเทพา จังหวัดสงขลา",
+    "point": [
+      100.8363,
+      6.946175
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เมืองสงขลา/ทุ่งหวัง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลอ่างทอง จังหวัดสงขลา",
+    "point": [
+      100.6366,
+      7.078594
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สิงหนคร/หัวเขา": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลหัวเขา จังหวัดสงขลา",
+    "point": [
+      100.5669,
+      7.194106
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/น้ำน้อย": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลน้ำน้อย จังหวัดสงขลา",
+    "point": [
+      100.5247,
+      7.065814
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะเดา/เขามีเกียรติ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลท่าโต้ จังหวัดสงขลา",
+    "point": [
+      100.5354,
+      6.751088
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สิงหนคร/บางเขียด": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลพรวน จังหวัดสงขลา",
+    "point": [
+      100.4286,
+      7.362814
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/บ้านใหม่": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลผักกูด จังหวัดสงขลา",
+    "point": [
+      100.3124,
+      7.819781
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/คลองเปียะ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลช่องเขา จังหวัดสงขลา",
+    "point": [
+      100.6346,
+      6.931741
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะบ้าย้อย/ทุ่งพอ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลเมาะลาแต จังหวัดสงขลา",
+    "point": [
+      100.9512,
+      6.561576
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะบ้าย้อย/เขาแดง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลน้ำเชี่ยว จังหวัดสงขลา",
+    "point": [
+      100.826,
+      6.481319
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เทพา/เกาะสะบ้า": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลเกาะสะบ้า จังหวัดสงขลา",
+    "point": [
+      100.8894,
+      6.860592
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สิงหนคร/ปากรอ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ่อทราย จังหวัดสงขลา",
+    "point": [
+      100.4147,
+      7.267996
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/แค": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคูนายสังข์ จังหวัดสงขลา",
+    "point": [
+      100.6217,
+      6.831287
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะบ้าย้อย/บาโหย": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบาโหย จังหวัดสงขลา",
+    "point": [
+      100.9206,
+      6.422741
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะเดา/พังลา": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลพังลา จังหวัดสงขลา",
+    "point": [
+      100.4477,
+      6.741409
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สทิงพระ/บ่อแดง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลพังช้างตาย จังหวัดสงขลา",
+    "point": [
+      100.4676,
+      7.402893
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สทิงพระ/คูขุด": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคูขุด จังหวัดสงขลา",
+    "point": [
+      100.4146,
+      7.434317
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เทพา/ปากบาง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลตาแปด จังหวัดสงขลา",
+    "point": [
+      101.0227,
+      6.784495
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาทวี/ทับช้าง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลเกาะจง จังหวัดสงขลา",
+    "point": [
+      100.6435,
+      6.551368
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สทิงพระ/ชุมพล": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลนางเหล้า จังหวัดสงขลา",
+    "point": [
+      100.402,
+      7.620085
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/พังยาง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลพังยาง จังหวัดสงขลา",
+    "point": [
+      100.3586,
+      7.728037
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/คูเต่า": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคูเต่า จังหวัดสงขลา",
+    "point": [
+      100.4732,
+      7.105841
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/ระวะ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลระวะ จังหวัดสงขลา",
+    "point": [
+      100.3804,
+      7.682795
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "รัตภูมิ/คูหาใต้": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคูหาใต้ จังหวัดสงขลา",
+    "point": [
+      100.2716,
+      7.193185
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/คอหงส์": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคอหงส์ จังหวัดสงขลา",
+    "point": [
+      100.4983,
+      7.042008
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาทวี/ฉาง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลวังบวบ จังหวัดสงขลา",
+    "point": [
+      100.7191,
+      6.759517
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สทิงพระ/กระดังงา": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลกระดังงา จังหวัดสงขลา",
+    "point": [
+      100.4335,
+      7.499303
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาทวี/ปลักหนู": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลปลักหนู จังหวัดสงขลา",
+    "point": [
+      100.6744,
+      6.692036
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สิงหนคร/ชิงโค": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลชิงโค จังหวัดสงขลา",
+    "point": [
+      100.5316,
+      7.254775
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ควนเนียง/ควนโส": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลหัวปาบ จังหวัดสงขลา",
+    "point": [
+      100.3942,
+      7.223044
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะเดา/ปริก": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลหัวถนน จังหวัดสงขลา",
+    "point": [
+      100.433,
+      6.669223
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สทิงพระ/ดีหลวง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลดีหลวง จังหวัดสงขลา",
+    "point": [
+      100.4102,
+      7.575494
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "บางกล่ำ/แม่ทอม": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลแม่ทอม จังหวัดสงขลา",
+    "point": [
+      100.4726,
+      7.079066
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/นาทับ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลนาเสมียน จังหวัดสงขลา",
+    "point": [
+      100.7113,
+      7.036154
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะบ้าย้อย/บ้านโหนด": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลนากัน จังหวัดสงขลา",
+    "point": [
+      101.0297,
+      6.628138
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/นาหว้า": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลนาหว้า จังหวัดสงขลา",
+    "point": [
+      100.6757,
+      6.90259
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "รัตภูมิ/กำแพงเพชร": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลหนองกวางข้อง จังหวัดสงขลา",
+    "point": [
+      100.3292,
+      7.109983
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/ป่าชิง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลป่าชิง จังหวัดสงขลา",
+    "point": [
+      100.6942,
+      6.950321
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะเดา/สำนักขาม": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลศรีประชาเขต จังหวัดสงขลา",
+    "point": [
+      100.415,
+      6.551114
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "รัตภูมิ/ควนรู": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลควนรู จังหวัดสงขลา",
+    "point": [
+      100.2913,
+      7.148597
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาทวี/ประกอบ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านใหม่ อำเภอนาทวี จังหวัดสงขลา",
+    "point": [
+      100.6985,
+      6.510531
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "บางกล่ำ/บางกล่ำ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบางกล่ำ จังหวัดสงขลา",
+    "point": [
+      100.433,
+      7.124207
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ควนเนียง/บางเหรียง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบางเหรียง จังหวัดสงขลา",
+    "point": [
+      100.4197,
+      7.13858
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/คลองแดน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคลองแดน จังหวัดสงขลา",
+    "point": [
+      100.3108,
+      7.911513
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะเดา/ทุ่งหมอ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคลองรำ จังหวัดสงขลา",
+    "point": [
+      100.3703,
+      6.758268
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/คลองแห": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคลองแห จังหวัดสงขลา",
+    "point": [
+      100.4764,
+      7.044817
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "คลองหอยโข่ง/คลองหอยโข่ง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคลองหอยโข่ง จังหวัดสงขลา",
+    "point": [
+      100.3809,
+      6.895464
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาหม่อม/คลองหรัง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคลองหรัง จังหวัดสงขลา",
+    "point": [
+      100.58,
+      6.912827
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/น้ำขาว": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคลองแงะ อำเภอจะนะ จังหวัดสงขลา",
+    "point": [
+      100.6026,
+      6.793001
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สทิงพระ/คลองรี": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคลองรี จังหวัดสงขลา",
+    "point": [
+      100.3993,
+      7.555915
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/คลองอู่ตะเภา": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคลองอู่ตะเภา จังหวัดสงขลา",
+    "point": [
+      100.4494,
+      7.041055
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "รัตภูมิ/ท่าชะมวง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคลองยางแดง จังหวัดสงขลา",
+    "point": [
+      100.2432,
+      7.096494
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "คลองหอยโข่ง/โคกม่วง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลโคกม่วง จังหวัดสงขลา",
+    "point": [
+      100.4105,
+      6.912003
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะเดา/ท่าโพธิ์": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลโคกเนียน จังหวัดสงขลา",
+    "point": [
+      100.3894,
+      6.803879
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/ขุนตัดหวาย": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคู จังหวัดสงขลา",
+    "point": [
+      100.704,
+      6.787967
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/ควนลัง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลควนลัง จังหวัดสงขลา",
+    "point": [
+      100.3964,
+      6.989357
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "กระแสสินธุ์/เกาะใหญ่": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลแหลมหาด จังหวัดสงขลา",
+    "point": [
+      100.2887,
+      7.529034
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เทพา/ลำไพล": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลลำไพล จังหวัดสงขลา",
+    "point": [
+      100.9415,
+      6.738293
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาทวี/คลองทราย": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลลำพด จังหวัดสงขลา",
+    "point": [
+      100.6195,
+      6.737252
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/สะพานไม้แก่น": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลสะพานไม้แก่น จังหวัดสงขลา",
+    "point": [
+      100.7847,
+      6.827754
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาหม่อม/นาหม่อม": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลนาหม่อม จังหวัดสงขลา",
+    "point": [
+      100.5503,
+      6.962579
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ควนเนียง/รัตภูมิ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลปากบางภูมี จังหวัดสงขลา",
+    "point": [
+      100.4015,
+      7.185788
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/ปากแตระ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลปากแตระ จังหวัดสงขลา",
+    "point": [
+      100.3706,
+      7.769769
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สทิงพระ/สนามชัย": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลสนามชัย จังหวัดสงขลา",
+    "point": [
+      100.4142,
+      7.553245
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะบ้าย้อย/ธารคีรี": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลตาฆอ จังหวัดสงขลา",
+    "point": [
+      101.0013,
+      6.537475
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/ท่าบอน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลท่าบอน จังหวัดสงขลา",
+    "point": [
+      100.3224,
+      7.840799
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สทิงพระ/ท่าหิน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลท่าหิน จังหวัดสงขลา",
+    "point": [
+      100.4222,
+      7.391709
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/ท่าข้าม": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลท่าข้าม จังหวัดสงขลา",
+    "point": [
+      100.573,
+      7.041364
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/ท่าหมอไทร": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลท่าหมอไทร จังหวัดสงขลา",
+    "point": [
+      100.735,
+      6.809309
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาทวี/ท่าประดู่": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลท่าประดู่ จังหวัดสงขลา",
+    "point": [
+      100.6935,
+      6.680939
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เมืองสงขลา/เกาะยอ": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลท่าไทร อำเภอเมืองสงขลา จังหวัดสงขลา",
+    "point": [
+      100.542,
+      7.152061
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "คลองหอยโข่ง/คลองหลา": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลทุ่งเลียบ จังหวัดสงขลา",
+    "point": [
+      100.3517,
+      6.883596
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "คลองหอยโข่ง/ทุ่งลาน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลทุ่งลาน จังหวัดสงขลา",
+    "point": [
+      100.4326,
+      6.873015
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/พะตง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลทุ่งปรือ จังหวัดสงขลา",
+    "point": [
+      100.5583,
+      6.813411
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาหม่อม/ทุ่งขมิ้น": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลทุ่งขมิ้น จังหวัดสงขลา",
+    "point": [
+      100.5428,
+      6.915907
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "หาดใหญ่/ทุ่งใหญ่": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลทุ่งใหญ่ อำเภอหาดใหญ่ จังหวัดสงขลา",
+    "point": [
+      100.5457,
+      7.035677
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะบ้าย้อย/จะแหน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลวังโอ๊ะ จังหวัดสงขลา",
+    "point": [
+      100.9606,
+      6.5301
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เทพา/วังใหญ่": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลวังใหญ่ อำเภอเทพา จังหวัดสงขลา",
+    "point": [
+      100.8661,
+      6.779273
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/วัดสน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลวัดสน จังหวัดสงขลา",
+    "point": [
+      100.3826,
+      7.662207
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/บ้านนา": {
+    "name": "โรงพยาบาลจะนะ จังหวัดสงขลา",
+    "point": [
+      100.7395,
+      6.915563
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะบ้าย้อย/คูหา": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลคูหา จังหวัดสงขลา",
+    "point": [
+      100.8468,
+      6.600753
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "นาหม่อม/พิจิตร": {
+    "name": "โรงพยาบาลนาหม่อม จังหวัดสงขลา",
+    "point": [
+      100.5859,
+      6.984549
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สิงหนคร/รำแดง": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลรำแดง จังหวัดสงขลา",
+    "point": [
+      100.4719,
+      7.319024
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/ระโนด": {
+    "name": "โรงพยาบาลระโนด จังหวัดสงขลา",
+    "point": [
+      100.3328,
+      7.783363
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สิงหนคร/สทิงหม้อ": {
+    "name": "โรงพยาบาลสิงหนคร จังหวัดสงขลา",
+    "point": [
+      100.5347,
+      7.226615
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะบ้าย้อย/สะบ้าย้อย": {
+    "name": "โรงพยาบาลสะบ้าย้อย จังหวัดสงขลา",
+    "point": [
+      100.9494,
+      6.625331
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สะเดา/สะเดา": {
+    "name": "โรงพยาบาลสะเดา จังหวัดสงขลา",
+    "point": [
+      100.3874,
+      6.638714
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สทิงพระ/จะทิ้งพระ": {
+    "name": "โรงพยาบาลสทิงพระ จังหวัดสงขลา",
+    "point": [
+      100.4447,
+      7.453545
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "จะนะ/ตลิ่งชัน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลตลิ่งชัน จังหวัดสงขลา",
+    "point": [
+      100.7659,
+      6.979282
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "เทพา/เทพา": {
+    "name": "โรงพยาบาลเทพา จังหวัดสงขลา",
+    "point": [
+      100.9544,
+      6.804372
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "ระโนด/บ้านขาว": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลบ้านขาว จังหวัดสงขลา",
+    "point": [
+      100.2344,
+      7.831773
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020"
+  },
+  "สทิงพระ/วัดจันทร์": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลพังช้างตาย จังหวัดสงขลา (จุดร่วมต่างตำบล)",
+    "point": [
+      100.4676,
+      7.402893
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020",
+    "shared": true
+  },
+  "นาทวี/นาหมอศรี": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลวังบวบ จังหวัดสงขลา (จุดร่วมต่างตำบล)",
+    "point": [
+      100.7191,
+      6.759517
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020",
+    "shared": true
+  },
+  "กระแสสินธุ์/เชิงแส": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลโรง จังหวัดสงขลา (จุดร่วมต่างตำบล)",
+    "point": [
+      100.3256,
+      7.671113
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020",
+    "shared": true
+  },
+  "ควนเนียง/ห้วยลึก": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลหัวปาบ จังหวัดสงขลา (จุดร่วมต่างตำบล)",
+    "point": [
+      100.3942,
+      7.223044
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020",
+    "shared": true
+  },
+  "สิงหนคร/วัดขนุน": {
+    "name": "โรงพยาบาลส่งเสริมสุขภาพตำบลชิงโค จังหวัดสงขลา (จุดร่วมต่างตำบล)",
+    "point": [
+      100.5316,
+      7.254775
+    ],
+    "source": "https://data.opendevelopmentmekong.net/dataset/health-facilities-in-thailand-2020",
+    "shared": true
+  }
+}

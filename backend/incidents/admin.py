@@ -8,11 +8,19 @@ from .models import (
     Incident,
     IncidentClassification,
     Message,
+    OperationsAssignment,
     Resource,
     Shelter,
     TaxonomyCategory,
     TaxonomyRun,
 )
+
+
+@admin.register(OperationsAssignment)
+class OperationsAssignmentAdmin(admin.ModelAdmin):
+    list_display = ("user", "level", "province", "amphoe", "tambon")
+    list_filter = ("level", "province")
+    search_fields = ("user__username", "amphoe", "tambon")
 
 
 @admin.register(Incident)
@@ -92,6 +100,7 @@ class ResourceAdmin(admin.ModelAdmin):
     )
     list_filter = (
         "province",
+        "provincial_stock",
         "amphoe",
         "tambon",
         "resource_name",

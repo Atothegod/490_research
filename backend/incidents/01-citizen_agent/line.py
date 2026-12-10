@@ -12,7 +12,7 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
 
-from .agent import resource_fields, run_agent, summarize_status
+from .agent import intake_fields, intake_history, reported_text, run_agent, summarize_status
 from ..access_reports import record_access_report
 from ..admin_geography import incident_area
 from ..case_ids import ensure_case_reference, find_owned_case
@@ -157,7 +157,9 @@ def _resume(session):
 def _run_intake(session, latest):
     conversation = session.conversation
     previous = list(conversation.messages.exclude(pk=latest.pk).order_by("-pk")[:20])
-    history = "\n".join(f"{item.role}: {item.content}" for item in reversed(previous))
+    raw_report = reported_text(conversation)
+    existing = getattr(conversation, "incident", None)
+    history = intake_history(reversed(previous), raw_report, existing)
     try:
         result = run_agent(
             current_time=timezone.localtime().isoformat(), history=history, message=latest.content,
@@ -169,12 +171,17 @@ def _run_intake(session, latest):
             "บันทึกข้อความไว้แล้ว แต่ระบบยังประมวลผลการแจ้งเหตุไม่สำเร็จ กดคุยต่อเพื่อลองอีกครั้งค่ะ",
             [(RESUME, RESUME)],
         )
+    if existing and getattr(result, "starts_new_incident", False):
+        reply = f"เหตุนี้ต่างจากเคสที่เปิดอยู่ค่ะ กด «{NEW}» เพื่อแจ้งแยกเคสได้เลย"
+        Message.objects.create(conversation=conversation, role="assistant", content=reply)
+        return _text(reply, [(NEW, NEW)])
     if not result.is_same_as_login_location:
         return _ask_location("เก็บข้อความไว้แล้วค่ะ หมุดล่าสุดยังไม่ตรงกับจุดเกิดเหตุ")
+    if not getattr(result, "reports_incident", True) or not result.problem.strip():
+        reply = str(result.agent_reply)
+        Message.objects.create(conversation=conversation, role="assistant", content=reply)
+        return _text(reply)
     place_description = (result.location or "").strip()
-    raw_report = "\n".join(
-        item.content for item in conversation.messages.filter(role="user").order_by("created_at")
-    )
     incident, created = Incident.objects.update_or_create(
         conversation=conversation,
         defaults={"latitude": session.latitude, "longitude": session.longitude,
@@ -183,7 +190,7 @@ def _run_intake(session, latest):
                   "problem": result.problem, "problem_desc": raw_report,
                   "vulnerable_people": list(result.vulnerable_people),
                   "priority": result.priority, "is_same_as_login_location": result.is_same_as_login_location,
-                  **resource_fields(result)},
+                  **intake_fields(result, existing)},
     )
     reference = ensure_case_reference(incident)
     record_access_report(incident, latest.content)
@@ -226,10 +233,6 @@ def _intake(session, message, text):
         return _resume(session)
     latest = Message.objects.create(conversation=conversation, role="user", content=text)
     if session.latitude is None or session.longitude is None:
-        history = "\n".join(
-            f"{item.role}: {item.content}"
-            for item in conversation.messages.exclude(pk=latest.pk).order_by("-pk")[:20][::-1]
-        )
         # Keep intake conversational: ask for event details first, then vulnerable people,
         # and request the pin only after those details exist.
         user_text = "\n".join(

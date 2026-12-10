@@ -1,5 +1,6 @@
 {% extends "incidents/index.html" %}{% load static %}
-{% block title %}ศูนย์บัญชาการสถานการณ์{% endblock %}{% block map_nav %}active{% endblock %}
+{% block title %}ศูนย์บัญชาการสถานการณ์{% endblock %}{% block map_nav %}{% if not reports_tab %}active{% endif %}{% endblock %}
+{% block reports_nav %}{% if reports_tab %}active{% endif %}{% endblock %}
 {% block head %}<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css"><style>
 .ops{height:calc(100vh - 72px);display:grid;grid-template-columns:360px minmax(0,1fr);background:#eaf0f4;overflow:hidden}.sidebar{background:#fff;border-right:1px solid var(--line);display:flex;flex-direction:column;min-width:0;min-height:0;z-index:3}.side-head{padding:18px 18px 12px;border-bottom:1px solid var(--line)}.side-head h1{font-size:20px;margin:3px 0}.version{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:800;padding:5px 8px;border-radius:8px;background:#e7f6ed;color:#147044}.version.draft{background:#fff1bd;color:#795a00}.status-dot{width:7px;height:7px;border-radius:50%;background:currentColor}.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:13px}.kpi{border:1px solid var(--line);border-radius:11px;padding:9px}.kpi b{display:block;font-size:19px}.kpi span{font-size:10px;color:var(--muted)}.filters{padding:12px 14px;border-bottom:1px solid var(--line);display:grid;gap:9px;flex:none}.search{width:100%;border:1px solid #cbd9e4;border-radius:10px;padding:10px 12px;font:inherit}.filter-row{display:grid;grid-template-columns:1fr 1fr;gap:7px}.select{min-width:0;border:1px solid #cbd9e4;border-radius:9px;background:#fff;padding:9px;font:600 12px var(--font);color:var(--ink)}.mode{display:grid;grid-template-columns:1fr 1fr;background:#edf3f7;padding:3px;border-radius:10px}.mode button{border:0;background:transparent;border-radius:8px;padding:8px;font-weight:800;color:#607386;cursor:pointer}.mode button.active{background:#fff;color:var(--blue);box-shadow:0 2px 8px #0b253f18}.scope{padding:12px 14px 8px;border-bottom:1px solid var(--line);flex:none}.scope-title{display:flex;justify-content:space-between;align-items:center}.scope-title b{font-size:13px}.reset{border:0;background:none;color:var(--blue);font-weight:700;cursor:pointer}.tabs{display:flex;gap:4px;margin:8px 0}.tabs button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 8px;font-size:11px;cursor:pointer}.tabs button.active{background:var(--navy);color:#fff;border-color:var(--navy)}.area-list{display:flex;gap:6px;overflow:auto;padding-bottom:5px}.area-chip{white-space:nowrap;border:1px solid var(--line);background:#f8fafb;border-radius:999px;padding:6px 9px;font-size:11px;cursor:pointer}.area-chip.active{background:#e5f3ff;border-color:#75b9e7;color:#0c5f95}.case-head{padding:11px 15px 7px;display:flex;justify-content:space-between;font-size:12px;color:var(--muted);flex:none}.case-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 10px 18px}.case{border:1px solid var(--line);border-left:4px solid var(--case-color);border-radius:12px;padding:11px;margin:6px 0;cursor:pointer;background:#fff;transition:.15s}.case:hover,.case.active{border-color:#89bde0;background:#f2f9ff;transform:translateX(2px)}.case-top{display:flex;justify-content:space-between;gap:8px}.case-top b{font-size:13px}.priority{font-size:9px;color:#fff;border-radius:6px;padding:3px 5px;height:max-content}.case p{font-size:12px;color:#526578;margin:6px 0 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.case small{display:block;color:#8493a1;margin-top:5px}.map-pane{position:relative;min-width:0;min-height:0}#map{position:absolute;inset:0;background:#dce7ee}.map-toolbar{position:absolute;z-index:500;top:14px;left:14px;display:flex;gap:7px}.tool{border:1px solid #fff;background:#fffffff2;border-radius:10px;padding:9px 11px;box-shadow:0 5px 18px #0b253f21;font-weight:700;cursor:pointer}.legend{position:absolute;z-index:500;left:14px;bottom:28px;background:#fffffff3;border:1px solid #fff;border-radius:12px;padding:11px 13px;box-shadow:0 8px 25px #0b253f24;max-width:250px}.legend b{display:block;font-size:12px;margin-bottom:6px}.legend-row{font-size:11px;margin:5px 0;display:flex;align-items:center}.swatch{width:10px;height:10px;border-radius:50%;margin-right:7px;flex:none}.details{position:absolute;z-index:700;top:0;right:0;width:min(400px,100%);height:100%;background:#f7fafc;box-shadow:-12px 0 36px #0b253f2e;transform:translateX(105%);transition:.22s;display:flex;flex-direction:column}.details.open{transform:none}.detail-head{padding:18px;background:var(--navy);color:#fff;display:flex;gap:12px}.detail-head div{flex:1}.detail-head small{color:#bcd5e8}.close{border:0;background:#ffffff18;color:#fff;border-radius:8px;font-size:22px;cursor:pointer}.detail-body{overflow:auto;padding:16px}.section{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px;margin-bottom:10px}.section h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:#607386;margin:0 0 8px}.tags{display:flex;gap:6px;flex-wrap:wrap}.tag{background:#edf5fb;border-radius:8px;padding:5px 7px;font-size:11px}.allocate{width:100%;border:0;background:linear-gradient(135deg,#1268a8,#08446f);color:#fff;border-radius:11px;padding:12px;font-weight:900;cursor:pointer}.allocation{border-top:1px solid var(--line);padding:10px 0}.allocation b,.allocation small{display:block}.allocation small{color:var(--muted)}.notice{background:#fff5d8;color:#735800;border-radius:10px;padding:10px;font-size:12px}.empty{text-align:center;color:var(--muted);padding:40px 15px}.spinner{width:28px;height:28px;border:3px solid #cfe0ec;border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;margin:25px auto 8px}@keyframes spin{to{transform:rotate(360deg)}}
 @media(max-width:850px){.ops{grid-template-columns:1fr;grid-template-rows:56% 44%;height:calc(100vh - 64px)}.sidebar{border-right:0;border-bottom:1px solid var(--line)}.side-head{padding:10px 12px 7px}.side-head h1{font-size:16px}.kpis{display:none}.filters{padding:8px 10px}.scope{padding:8px 10px 4px}.case-list{display:block;min-height:0;overflow-y:auto;padding:0 8px 8px}.case{min-width:0}.map-pane{grid-row:2}.legend{display:none}.details{width:100%}}
@@ -200,28 +201,78 @@ body{overflow:hidden}
 .agent-intro{display:grid;grid-template-columns:48px 1fr;gap:4px 12px;align-items:center;text-align:left;padding:14px 16px}.agent-intro .agent-avatar{width:48px;height:48px;border-width:2px;grid-row:span 2;box-shadow:none}.agent-intro h2{margin:0;font-size:15px}.agent-intro p{margin:0;max-width:none;font-size:12px}
 }
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.sidebar,.tool{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}}
+
+.map-toolbar .province-plan-entry{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;background:#184d73;color:#fff;font-weight:700;text-decoration:none}
+.map-toolbar .province-plan-entry:hover,.map-pane.dark-map .map-toolbar .province-plan-entry:hover{background:#123a57;color:#fff}
+.map-toolbar .agent-tool span{white-space:nowrap}
+.district-pin{border:2px solid white;border-radius:999px;background:#164d73;color:white;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer;box-shadow:0 2px 8px #1235}
+.maplibregl-canvas{outline:0}
+.ops.planning-map{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.planning-map .maplibregl-ctrl-bottom-right,.planning-map .maplibregl-ctrl-bottom-left{bottom:4px}
+#planStatus{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.plan-document-link{border:1px solid currentColor;border-radius:8px;padding:5px 9px}
+.report-areas{display:grid;gap:6px}
 </style>{% endblock %}
-{% block content %}<div class="ops"><aside class="sidebar" id="sheet"><button type="button" class="sheet-handle" id="sheetHandle" aria-expanded="false" aria-controls="sheet" aria-label="ขยายรายการเหตุ"><span></span></button><header class="side-head"><span class="eyebrow">Common Operating Picture</span><h1>สถานการณ์พื้นที่หาดใหญ่</h1>{% if published_run %}<span class="version {% if preview_mode %}draft{% endif %}"><i class="status-dot"></i>{% if preview_mode %}PREVIEW{% else %}LIVE{% endif %} · Taxonomy v{{ published_run.version }}</span>{% else %}<a class="sys-note" href="{% url 'taxonomy' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>ยังไม่มีกลุ่มเหตุที่เผยแพร่ · ไปจัดกลุ่ม ›</a>{% endif %}<div class="kpis"><button type="button" class="kpi kpi-critical" id="criticalKpiBtn" aria-label="กรองเฉพาะเหตุวิกฤต"><b id="criticalKpi">0</b><span>◆ วิกฤต</span></button><div class="kpi"><b id="totalKpi">0</b><span>เหตุที่แสดง · <i id="areaKpi">0</i> ตำบล</span></div></div></header>
+{% block content %}<div class="ops{% if not reports_tab %} planning-map{% endif %}">{% if reports_tab %}<aside class="sidebar" id="sheet"><button type="button" class="sheet-handle" id="sheetHandle" aria-expanded="false" aria-controls="sheet" aria-label="ขยายรายการเหตุ"><span></span></button><header class="side-head"><h1>รายการแจ้งเหตุ</h1>{% if published_run %}<span class="version {% if preview_mode %}draft{% endif %}"><i class="status-dot"></i>{% if preview_mode %}PREVIEW{% else %}LIVE{% endif %} · Taxonomy v{{ published_run.version }}</span>{% else %}<a class="sys-note" href="{% url 'taxonomy' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>ยังไม่มีกลุ่มเหตุที่เผยแพร่ · ไปจัดกลุ่ม ›</a>{% endif %}<div class="kpis"><button type="button" class="kpi kpi-critical" id="criticalKpiBtn" aria-label="กรองเฉพาะเหตุวิกฤต"><b id="criticalKpi">0</b><span>◆ วิกฤต</span></button><div class="kpi"><b id="totalKpi">0</b><span>เหตุที่แสดง · <i id="areaKpi">0</i> ตำบล</span></div></div></header>
 <section class="filters"><input id="search" class="search" placeholder="ค้นหาพื้นที่ ปัญหา หรือความต้องการ"><div class="filter-row"><select id="priorityFilter" class="select"><option value="">ทุกความเร่งด่วน</option><option value="CRITICAL">วิกฤต</option><option value="HIGH">สูง</option><option value="MEDIUM">ปานกลาง</option><option value="LOW">ต่ำ</option></select><select id="taxonomyFilter" class="select"><option value="">ทุกกลุ่มเหตุ</option>{% for c in taxonomy_categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div></section>
-<section class="scope"><div class="scope-title"><b>พื้นที่</b><button id="clearButton" class="reset">ล้างตัวกรอง</button><button id="resetArea" class="reset">ล้างพื้นที่</button></div><div class="tabs"><button class="active" data-level="province">จังหวัด</button><button data-level="amphoe">อำเภอ</button><button data-level="tambon">ตำบล</button></div><div id="areaList" class="area-list"></div></section><div class="case-head"><span>รายการเหตุ</span><b id="caseCount">0 รายการ</b></div><div id="caseList" class="case-list"></div></aside>
-<main id="mapPane" class="map-pane"><div id="map"></div><div class="map-toolbar"><button id="areaPlanButton" class="tool agent-tool" type="button" aria-expanded="false"><img src="{% static 'incidents/natee/natee-icon.svg' %}" alt=""><span>วางแผนส่งกำลัง</span></button></div><div class="view-tools"><button id="fitButton" class="tool icon" type="button" title="แสดงทั้งหมด" aria-label="แสดงทั้งหมด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="themeButton" class="tool" type="button" aria-pressed="false"></button></div><details class="legend-wrap" open><summary>คำอธิบายแผนที่</summary><div class="mode" role="group" aria-label="ระบายสีหมุดตาม"><button class="active" data-mode="priority">ความเร่งด่วน</button><button data-mode="taxonomy">หมวดเหตุ</button></div><div id="legend" class="legend"></div></details><aside id="details" class="details"><header class="detail-head"><div><b id="detailTitle">รายละเอียดเหตุ</b><small id="detailArea"></small></div><button id="closeDetails" class="close">×</button></header><div id="detailBody" class="detail-body"></div></aside></main></div>{{ incidents|json_script:"incident-data" }}{{ resource_centers|json_script:"resource-center-data" }}{{ taxonomy_categories|json_script:"category-data" }}{% endblock %}
+<section class="filters report-areas">
+<label for="reportProvince">จังหวัด</label><select id="reportProvince" class="select"></select>
+<label for="reportDistrict">อำเภอ</label><select id="reportDistrict" class="select"></select>
+<label for="reportTambon">ตำบล</label><select id="reportTambon" class="select"></select>
+<button id="clearButton" class="reset" type="button">ล้างตัวกรอง</button>
+</section><div class="case-head"><span>รายการเหตุ</span><b id="caseCount">0 รายการ</b></div><div id="caseList" class="case-list"></div></aside>{% endif %}
+<main id="mapPane" class="map-pane"><div id="map"></div><div class="map-toolbar">
+{% if not reports_tab %}
+{% if not amphoe %}<span class="tool">จังหวัด{{ province }}</span>{% endif %}
+{% if amphoe %}<a class="tool" href="{% url 'dashboard' %}{% if tambon %}?amphoe={{ amphoe|urlencode }}{% endif %}">‹ {% if tambon %}{{ amphoe }}{% else %}สงขลา{% endif %}</a>{% endif %}
+{% if can_draft %}
+<form method="post" action="{% url 'dashboard_plan_create' %}">
+ {% csrf_token %}<input type="hidden" name="map" value="1">
+ {% if plan_parent %}<input type="hidden" name="district" value="{{ amphoe }}"><input type="hidden" name="parent" value="{{ plan_parent.pk }}">{% endif %}
+ <button class="tool province-plan-entry" type="submit">{% if amphoe %}ร่างแผนอำเภอ{% else %}ร่างแผนจังหวัด{% endif %}</button>
+</form>
+{% elif request.user.is_authenticated %}<button class="tool" disabled title="ต้องมียอดรับจากแผนจังหวัดก่อน และใช้สิทธิ์จังหวัดหรืออำเภอ">ร่างแผนพื้นที่</button>
+{% else %}<a class="tool province-plan-entry" href="{% url 'dashboard_login' %}">เข้าสู่ระบบเพื่อร่างแผน</a>{% endif %}
+{% if plan %}<span id="planStatus" class="tool" role="status" data-state="{{ plan.job_state }}" data-url="{% url 'dashboard_plan_progress' plan.pk %}" data-document-url="{% url 'dashboard_plan_document' plan.pk %}{% if amphoe %}?amphoe={{ amphoe|urlencode }}{% if tambon %}&amp;tambon={{ tambon|urlencode }}{% endif %}{% endif %}">{% if plan.job_state == 'READY' %}<span>แผนคำนวณเสร็จแล้ว</span><a class="plan-document-link" href="{% url 'dashboard_plan_document' plan.pk %}{% if amphoe %}?amphoe={{ amphoe|urlencode }}{% if tambon %}&amp;tambon={{ tambon|urlencode }}{% endif %}{% endif %}">ดูร่างเอกสาร #{{ plan.pk }}</a>{% elif plan.job_state == 'FAILED' %}<span>คำนวณไม่สำเร็จ ลองร่างใหม่ได้</span>{% else %}<span>กำลังให้ Agent และ Optimization คำนวณแผน…</span>{% endif %}</span>{% if plan.job_state == 'READY' and not plan_routes %}<span class="tool">ไม่มีเส้นทางในระดับที่เปิดอยู่</span>{% endif %}{% endif %}
+{% endif %}
+</div><div class="view-tools"><button id="fitButton" class="tool icon" type="button" title="แสดงทั้งหมด" aria-label="แสดงทั้งหมด"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button><button id="themeButton" class="tool" type="button" aria-pressed="false"></button></div><details class="legend-wrap" open><summary>คำอธิบายแผนที่</summary><div class="mode" role="group" aria-label="ระบายสีหมุดตาม"><button class="active" data-mode="priority">ความเร่งด่วน</button><button data-mode="taxonomy">หมวดเหตุ</button></div><div id="legend" class="legend"></div></details><aside id="details" class="details"><header class="detail-head"><div><b id="detailTitle">รายละเอียดเหตุ</b><small id="detailArea"></small></div><button id="closeDetails" class="close">×</button></header><div id="detailBody" class="detail-body"></div></aside></main></div>{{ incidents|json_script:"incident-data" }}{{ resource_centers|json_script:"resource-center-data" }}{{ taxonomy_categories|json_script:"category-data" }}{% endblock %}
 {% block scripts %}
+{{ district_resources|json_script:"district-resource-data" }}
+{{ area_geometry|json_script:"area-geometry-data" }}
+{{ district_geometry|json_script:"district-geometry-data" }}
+{{ tambon_context|json_script:"tambon-context-data" }}
+{{ plan_routes|json_script:"plan-route-data" }}
 <div id="area-plan-csrf" hidden>{% csrf_token %}</div>
 <script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script><script>
 const allIncidents=JSON.parse(document.querySelector('#incident-data').textContent),resourceCenters=JSON.parse(document.querySelector('#resource-center-data').textContent),categories=JSON.parse(document.querySelector('#category-data').textContent),priorityColors={CRITICAL:'#c62828',HIGH:'#ef5b0c',MEDIUM:'#f2ad00',LOW:'#18a653'},mapStyles={light:'https://tiles.openfreemap.org/styles/liberty',dark:'https://tiles.openfreemap.org/styles/dark'};let state={mode:'priority',level:'province',area:null,selected:null,mapTheme:localStorage.getItem('incident-map-theme')==='light'?'light':'dark'},ready=false,hasFitted=false,currentPlan=null;
 let map=null,incidentHoverPopup=null,planCenterMarkers=[];
 const $=s=>document.querySelector(s),esc=v=>{const d=document.createElement('div');d.textContent=v??'';return d.innerHTML},textOf=i=>[i.province,i.amphoe,i.tambon,i.location,i.problem,i.taxonomy?.name].join(' ').toLowerCase();
-function filtered(){const q=$('#search').value.trim().toLowerCase(),p=$('#priorityFilter').value,t=$('#taxonomyFilter').value;return allIncidents.filter(i=>(!q||textOf(i).includes(q))&&(!p||i.priority===p)&&(!t||String(i.taxonomy?.category_id)===t)&&(!state.area||i[state.level]===state.area))}
+const reportsTab = {{ reports_tab|yesno:'true,false' }};
+const provinceOf = incident => incident.province.replace(/^จ\.\s*/, '');
+const hasCoordinates = incident => Number.isFinite(incident.lat) && Number.isFinite(incident.lon);
+function filtered() {
+ if (!reportsTab) return allIncidents;
+ const query = $('#search').value.trim().toLowerCase();
+ const priority = $('#priorityFilter').value;
+ const taxonomy = $('#taxonomyFilter').value;
+ const province = $('#reportProvince').value;
+ const district = $('#reportDistrict').value;
+ const tambon = $('#reportTambon').value;
+ return allIncidents.filter(i => (!query || textOf(i).includes(query))
+  && (!priority || i.priority === priority) && (!taxonomy || String(i.taxonomy?.category_id) === taxonomy)
+  && (!province || provinceOf(i) === province) && (!district || i.amphoe === district)
+  && (!tambon || i.tambon === tambon));
+}
 function markerColor(i){return state.mode==='taxonomy'?(i.taxonomy?.color||'#81909d'):(priorityColors[i.priority]||'#81909d')}
-function geo(rows){return{type:'FeatureCollection',features:rows.map(i=>({type:'Feature',geometry:{type:'Point',coordinates:[i.lon,i.lat]},properties:{id:i.id,color:markerColor(i)}}))}}
+const showCasePins=reportsTab || {{ tambon|yesno:'true,false' }} || {{ preview_mode|yesno:'true,false' }};
+function geo(rows){return{type:'FeatureCollection',features:(showCasePins ? rows.filter(hasCoordinates) : []).map(i=>({type:'Feature',geometry:{type:'Point',coordinates:[i.lon,i.lat]},properties:{id:i.id,color:markerColor(i)}}))}}
 function centerGeo(){return{type:'FeatureCollection',features:resourceCenters.map(c=>({type:'Feature',geometry:{type:'Point',coordinates:[c.lon,c.lat]},properties:{...c,tambons:c.tambons.join(', '),amphoes:c.amphoes.join(', '),resources:JSON.stringify(c.resources)}}))}}
-function fit(rows=filtered()){if(!map||!rows.length)return;const bounds=new maplibregl.LngLatBounds();rows.forEach(i=>bounds.extend([i.lon,i.lat]));map.fitBounds(bounds,{padding:70,maxZoom:14,duration:450})}
+function fit(rows=filtered()){rows=rows.filter(hasCoordinates);if(!map||!rows.length)return;const bounds=new maplibregl.LngLatBounds();rows.forEach(i=>bounds.extend([i.lon,i.lat]));map.fitBounds(bounds,{padding:70,maxZoom:14,duration:450})}
 function renderMapPoints(rows){if(ready&&map?.getSource('incidents'))map.getSource('incidents').setData(geo(rows))}
-function renderAreas(){const counts={};allIncidents.forEach(i=>counts[i[state.level]||'ไม่ระบุ']=(counts[i[state.level]||'ไม่ระบุ']||0)+1);$('#areaList').innerHTML=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([name,n])=>`<button class="area-chip ${state.area===name?'active':''}" data-area="${esc(name)}">${esc(name)} · ${n}</button>`).join('');document.querySelectorAll('.area-chip').forEach(b=>b.onclick=()=>{state.area=b.dataset.area;renderAll(true)})}
-function renderList(rows){$('#caseCount').textContent=`${rows.length} รายการ`;$('#caseList').innerHTML=rows.length?rows.map(i=>`<article class="case ${state.selected===i.id?'active':''}" data-id="${i.id}" style="--case-color:${markerColor(i)}"><div class="case-top"><b>#${i.id} ${esc(i.taxonomy?.name||i.problem||'เหตุการณ์')}</b><span class="priority" style="background:${priorityColors[i.priority]}">${i.priority}</span></div><p>${esc(i.location||'ไม่ระบุจุดสังเกต')}</p><small>ต.${esc(i.tambon)} · อ.${esc(i.amphoe)}</small></article>`).join(''):'<div class="empty">ไม่พบเหตุที่ตรงกับตัวกรอง</div>';document.querySelectorAll('.case').forEach(el=>el.onclick=()=>selectIncident(Number(el.dataset.id),true))}
+function renderList(rows){$('#caseCount').textContent=`${rows.length} รายการ`;$('#caseList').innerHTML=rows.length?rows.map(i=>`<article class="case ${state.selected===i.id?'active':''}" data-id="${i.id}" style="--case-color:${markerColor(i)}"><div class="case-top"><b>#${i.id} ${esc(i.problem||'เหตุการณ์')}</b><span class="priority" style="background:${priorityColors[i.priority]}">${i.priority}</span></div><p>${esc(i.location||'ไม่ระบุจุดสังเกต')}</p><small>ต.${esc(i.tambon)} · อ.${esc(i.amphoe)}${hasCoordinates(i) ? '' : ' · ไม่มีพิกัด'}</small></article>`).join(''):'<div class="empty">ไม่พบเหตุที่ตรงกับตัวกรอง</div>';document.querySelectorAll('.case').forEach(el=>el.onclick=()=>selectIncident(Number(el.dataset.id),true))}
 function renderLegend(){if(state.mode==='priority')$('#legend').innerHTML='<b>ระดับความเร่งด่วน</b>'+Object.entries(priorityColors).map(([n,c])=>`<div class="legend-row"><i class="swatch" style="background:${c}"></i>${n}</div>`).join('');else $('#legend').innerHTML='<b>Taxonomy Groups</b>'+categories.map(c=>`<div class="legend-row"><i class="swatch" style="background:${c.color}"></i>${esc(c.name)}</div>`).join('')+(categories.length?'':'<div class="legend-row">ยังไม่มีข้อมูลที่เผยแพร่</div>');$('#legend').insertAdjacentHTML('beforeend','<div class="center-key"><i class="center-symbol">R</i><span>ศูนย์กระจายทรัพยากร</span></div>')}
-function renderAll(doFit=false){const rows=filtered();$('#totalKpi').textContent=rows.length;$('#criticalKpi').textContent=rows.filter(i=>i.priority==='CRITICAL').length;$('#areaKpi').textContent=new Set(rows.map(i=>i.tambon)).size;renderAreas();renderList(rows);renderLegend();renderMapPoints(rows);if(doFit&&ready)fit(rows)}
-function selectIncident(id,move=false){const i=allIncidents.find(x=>x.id===id);if(!i)return;state.selected=id;renderList(filtered());$('#detailTitle').textContent=`เหตุ #${i.id} · ${i.priority}`;$('#detailArea').textContent=`ต.${i.tambon} อ.${i.amphoe} จ.${i.province}`;$('#detailBody').innerHTML=`<section class="section"><h3>ปัญหาที่รายงาน</h3><p>${esc(i.problem||'ไม่ระบุปัญหา')}</p></section><section class="section"><h3>Taxonomy</h3><div class="tags"><span class="tag" style="border-left:4px solid ${i.taxonomy?.color||'#999'}">${esc(i.taxonomy?.name||'ยังไม่ได้จัดหมวด')}</span></div></section><button class="allocate" onclick="allocate(${i.id})">สร้างข้อเสนอจัดสรรทรัพยากร</button><div id="allocationResult"></div>`;$('#details').classList.add('open');if(move&&map)map.easeTo({center:[i.lon,i.lat],zoom:14,duration:450})}
+function renderAll(doFit=false){const rows=filtered();if(reportsTab){$('#totalKpi').textContent=rows.length;$('#criticalKpi').textContent=rows.filter(i=>i.priority==='CRITICAL').length;$('#areaKpi').textContent=new Set(rows.map(i=>i.tambon)).size;renderList(rows);}renderLegend();renderMapPoints(rows);if(doFit&&ready)fit(rows)}
+function selectIncident(id,move=false){const i=allIncidents.find(x=>x.id===id);if(!i)return;state.selected=id;renderList(filtered());$('#detailTitle').textContent=`เหตุ #${i.id} · ${i.priority}`;$('#detailArea').textContent=`ต.${i.tambon} อ.${i.amphoe} จ.${i.province}`;$('#detailBody').innerHTML=`<section class="section"><h3>ปัญหาที่รายงาน</h3><p>${esc(i.problem||'ไม่ระบุปัญหา')}</p></section><section class="section"><h3>Taxonomy</h3><div class="tags"><span class="tag" style="border-left:4px solid ${i.taxonomy?.color||'#999'}">${esc(i.taxonomy?.name||'ยังไม่ได้จัดหมวด')}</span></div></section><button class="allocate" onclick="allocate(${i.id})">สร้างข้อเสนอจัดสรรทรัพยากร</button><div id="allocationResult"></div>`;$('#details').classList.add('open');if(move&&map&&hasCoordinates(i))map.easeTo({center:[i.lon,i.lat],zoom:14,duration:450})}
 async function allocate(id){const box=$('#allocationResult');box.innerHTML='<div class="spinner"></div><div class="empty">กำลังคำนวณ…</div>';try{const r=await fetch(`/api/allocation-proposal/${id}/`),d=await r.json();if(!r.ok)throw Error(d.error||'คำนวณไม่สำเร็จ');box.innerHTML=`<div class="notice">${esc(d.explanation)}</div>`+d.allocations.map(a=>`<div class="allocation"><b>${esc(a.resource_name)} · ${esc(a.resource_id)}</b><small>เสนอ ${a.allocated_quantity} จากที่มี ${a.available_quantity} · ต.${esc(a.tambon)}</small><small>${esc(a.reason)}</small></div>`).join('')+d.unmet_needs.map(x=>`<div class="notice">ยังจัดสรรไม่ครบ: ${esc(x)}</div>`).join('')}catch(e){box.innerHTML=`<div class="notice">${esc(e.message)}</div>`}}
 function drawPlan(plan){
  currentPlan=plan;if(!ready)return;
@@ -271,21 +322,181 @@ async function runAreaPlan(){
  }catch(e){$('#detailBody').innerHTML=`<div class="notice">${esc(e.message)}</div><button class="draft-action" onclick="openResourceAgent()">ลองใหม่</button>`}
 }
 function updateThemeUI(){const dark=state.mapTheme==='dark';$('#mapPane').classList.toggle('dark-map',dark);$('#themeButton').textContent=dark?'☀️ แผนที่สว่าง':'🌙 แผนที่มืด';$('#themeButton').setAttribute('aria-pressed',String(dark))}
-function installIncidentLayer(){if(!map.getSource('incidents'))map.addSource('incidents',{type:'geojson',data:geo(filtered())});if(!map.getLayer('incident-points'))map.addLayer({id:'incident-points',type:'circle',source:'incidents',paint:{'circle-color':['get','color'],'circle-radius':['interpolate',['linear'],['zoom'],7,5,11,8,15,11],'circle-opacity':.94,'circle-stroke-color':state.mapTheme==='dark'?'#f8fbff':'#fff','circle-stroke-width':2.25}});if(!map.getSource('resource-centers'))map.addSource('resource-centers',{type:'geojson',data:centerGeo()});if(!map.getLayer('resource-center-halo'))map.addLayer({id:'resource-center-halo',type:'circle',source:'resource-centers',paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,12,13,18],'circle-color':'#2ee6ad','circle-opacity':.32,'circle-stroke-color':'#2ee6ad','circle-stroke-width':3}});if(!map.getLayer('resource-centers'))map.addLayer({id:'resource-centers',type:'circle',source:'resource-centers',paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,7,13,11],'circle-color':'#073b5c','circle-stroke-color':'#fff','circle-stroke-width':3}});if(!map.getLayer('resource-center-label'))map.addLayer({id:'resource-center-label',type:'symbol',source:'resource-centers',layout:{'text-field':'R','text-size':11},paint:{'text-color':'#fff'}});ready=true;renderMapPoints(filtered());if(currentPlan)drawPlan(currentPlan);if(!hasFitted){hasFitted=true;map.resize();fit()}}
+function installIncidentLayer(){if(!map.getSource('incidents'))map.addSource('incidents',{type:'geojson',data:geo(filtered())});if(!map.getLayer('incident-points'))map.addLayer({id:'incident-points',type:'circle',source:'incidents',paint:{'circle-color':['get','color'],'circle-radius':['interpolate',['linear'],['zoom'],7,5,11,8,15,11],'circle-opacity':.94,'circle-stroke-color':state.mapTheme==='dark'?'#f8fbff':'#fff','circle-stroke-width':2.25}});if(!map.getSource('resource-centers'))map.addSource('resource-centers',{type:'geojson',data:centerGeo()});if(!map.getLayer('resource-center-halo'))map.addLayer({id:'resource-center-halo',type:'circle',source:'resource-centers',paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,12,13,18],'circle-color':'#2ee6ad','circle-opacity':.32,'circle-stroke-color':'#2ee6ad','circle-stroke-width':3}});if(!map.getLayer('resource-centers'))map.addLayer({id:'resource-centers',type:'circle',source:'resource-centers',paint:{'circle-radius':['interpolate',['linear'],['zoom'],7,7,13,11],'circle-color':'#073b5c','circle-stroke-color':'#fff','circle-stroke-width':3}});if(!map.getLayer('resource-center-label'))map.addLayer({id:'resource-center-label',type:'symbol',source:'resource-centers',layout:{'text-field':'R','text-size':11},paint:{'text-color':'#fff'}});ready=true;renderMapPoints(filtered());if(currentPlan)drawPlan(currentPlan);if(!hasFitted){hasFitted=true;map.resize()}}
 function setMapTheme(theme){state.mapTheme=theme;localStorage.setItem('incident-map-theme',theme);updateThemeUI();ready=false;if(map)map.setStyle(mapStyles[theme],{diff:false})}
-function initMap(){try{if(typeof maplibregl==='undefined')throw Error('MapLibre library unavailable');updateThemeUI();map=new maplibregl.Map({container:'map',style:mapStyles[state.mapTheme],center:[100.474,7.005],zoom:10});map.addControl(new maplibregl.NavigationControl(),'bottom-right');map.on('style.load',installIncidentLayer);map.on('mouseenter','incident-points',event=>{map.getCanvas().style.cursor='help';const id=Number(event.features[0].properties.id),i=allIncidents.find(x=>x.id===id);if(!i)return;incidentHoverPopup?.remove();incidentHoverPopup=new maplibregl.Popup({offset:12,closeButton:false,closeOnClick:false}).setLngLat(event.features[0].geometry.coordinates).setHTML(`<div class="incident-tooltip"><b>#${i.id} · ${esc(i.taxonomy?.name||i.problem||'เหตุการณ์')}</b><span class="priority" style="background:${priorityColors[i.priority]}">${i.priority}</span><small>${esc(i.problem)}</small><small>ต.${esc(i.tambon)} · อ.${esc(i.amphoe)}</small></div>`).addTo(map)});map.on('mouseleave','incident-points',()=>{map.getCanvas().style.cursor='';incidentHoverPopup?.remove();incidentHoverPopup=null});map.on('click','resource-centers',event=>{const c=event.features[0].properties,items=JSON.parse(c.resources||'[]');new maplibregl.Popup({offset:14}).setLngLat(event.features[0].geometry.coordinates).setHTML(`<b>ศูนย์กระจายทรัพยากร</b><br><small>${esc(c.tambons)} · ${esc(c.amphoes)}</small><br>${items.map(x=>`${esc(x.name)}: <b>${x.quantity}</b>`).join('<br>')}<br><b>รวม ${c.total_stock} หน่วย</b>`).addTo(map)});map.on('mouseenter','resource-centers',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','resource-centers',()=>map.getCanvas().style.cursor='');map.on('mouseenter','dispatch-centers',event=>{map.getCanvas().style.cursor='help';const c=event.features[0].properties;incidentHoverPopup?.remove();incidentHoverPopup=new maplibregl.Popup({offset:20,closeButton:false,closeOnClick:false}).setLngLat(event.features[0].geometry.coordinates).setHTML(`<b>R · ศูนย์ต้นทางที่ใช้ในแผน</b><br><small>${c.trips} เที่ยวส่งกำลัง</small><br><small>${esc(c.resources)}</small>`).addTo(map)});map.on('mouseleave','dispatch-centers',()=>{map.getCanvas().style.cursor='';incidentHoverPopup?.remove();incidentHoverPopup=null})}catch(error){$('#map').innerHTML=`<div class="empty" style="margin-top:80px"><b>ไม่สามารถโหลดแผนที่ได้</b><br>${esc(error.message)}<br>รายการเหตุด้านซ้ายยังใช้งานได้</div>`}}
-$('#search').oninput=()=>renderAll(false);$('#priorityFilter').onchange=()=>renderAll(true);$('#taxonomyFilter').onchange=()=>renderAll(true);document.querySelectorAll('.mode button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.mode button').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.mode=b.dataset.mode;renderAll(false)});document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');state.level=b.dataset.level;state.area=null;renderAll(false)});$('#resetArea').onclick=()=>{state.area=null;renderAll(true)};$('#fitButton').onclick=()=>fit();$('#clearButton').onclick=()=>{$('#search').value='';$('#priorityFilter').value='';$('#taxonomyFilter').value='';state.area=null;renderAll(true)};$('#themeButton').onclick=()=>setMapTheme(state.mapTheme==='dark'?'light':'dark');$('#areaPlanButton').onclick=openResourceAgent;$('#closeDetails').onclick=()=>$('#details').classList.remove('open');renderAll(false);initMap();
+const areasByName = new Map(JSON.parse($('#district-resource-data').textContent).map(area => [area.name, area]));
+const areaGeometry = JSON.parse($('#area-geometry-data').textContent);
+const plannedRoads = JSON.parse($('#plan-route-data').textContent);
+let areaPopup;
+function areaUrl(area) {
+ const params = new URLSearchParams({amphoe: area.amphoe});
+ if (area.tambon) params.set('tambon', area.tambon);
+ return '?' + params;
+}
+function showShortages(area, location) {
+ const shortages = area.needs.filter(row => row.shortage > 0);
+ const info = shortages.length
+  ? '<ul>' + shortages.map(row => `<li>${esc(row.resource)} ขาด <b>${row.shortage} ${esc(row.unit)}</b></li>`).join('') + '</ul>'
+  : (area.needs.length ? '<p>สต็อกในพื้นที่ครอบคลุมความต้องการที่บันทึกไว้</p>' : '<p>ยังไม่มีความต้องการที่บันทึกไว้</p>');
+ areaPopup?.remove();
+ areaPopup = new maplibregl.Popup({closeButton:false, closeOnClick:false, offset:12})
+  .setLngLat(location).setHTML(`<strong>${esc(area.name)}</strong>${info}`).addTo(map);
+}
+function setRouteLayer(roads){
+ const features=roads.map(road=>({type:'Feature',geometry:{type:'LineString',coordinates:road.geometry},properties:{stage:road.stage||'province',amphoe:road.amphoe||''}}));
+ const data={type:'FeatureCollection',features};
+ if(!map.getSource('province-routes'))map.addSource('province-routes',{type:'geojson',data});else map.getSource('province-routes').setData(data);
+ if(!map.getLayer('province-routes'))map.addLayer({id:'province-routes',type:'line',source:'province-routes',paint:{'line-color':'#114b9b','line-width':4,'line-opacity':.9}});
+ if(features.length){const bounds=new maplibregl.LngLatBounds();for(const road of roads)for(const point of road.geometry)bounds.extend(point);if(!bounds.isEmpty())map.fitBounds(bounds,{padding:{top:140,bottom:100,left:70,right:420},maxZoom:11.5,duration:800})}
+}
+function installAreaLayers(){
+ map.addSource('planning-areas', {type:'geojson', data:areaGeometry});
+ map.addLayer({id:'planning-areas', type:'fill', source:'planning-areas', paint:{
+  'fill-color':['case',['>',['get','shortage'],0],'#da7540','#3c829c'], 'fill-opacity':0.24,
+ }});
+ map.addLayer({id:'planning-boundaries', type:'line', source:'planning-areas', paint:{'line-color':'#336377', 'line-width':1}});
+ const districts = JSON.parse($('#district-geometry-data').textContent);
+ const tambons = JSON.parse($('#tambon-context-data').textContent);
+ map.addSource('tambon-context', {type:'geojson', data:tambons});
+ map.addLayer({id:'tambon-context',type:'line',source:'tambon-context',minzoom:8,
+  paint:{'line-color':'#6c94aa','line-width':0.8,'line-opacity':0.65}});
+ map.addSource('district-outline', {type:'geojson', data:districts});
+ map.addLayer({id:'district-outline',type:'line',source:'district-outline',
+  paint:{'line-color':state.mapTheme==='dark'?'#aad8f5':'#20577d','line-width':2.6}});
+ const points={type:'FeatureCollection',features:[...areasByName.values()].filter(area=>area.point).map(area=>({
+  type:'Feature',geometry:{type:'Point',coordinates:area.point},properties:{name:area.name,amphoe:area.amphoe,tambon:area.tambon||'',shortage:area.needs.filter(row=>row.shortage>0).length},
+ }))};
+ map.addSource('area-label-points',{type:'geojson',data:points});
+ map.addLayer({id:'area-labels',type:'symbol',source:'area-label-points',layout:{
+  'text-field':['get','name'],'text-font':['Open Sans Semibold','Arial Unicode MS Regular'],
+  'text-size':['interpolate',['linear'],['zoom'],7,10,9,12,11,14,13,16],
+  'text-offset':[0,1.05],'text-anchor':'top','text-max-width':9,
+  'text-allow-overlap':false,'text-ignore-placement':false,'symbol-sort-key':['-', ['get','shortage']],
+ },paint:{
+  'text-color':state.mapTheme==='dark'?'#fff':'#152657',
+  'text-halo-color':state.mapTheme==='dark'?'#17314c':'#fff','text-halo-width':2.2,'text-halo-blur':0.2,
+ }});
+ map.addSource('tambon-label-points',{type:'geojson',data:{
+  type:'FeatureCollection',features:tambons.features.filter(feature=>feature.properties.point).map(feature=>({
+   type:'Feature',geometry:{type:'Point',coordinates:feature.properties.point},properties:feature.properties,
+  })),
+ }});
+ map.addLayer({id:'tambon-context-labels',type:'symbol',source:'tambon-label-points',minzoom:10,layout:{
+  'text-field':['concat','ต.', ['get','name']],'text-size':11,'text-padding':5,'text-allow-overlap':false,
+  'text-font':['Open Sans Semibold','Arial Unicode MS Regular'],
+ },paint:{
+  'text-color':state.mapTheme==='dark'?'#dcecf7':'#294965',
+  'text-halo-color':state.mapTheme==='dark'?'#17314c':'#fff','text-halo-width':1.5,
+ }},'area-labels');
+ if(plannedRoads.length)setRouteLayer(plannedRoads);
+}
+async function watchPlan(){
+ const status=$('#planStatus');if(!status||status.dataset.state==='READY'||status.dataset.state==='FAILED')return;
+ const text=status.querySelector('span');
+ try{
+  const response=await fetch(status.dataset.url,{headers:{'Accept':'application/json'}});if(!response.ok)throw Error('อ่านสถานะแผนไม่ได้');
+  const data=await response.json();status.dataset.state=data.state;
+  if(data.state==='READY'){
+   text.textContent=data.routes.length?'เส้นทางจากแผนที่คำนวณแล้ว':'คำนวณแผนเสร็จแล้ว';
+   const link=document.createElement('a');link.className='plan-document-link';link.href=status.dataset.documentUrl;link.textContent='ดูร่างเอกสาร';status.appendChild(link);
+   if(data.routes.length){plannedRoads.splice(0,plannedRoads.length,...data.routes);if(map?.isStyleLoaded())setRouteLayer(data.routes)}
+   return;
+  }
+  if(data.state==='FAILED'){text.textContent=data.error||'คำนวณไม่สำเร็จ ลองร่างใหม่ได้';return}
+  text.textContent=data.state==='RUNNING'?'Agent และ Optimization กำลังคำนวณแผน…':'กำลังรอเริ่มคำนวณแผน…';
+ }catch(error){text.textContent='กำลังเชื่อมต่อสถานะการคำนวณ…'}
+ window.setTimeout(watchPlan,2000);
+}
+function addDistrictPins(){
+ if (reportsTab) {
+  map.on('click', 'incident-points', event => selectIncident(Number(event.features[0].properties.id)));
+  map.once('load', () => fit());
+  return;
+ }
+ map.on('style.load',installAreaLayers);
+ map.on('click','incident-points',event=>selectIncident(Number(event.features[0].properties.id)));
+ map.on('mousemove','planning-areas',event=>{
+  const area=areasByName.get(event.features?.[0]?.properties?.name);
+  if(area){map.getCanvas().style.cursor='pointer';showShortages(area,event.lngLat);}
+ });
+ map.on('mouseleave','planning-areas',()=>{map.getCanvas().style.cursor='';areaPopup?.remove();});
+ map.on('click','planning-areas',event=>{
+  const area=areasByName.get(event.features?.[0]?.properties?.name);
+  if(area && !{{ tambon|yesno:'true,false' }}) location.assign(areaUrl(area));
+ });
+ map.on('click','area-labels',event=>{
+  const props=event.features?.[0]?.properties;const area=props&&areasByName.get(props.name);
+  if(area&&!{{ tambon|yesno:'true,false' }})location.assign(areaUrl(area));
+ });
+ map.on('mouseenter','area-labels',event=>{
+  const area=areasByName.get(event.features?.[0]?.properties?.name);
+  if(area){map.getCanvas().style.cursor='pointer';showShortages(area,event.lngLat)}
+ });
+ map.on('mouseleave','area-labels',()=>{map.getCanvas().style.cursor='';areaPopup?.remove()});
+ map.once('load', fitPlanningArea);
+}
+function fitPlanningArea() {
+ if (!map) return;
+ const bounds = new maplibregl.LngLatBounds();
+ for (const feature of areaGeometry.features)
+  for (const polygon of feature.geometry.coordinates)
+   for (const point of polygon[0]) bounds.extend(point);
+ for (const road of plannedRoads) for (const point of road.geometry) bounds.extend(point);
+ if (!bounds.isEmpty()) map.fitBounds(bounds, {padding:45, maxZoom:12, duration:0});
+}
+function initMap(){try{if(typeof maplibregl==='undefined')throw Error('MapLibre library unavailable');updateThemeUI();map=new maplibregl.Map({container:'map',style:mapStyles[state.mapTheme],center:[100.53,7.19],zoom:8.5});addDistrictPins();map.addControl(new maplibregl.NavigationControl(),'bottom-right');map.on('style.load',installIncidentLayer);map.on('mouseenter','incident-points',event=>{map.getCanvas().style.cursor='help';const id=Number(event.features[0].properties.id),i=allIncidents.find(x=>x.id===id);if(!i)return;incidentHoverPopup?.remove();incidentHoverPopup=new maplibregl.Popup({offset:12,closeButton:false,closeOnClick:false}).setLngLat(event.features[0].geometry.coordinates).setHTML(`<div class="incident-tooltip"><b>#${i.id} · ${esc(i.taxonomy?.name||i.problem||'เหตุการณ์')}</b><span class="priority" style="background:${priorityColors[i.priority]}">${i.priority}</span><small>${esc(i.problem)}</small><small>ต.${esc(i.tambon)} · อ.${esc(i.amphoe)}</small></div>`).addTo(map)});map.on('mouseleave','incident-points',()=>{map.getCanvas().style.cursor='';incidentHoverPopup?.remove();incidentHoverPopup=null});map.on('click','resource-centers',event=>{const c=event.features[0].properties,items=JSON.parse(c.resources||'[]');new maplibregl.Popup({offset:14}).setLngLat(event.features[0].geometry.coordinates).setHTML(`<b>ศูนย์กระจายทรัพยากร</b><br><small>${esc(c.tambons)} · ${esc(c.amphoes)}</small><br>${items.map(x=>`${esc(x.name)}: <b>${x.quantity}</b>`).join('<br>')}<br><b>รวม ${c.total_stock} หน่วย</b>`).addTo(map)});map.on('mouseenter','resource-centers',()=>map.getCanvas().style.cursor='pointer');map.on('mouseleave','resource-centers',()=>map.getCanvas().style.cursor='');map.on('mouseenter','dispatch-centers',event=>{map.getCanvas().style.cursor='help';const c=event.features[0].properties;incidentHoverPopup?.remove();incidentHoverPopup=new maplibregl.Popup({offset:20,closeButton:false,closeOnClick:false}).setLngLat(event.features[0].geometry.coordinates).setHTML(`<b>R · ศูนย์ต้นทางที่ใช้ในแผน</b><br><small>${c.trips} เที่ยวส่งกำลัง</small><br><small>${esc(c.resources)}</small>`).addTo(map)});map.on('mouseleave','dispatch-centers',()=>{map.getCanvas().style.cursor='';incidentHoverPopup?.remove();incidentHoverPopup=null})}catch(error){$('#map').innerHTML=`<div class="empty" style="margin-top:80px"><b>ไม่สามารถโหลดแผนที่ได้</b><br>${esc(error.message)}<br>รายการเหตุด้านซ้ายยังใช้งานได้</div>`}}
+function updateReportAreas() {
+ const province = $('#reportProvince'), district = $('#reportDistrict'), tambon = $('#reportTambon');
+ function options(select, values, label) {
+  const previous = select.value;
+  const names = [...new Set(values.filter(Boolean))].sort((a,b) => a.localeCompare(b, 'th'));
+  select.replaceChildren(new Option(label, ''), ...names.map(name => new Option(name, name)));
+  select.value = names.includes(previous) ? previous : '';
+ }
+ options(province, allIncidents.map(provinceOf), 'ทุกจังหวัดในพื้นที่รับผิดชอบ');
+ const provincialRows = allIncidents.filter(i => !province.value || provinceOf(i) === province.value);
+ options(district, provincialRows.map(i => i.amphoe), 'ทุกอำเภอ');
+ options(tambon, provincialRows.filter(i => !district.value || i.amphoe === district.value).map(i => i.tambon), 'ทุกตำบล');
+}
 
-// The mobile sheet is a view control; filtering still uses the existing handlers.
-const sheetHandle = document.getElementById('sheetHandle');
-sheetHandle.addEventListener('click', () => {
-    const expanded = document.getElementById('sheet').classList.toggle('expanded');
-    sheetHandle.setAttribute('aria-expanded', String(expanded));
-    sheetHandle.setAttribute('aria-label', expanded ? 'ย่อรายการเหตุ' : 'ขยายรายการเหตุ');
+if (reportsTab) {
+ updateReportAreas();
+ $('#search').oninput = () => renderAll();
+ for (const id of ['priorityFilter', 'taxonomyFilter']) $('#' + id).onchange = () => renderAll(true);
+ for (const id of ['reportProvince', 'reportDistrict', 'reportTambon']) {
+  $('#' + id).onchange = () => {
+   if (id === 'reportProvince') $('#reportDistrict').value = '';
+   if (id !== 'reportTambon') $('#reportTambon').value = '';
+   updateReportAreas();
+   renderAll(true);
+  };
+ }
+ $('#clearButton').onclick = () => {
+  for (const id of ['search', 'priorityFilter', 'taxonomyFilter', 'reportProvince', 'reportDistrict', 'reportTambon']) $('#' + id).value = '';
+  updateReportAreas();
+  renderAll(true);
+ };
+ $('#sheetHandle').onclick = () => {
+  const expanded = $('#sheet').classList.toggle('expanded');
+  $('#sheetHandle').setAttribute('aria-expanded', String(expanded));
+ };
+ $('#criticalKpiBtn').onclick = () => {
+  const priority = $('#priorityFilter');
+  priority.value = priority.value === 'CRITICAL' ? '' : 'CRITICAL';
+  renderAll(true);
+ };
+}
+document.querySelectorAll('.mode button').forEach(button => {
+ button.onclick = () => {
+  document.querySelectorAll('.mode button').forEach(item => item.classList.toggle('active', item === button));
+  state.mode = button.dataset.mode;
+  renderAll();
+ };
 });
-document.getElementById('criticalKpiBtn').addEventListener('click', () => {
-    const priority = document.getElementById('priorityFilter');
-    priority.value = priority.value === 'CRITICAL' ? '' : 'CRITICAL';
-    priority.dispatchEvent(new Event('change'));
-});
+$('#fitButton').onclick = () => reportsTab ? fit() : fitPlanningArea();
+$('#themeButton').onclick = () => setMapTheme(state.mapTheme === 'dark' ? 'light' : 'dark');
+$('#closeDetails').onclick = () => $('#details').classList.remove('open');
+renderAll();
+initMap();
+watchPlan();
 </script>{% endblock %}

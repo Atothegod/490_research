@@ -8,6 +8,9 @@ import requests
 from ..v1.service import distance_km
 
 
+ROAD_SNAP_LIMIT_METERS = 500
+
+
 @dataclass(frozen=True)
 class RoadCost:
     seconds: int
@@ -61,6 +64,7 @@ def _read_block(session, base_url, starts, ends, block, costs):
             "sources": ";".join(map(str, range(len(starts)))),
             "destinations": ";".join(map(str, range(len(starts), len(starts) + len(ends)))),
             "annotations": "duration,distance",
+            "radiuses": ";".join([str(ROAD_SNAP_LIMIT_METERS)] * (len(starts) + len(ends))),
         },
         timeout=5,
         allow_redirects=False,
@@ -101,25 +105,33 @@ def _read_block(session, base_url, starts, ends, block, costs):
     costs.update(results)
 
 
-def road_route(start_lon, start_lat, end_lon, end_lat):
+def road_route(start_lon, start_lat, end_lon, end_lat, *, base_url=None):
     fallback_distance = distance_km(start_lat, start_lon, end_lat, end_lon)
     fallback = {
         "distance_km": round(fallback_distance, 2), "duration_minutes": None,
         "geometry": [[float(start_lon), float(start_lat)], [float(end_lon), float(end_lat)]],
         "source": "STRAIGHT_LINE",
     }
-    base = os.getenv("OSRM_BASE_URL", "https://router.project-osrm.org").rstrip("/")
+    base = (base_url or os.getenv("OSRM_BASE_URL", "https://router.project-osrm.org")).rstrip("/")
+    url = f"{base}/route/v1/driving/{float(start_lon)},{float(start_lat)};{float(end_lon)},{float(end_lat)}"
+    params = {"overview": "simplified" if base_url else "full", "geometries": "geojson", "steps": "false"}
     try:
-        response = requests.get(
-            f"{base}/route/v1/driving/{float(start_lon)},{float(start_lat)};{float(end_lon)},{float(end_lat)}",
-            params={"overview": "full", "geometries": "geojson", "steps": "false"}, timeout=5,
-        )
+        if base_url:
+            params["radiuses"] = f"{ROAD_SNAP_LIMIT_METERS};{ROAD_SNAP_LIMIT_METERS}"
+            with requests.Session() as session:
+                session.trust_env = False
+                response = session.get(url, params=params, timeout=5, allow_redirects=False)
+        else:
+            response = requests.get(url, params=params, timeout=5)
         response.raise_for_status()
         route = (response.json().get("routes") or [])[0]
+        geometry = route["geometry"]["coordinates"]
+        if len(geometry) < 2:
+            return fallback
         return {
             "distance_km": round(route["distance"] / 1000, 2),
             "duration_minutes": round(route["duration"] / 60, 1),
-            "geometry": route["geometry"]["coordinates"], "source": "OSRM",
+            "geometry": geometry, "source": "OSRM",
         }
     except (requests.RequestException, KeyError, IndexError, TypeError, ValueError):
         return fallback

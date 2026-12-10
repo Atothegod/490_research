@@ -1,5 +1,6 @@
 import json
 import os
+import re
 
 import dspy
 
@@ -33,37 +34,53 @@ class PlanReviewSignature(dspy.Signature):
     review: PlanReview = dspy.OutputField()
 
 
-def _lm():
+class ProvincialDemandSignature(DemandExtractionSignature):
+    """สกัดข้อมูลความต้องการเพื่อร่างแผนจังหวัดจากข้อมูลที่ผู้แจ้งระบุไว้
+    ใช้ชนิดและหน่วยในรายการทรัพยากร บันทึกเฉพาะจำนวนที่มีหลักฐานว่าขอจริง
+    หากมีหลายรายการหรือจำนวนไม่ชัด ให้คืนรายการว่างเพื่อให้เจ้าหน้าที่ตรวจสอบ
+    คืน incident_id เดิมและเหตุผลสั้น ๆ จากรายงาน ห้ามยกระดับความเร่งด่วนจากการเดา
+    """
+
+
+def _lm(*, bounded=False):
     key = os.getenv("GEMINI_API_KEY", "").strip()
     if not key:
         return None
-    return dspy.LM(os.getenv("GEMINI_MODEL", "gemini/gemini-2.5-flash"), api_key=key, temperature=0)
+    limits = {"timeout": 15, "num_retries": 0} if bounded else {}
+    return dspy.LM(os.getenv("GEMINI_MODEL", "gemini/gemini-2.5-flash"), api_key=key, temperature=0, **limits)
 
 
-def extract_assessments(incidents):
-    lm = _lm()
+def extract_assessments(incidents, *, for_province=False):
+    lm = _lm(bounded=for_province)
     if not lm:
         raise RuntimeError("GEMINI_API_KEY is not configured")
-    payload = [{
-        "incident_id": row.id, "problem": row.problem, "reported_priority": row.priority,
-        "vulnerable_people": row.vulnerable_people, "location": row.location,
-        "tambon": row.tambon, "amphoe": row.amphoe,
-        "problem_desc": row.problem_desc, "explicit_request": row.explicit_request,
-        "affected_people": row.affected_people, "access_constraints": row.access_constraints,
-        "inferred_resource": row.inferred_resource, "qty_needed": row.qty_needed,
-    } for row in incidents]
+    payload = []
+    for row in incidents:
+        item = {
+            "incident_id": row.id, "problem": row.problem, "reported_priority": row.priority,
+            "tambon": row.tambon, "amphoe": row.amphoe, "explicit_request": row.explicit_request,
+            "affected_people": row.affected_people, "access_constraints": row.access_constraints,
+            "inferred_resource": row.inferred_resource, "qty_needed": row.qty_needed,
+        }
+        if for_province:
+            for field in ("problem", "explicit_request"):
+                item[field] = re.sub(r"\+?\d(?:[\d .()-]{6,}\d)", "[ปกปิดเบอร์ติดต่อ]", item[field] or "")
+        else:
+            item.update(vulnerable_people=row.vulnerable_people, location=row.location,
+                        problem_desc=row.problem_desc)
+        payload.append(item)
     catalog = {**dict.fromkeys(LEGACY_RESOURCE_TYPES, "หน่วย"), **RESOURCE_CATALOG}
     catalog.update({kind: "หน่วยตามรายงาน" for kind in sorted(CARGO_TYPES - catalog.keys())})
     with dspy.context(lm=lm):
-        result = dspy.Predict(DemandExtractionSignature)(
+        result = dspy.Predict(ProvincialDemandSignature if for_province else DemandExtractionSignature)(
             incidents_json=json.dumps(payload, ensure_ascii=False),
             resource_catalog=json.dumps(catalog, ensure_ascii=False),
         )
     return [IncidentAssessment.model_validate(x) for x in result.assessments]
 
 
-def review_plan(plan_payload):
-    lm = _lm()
+def review_plan(plan_payload, *, bounded=False):
+    lm = _lm(bounded=bounded)
     if not lm:
         raise RuntimeError("GEMINI_API_KEY is not configured")
     with dspy.context(lm=lm):

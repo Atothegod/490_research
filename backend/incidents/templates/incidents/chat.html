@@ -560,7 +560,7 @@ async function sendMessage(confirmedSummary, resume = false) {
     busy = true;
     $('sendBtn').disabled = true;
     const pin = chat.pin;
-    const message = !pin && chat.pendingReport ? `${chat.pendingReport}\n${text}` : text;
+    const message = resume && chat.conversationId ? 'ส่งหมุดจุดเกิดเหตุแล้ว' : text;
     if (!resume) chat.messages.push({role: 'user', content: text});
     if (chat.title === 'แชตใหม่') chat.title = text.slice(0, 40);
     if (!confirmedSummary && !resume) input.value = '';
@@ -582,13 +582,13 @@ async function sendMessage(confirmedSummary, resume = false) {
         });
         const data = await readChatReply(response, activity);
         if (!response.ok) throw Error(data.error || 'เกิดข้อผิดพลาด');
+        chat.conversationId = data.conversation_id;
         if (data.action === 'choose_location') {
-            chat.pendingReport = message;
+            if (!confirmedSummary) chat.pendingReport = text;
             requestIncidentLocation(chat, data.reply);
             return false;
         }
         if (resume) delete chat.pendingReport;
-        chat.conversationId = data.conversation_id;
         if (data.incident_id) {
             chat.incident = {id: data.incident_id, case_reference: data.case_reference,
                 status: data.incident_status, priority: data.priority};

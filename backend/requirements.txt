@@ -4,3 +4,4 @@ dspy>=2.6,<4.0
 pydantic>=2.9,<3.0
 requests>=2.32,<3.0
 ortools==9.15.6755
+Shapely>=2.0,<3

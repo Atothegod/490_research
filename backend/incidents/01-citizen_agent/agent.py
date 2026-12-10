@@ -1,6 +1,6 @@
 import json
 import os
-from typing import List, Literal, Optional
+from typing import Dict, List, Literal, Optional
 
 import dspy
 
@@ -22,6 +22,11 @@ class DisasterAgentSignature(dspy.Signature):
     3. ใช้ข้อมูลพื้นที่จาก local_context ตามคำแนะนำใน recommendation_guidance
        ถ้าเป็นการขอข้อมูลทั่วไปโดยไม่มีการแจ้งเหตุจริง ให้ตั้ง reports_incident เป็น false
        ถ้ามีเคสบันทึกแล้ว ให้ตอบคำถามล่าสุดโดยใช้ข้อมูลเคสนั้น
+       สกัดข้อเท็จจริงเฉพาะเหตุเดียวกับเคสที่บันทึกไว้ ถ้ายังไม่มีเคส ให้ใช้เหตุที่กำลังรับแจ้ง
+       หากข้อความล่าสุดแจ้งเหตุใหม่ที่ไม่เกี่ยวกับเคสเดิม ให้ตั้ง starts_new_incident เป็น true
+       ถ้าเป็นการแก้รายละเอียดของเหตุเดิม ให้ใช้ข้อมูลแก้ไขล่าสุดเมื่อขัดกัน
+       อย่าใช้คำถามหรือคำแนะนำของผู้ช่วยเป็นหลักฐาน และอย่านับรวมข้อความที่เล่าซ้ำ
+       เมื่อส่งหมุดจุดเกิดเหตุที่เลือกเอง ให้ใช้หมุดนั้น เว้นแต่ผู้แจ้งระบุว่าเป็นคนละจุด
        การตอบรับสั้น ๆ หรือถามน้ำ ศูนย์ หรือการเดินทางอย่างเดียวไม่ใช่การแก้เคส
        อย่าทวนคำแนะนำเดิมหรืออ้างว่ามีเจ้าหน้าที่ออกปฏิบัติงานถ้าไม่มีสถานะยืนยัน
     """
@@ -36,11 +41,18 @@ class DisasterAgentSignature(dspy.Signature):
     recommendation_guidance: str = dspy.InputField(desc="ข้อกำหนดสำหรับการตอบคำถามโดยใช้ข้อมูลพื้นที่")
 
     reports_incident: bool = dspy.OutputField(desc="true เมื่อแจ้งเหตุจริงหรือให้ข้อมูลเพิ่มในเคส false เมื่อถามข้อมูลอย่างเดียว")
+    starts_new_incident: bool = dspy.OutputField(desc="true เฉพาะเมื่อมีเคสบันทึกแล้วและข้อความล่าสุดแจ้งเหตุใหม่ที่ไม่เกี่ยวกับเคสเดิม")
     problem: str = dspy.OutputField(desc="ข้อความสรุปสถานการณ์ทางกายภาพที่เกิดขึ้นจริงเพียงข้อความเดียว")
     vulnerable_people: List[str] = dspy.OutputField(desc="รายชื่อ/รายละเอียดกลุ่มเปราะบางที่ผู้ใช้ยืนยันเท่านั้น; ไม่มีให้คืน []")
     is_same_as_login_location: bool = dspy.OutputField(desc="จุดเกิดเหตุอยู่ที่พิกัดที่ส่งมา หรือยังไม่มีข้อมูลว่าต่างจากพิกัดนั้น")
     location: Optional[str] = dspy.OutputField(desc="จุดสังเกตหรือที่อยู่จุดเกิดเหตุที่ผู้แจ้งพิมพ์ไว้ เช่น ชื่อซอยหรืออาคาร ใช้เฉพาะข้อมูลจากผู้แจ้งและคืน null เมื่อไม่มีข้อมูล")
     priority: Literal["CRITICAL", "HIGH", "MEDIUM", "LOW"] = dspy.OutputField(desc="ระดับความเร่งด่วน")
+    affected_people: Optional[int] = dspy.OutputField(desc="จำนวนผู้ได้รับผลกระทบทั้งหมดที่ผู้แจ้งระบุชัดเจน ไม่ทราบให้คืน null")
+    vulnerable_groups: Dict[str, int] = dspy.OutputField(desc="จำนวนที่ผู้แจ้งระบุชัดเจน แยกตามกลุ่ม เช่น ผู้สูงอายุ เด็ก ผู้พิการ ผู้ป่วยติดเตียง ผู้บาดเจ็บ ไม่ทราบให้คืน {}")
+    explicit_request: Optional[str] = dspy.OutputField(desc="สิ่งที่ผู้แจ้งขอจริง รวมรายละเอียดจำนวนถ้าระบุ สรุปไม่เกิน 120 ตัวอักษร ไม่ได้ขอให้คืน null")
+    access_constraints: List[Literal["CONSTRAINT_NO_TRUCK", "CONSTRAINT_NO_ROAD", "CONSTRAINT_ROAD_CLOSED"]] = dspy.OutputField(
+        desc="ข้อจำกัดที่ผู้แจ้งยืนยัน: รถบรรทุกเข้าไม่ได้ ไม่มีทางถนน หรือถนนปิด ตามลำดับ ไม่ทราบให้คืน []"
+    )
     inferred_resource: Optional[str] = dspy.OutputField(desc="ชนิดทรัพยากรหลักตามชื่อใน catalog เท่านั้น ไม่มีที่เหมาะสมให้คืน null")
     qty_needed: Optional[int] = dspy.OutputField(desc="จำนวนทรัพยากรตามหน่วยใน catalog หากข้อมูลไม่พอให้คืน null ห้ามใช้จำนวนคนแทนจำนวนอุปกรณ์")
     agent_reply: str = dspy.OutputField(desc="คำตอบสั้น สุภาพ ถามทีละคำถาม; ถ้ายังไม่ทราบกลุ่มเปราะบางให้ถามเรื่องนี้ก่อนปิดรับแจ้ง")
@@ -134,14 +146,52 @@ def run_agent(*, current_time: str, history: str, message: str, lat: Optional[fl
         )
 
 
-def resource_fields(result):
+def _known_count(value):
+    return type(value) is int and 0 <= value <= 2147483647
+
+
+def intake_fields(result, existing=None):
+    fields = {}
+    for field in ("affected_people", "explicit_request", "vulnerable_groups", "access_constraints"):
+        value = getattr(result, field, None)
+        if field == "affected_people" and _known_count(value):
+            fields[field] = value
+        elif field == "explicit_request" and isinstance(value, str) and value.strip():
+            fields[field] = value.strip()[:120]
+        elif field == "vulnerable_groups" and isinstance(value, dict):
+            counts = {name: count for name, count in value.items() if name.strip() and _known_count(count)}
+            if counts:
+                fields[field] = {**(existing.vulnerable_groups if existing else {}), **counts}
+        elif field == "access_constraints" and isinstance(value, list):
+            codes = {"CONSTRAINT_NO_TRUCK", "CONSTRAINT_NO_ROAD", "CONSTRAINT_ROAD_CLOSED"}
+            valid = [code for code in value if isinstance(code, str) and code in codes]
+            if valid:
+                fields[field] = list(dict.fromkeys(valid))
+
     kind = getattr(result, "inferred_resource", None)
-    if not isinstance(kind, str) or kind not in RESOURCE_CATALOG:
-        return {}
-    quantity = getattr(result, "qty_needed", None)
-    if type(quantity) is not int or not 1 <= quantity <= 2147483647:
-        quantity = None
-    return {"inferred_resource": kind, "qty_needed": quantity}
+    if isinstance(kind, str) and kind in RESOURCE_CATALOG:
+        fields["inferred_resource"] = kind
+        quantity = getattr(result, "qty_needed", None)
+        if _known_count(quantity):
+            fields["qty_needed"] = quantity
+        elif existing and existing.inferred_resource != kind:
+            fields["qty_needed"] = None
+    elif fields.get("access_constraints") and not (
+        fields.get("explicit_request") or (existing and (existing.explicit_request or existing.inferred_resource))
+    ):
+        fields["qty_needed"] = 0
+    return fields
+
+
+def reported_text(conversation):
+    return "\n".join(conversation.messages.filter(role="user").order_by("pk").values_list("content", flat=True))
+
+
+def intake_history(previous, raw_report, existing=None):
+    saved = (f"เคสเดิมที่บันทึกแล้ว: {existing.problem}\nจุดเกิดเหตุเดิม: {existing.location}\n"
+             if existing else "")
+    recent = "\n".join(f"{item.role}: {item.content}" for item in previous)
+    return f"{saved}ข้อความจากผู้แจ้งในเคสนี้ตามลำดับ:\n{raw_report}\n\nบทสนทนาล่าสุด:\n{recent}"
 
 
 def summarize_status(status, public_note):

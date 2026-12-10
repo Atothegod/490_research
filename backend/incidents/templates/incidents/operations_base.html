@@ -1,0 +1,26 @@
+{% extends 'incidents/index.html' %}
+{% load static %}
+{% block title %}แผนจังหวัดสงขลา{% endblock %}
+{% block head %}
+  <link rel="stylesheet" href="{% static 'incidents/operations.css' %}?v=dashboard-workflow">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+  <script defer src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script>
+  <script defer src="{% static 'incidents/operations-map.js' %}"></script>
+{% endblock %}
+{% block header_nav %}
+  <nav class="nav" aria-label="หน้าปฏิบัติการ">
+    {% if assignment %}
+      <a class="plans-link active" href="{% url 'dashboard' %}">Dashboard</a>
+      <a class="plans-link" href="{% url 'dashboard' %}?tab=inventory">Single Source of Truth</a>
+      <a class="plans-link" href="{% url 'dashboard' %}?tab=documents">เอกสาร</a>
+      <form class="operation-logout" method="post" action="{% url 'dashboard_logout' %}">
+        {% csrf_token %}<button type="submit">ออกจากระบบ</button>
+      </form>
+    {% endif %}
+  </nav>
+{% endblock %}
+{% block content %}
+  <div class="frame">
+    {% block operations_content %}{% endblock %}
+  </div>
+{% endblock %}

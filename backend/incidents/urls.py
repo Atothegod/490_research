@@ -8,7 +8,6 @@ urlpatterns = [
     path("logout/", access.logout, name="portal_logout"),
     path("", include("incidents.01-citizen_agent.urls")),
     path("", include("incidents.02-resource_agent.urls")),
-    path("dashboard/", views.dashboard, name="dashboard"),
     path("shelters/", views.shelters, name="shelters"),
     path("shelter-logo.png", views.shelter_logo, name="shelter_logo"),
     path("shelter-logo.svg", views.shelter_logo, name="shelter_logo_svg"),

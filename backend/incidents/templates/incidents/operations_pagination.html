@@ -1,0 +1,7 @@
+{% if items.has_other_pages %}
+  <nav class="pagination" aria-label="หน้ารายการ">
+    {% if items.has_previous %}<a href="?amphoe={{ amphoe|urlencode }}&amp;tambon={{ tambon|urlencode }}&amp;{{ page_key }}={{ items.previous_page_number }}">ก่อนหน้า</a>{% endif %}
+    <span>หน้า {{ items.number }} / {{ items.paginator.num_pages }}</span>
+    {% if items.has_next %}<a href="?amphoe={{ amphoe|urlencode }}&amp;tambon={{ tambon|urlencode }}&amp;{{ page_key }}={{ items.next_page_number }}">ถัดไป</a>{% endif %}
+  </nav>
+{% endif %}

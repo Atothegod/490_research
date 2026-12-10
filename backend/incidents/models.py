@@ -1,6 +1,7 @@
 import uuid
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db import models
 from django.utils import timezone
@@ -83,6 +84,7 @@ class Resource(models.Model):
     area_location = models.TextField(blank=True)
     coordinator_contact = models.TextField(blank=True)
     mock_coordinates = models.BooleanField(default=False)
+    provincial_stock = models.BooleanField(default=False, verbose_name="สต็อกส่วนกลางจังหวัด")
     quantity = models.PositiveIntegerField(default=0)
     status = models.TextField()
     latitude = models.DecimalField(max_digits=10, decimal_places=7, null=True, blank=True)
@@ -263,9 +265,98 @@ class ResourcePlanDraft(models.Model):
         APPROVED = "APPROVED", "อนุมัติแล้ว"
         CLOSED = "CLOSED", "ปิดแผน"
 
+    class JobState(models.TextChoices):
+        READY = "READY", "พร้อมตรวจ"
+        QUEUED = "QUEUED", "รอคำนวณ"
+        RUNNING = "RUNNING", "กำลังคำนวณ"
+        FAILED = "FAILED", "คำนวณไม่สำเร็จ"
+
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
     created_at = models.DateTimeField(auto_now_add=True)
     payload = models.JSONField()
+    province = models.CharField(max_length=120, blank=True)
+    district = models.CharField(max_length=120, blank=True)
+    parent = models.ForeignKey("self", null=True, blank=True, on_delete=models.PROTECT)
+    job_state = models.CharField(max_length=10, choices=JobState.choices, default=JobState.READY)
+    started_at = models.DateTimeField(null=True, blank=True)
+    cutoff_at = models.DateTimeField(null=True, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                  on_delete=models.SET_NULL, related_name="created_resource_plans")
+    approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                   on_delete=models.SET_NULL, related_name="approved_resource_plans")
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("province", "district"), condition=(
+                models.Q(job_state__in=("QUEUED", "RUNNING")) & ~models.Q(province="")
+            ), name="one_running_plan_per_province"),
+            models.UniqueConstraint(fields=("province", "district"), condition=(
+                models.Q(status="APPROVED") & ~models.Q(province="")
+            ), name="one_approved_plan_per_province"),
+        ]
+
+
+class OperationsAssignment(models.Model):
+    class Level(models.TextChoices):
+        PROVINCE = "province", "จังหวัด"
+        DISTRICT = "amphoe", "อำเภอ"
+        SUBDISTRICT = "tambon", "ตำบล"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    level = models.CharField(max_length=10, choices=Level.choices)
+    province = models.CharField(max_length=120, default="สงขลา")
+    amphoe = models.CharField(max_length=120, blank=True)
+    tambon = models.CharField(max_length=120, blank=True)
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+
+        if self.level in {self.Level.DISTRICT, self.Level.SUBDISTRICT} and not self.amphoe.strip():
+            raise ValidationError({"amphoe": "กรุณาระบุอำเภอ"})
+        if self.level == self.Level.SUBDISTRICT and not self.tambon.strip():
+            raise ValidationError({"tambon": "กรุณาระบุตำบล"})
+
+
+class ResourcePlanCase(models.Model):
+    draft = models.ForeignKey(ResourcePlanDraft, on_delete=models.CASCADE, related_name="case_results")
+    incident_id = models.PositiveBigIntegerField()
+    reference = models.CharField(max_length=80, blank=True)
+    amphoe = models.CharField(max_length=120, blank=True)
+    tambon = models.CharField(max_length=120, blank=True)
+    priority = models.CharField(max_length=10)
+    reported_at = models.DateTimeField(null=True)
+    outcome = models.CharField(max_length=24)
+    resource = models.CharField(max_length=120, blank=True)
+    unit = models.CharField(max_length=40, blank=True)
+    requested = models.PositiveIntegerField(default=0)
+    allocated = models.PositiveIntegerField(default=0)
+    proposed = models.PositiveIntegerField(default=0)
+    dispatches = models.JSONField(default=list)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("draft", "incident_id"), name="unique_provincial_plan_case")]
+        indexes = [models.Index(fields=("draft", "amphoe", "tambon"), name="plan_case_area_idx")]
+
+
+class ResourcePlanQuota(models.Model):
+    draft = models.ForeignKey(ResourcePlanDraft, on_delete=models.CASCADE, related_name="quotas")
+    amphoe = models.CharField(max_length=120)
+    tambon = models.CharField(max_length=120)
+    stock_id = models.CharField(max_length=20)
+    resource = models.CharField(max_length=120)
+    unit = models.CharField(max_length=40)
+    reserved_quantity = models.PositiveBigIntegerField()
+    allocated_quantity = models.PositiveBigIntegerField()
+    receipt = models.ForeignKey(Resource, null=True, blank=True, on_delete=models.PROTECT)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=("draft", "amphoe", "tambon", "stock_id"),
+                                    name="unique_provincial_stock_quota"),
+            models.CheckConstraint(condition=models.Q(allocated_quantity__lte=models.F("reserved_quantity")),
+                                   name="plan_quota_within_reserved_stock"),
+        ]
 
 
 class AccessReport(models.Model):

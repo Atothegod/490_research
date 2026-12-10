@@ -44,14 +44,31 @@ This loads the same 50 mock incidents and 42 scenario inventory rows as the deve
 
 Run the script against a development database. It upserts the known demo IDs. To also archive the older sample inventory for an exact demo comparison, add `--replace-legacy-resources`. For a controlled comparison, use the recorded incident requirements, keep the Gemini key blank, and use the same Songkhla OSRM road data.
 
+## Songkhla routing and provincial plans
+
+Build the local OSRM road graph and start the dashboard services:
+
+```bash
+bash scripts/setup-songkhla-osrm.sh
+docker compose --profile routing up -d --build backend plan-worker osrm
+```
+
+The setup script downloads the Thailand OpenStreetMap extract from Geofabrik and keeps the
+Songkhla graph in the ignored `.osrm-data/` directory. Django and the worker use
+`http://osrm:5000` inside Compose. Start at `/dashboard/` and create a provincial draft.
+The document shows the provincial allocation to districts, each district's split among tambons,
+and the allocations to cases within each tambon's quota.
+The proposed relay points come from the research notebook's `offices.json` fixture.
+Confirm those points, downstream transport, and road conditions before dispatch.
+
 ## Experimental Resource Agent v2 optimizer
 
 Add these settings to `.env` and rebuild with `docker compose up -d --build backend`.
-Use an approved OSRM Table endpoint reachable from the backend container. The URL below is for a Songkhla OSRM instance already running on the Docker Desktop host.
+Use the local Compose OSRM service or another approved endpoint reachable from the backend container.
 
 ```dotenv
 RESOURCE_V2_OPTIMIZER_ENABLED=1
-RESOURCE_V2_OSRM_URL=http://host.docker.internal:5917
+RESOURCE_V2_OSRM_URL=http://osrm:5000
 ```
 
 Use the same Dashboard scope and incident selection with `RESOURCE_V2_OPTIMIZER_ENABLED=0` for the greedy baseline. Recreate the backend after changing its environment. The existing draft endpoint and review step are shared. For a controlled comparison, reuse the same assessment inputs instead of regenerating them with the LLM.

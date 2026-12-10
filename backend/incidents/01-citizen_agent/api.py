@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 import re
 from datetime import timedelta
@@ -22,11 +23,14 @@ from ..models import Conversation, Incident, Message
 from .agent import (
     DisasterAgentSignature,
     execute_location_tools, plan_location_tools, public_tool_activity,
-    resource_fields, run_agent,
+    intake_fields, intake_history, reported_text, run_agent,
 )
 from .line import handle_line_webhook
 from .answer_checks import CHECK_LABELS, summarize_check
 from .recommendations import GUIDANCE, TOOL_DESCRIPTIONS, LocalRecommendations
+
+
+logger = logging.getLogger(__name__)
 
 
 @require_role("citizen")
@@ -71,6 +75,7 @@ def voice_token(request):
             "เปิดสายครั้งเดียวว่า ‘สวัสดีค่ะ นทีเป็นผู้ช่วยรับแจ้งเหตุค่ะ’ "
             "แล้วถามเรื่องที่ยังขาด เช่น ‘ขอทราบว่าเกิดเหตุอะไรขึ้นคะ’ "
             "ถามว่าเกิดอะไรขึ้นและต้องการความช่วยเหลืออะไรก่อนถามตำแหน่ง "
+            "หากผู้แจ้งเล่าคนละเหตุกับเคสที่บันทึกแล้ว ให้แนะนำให้กดแชตใหม่เพื่อแยกเคส "
             "ถามเรื่องผู้บาดเจ็บหรือกลุ่มเปราะบางถ้ายังไม่ทราบ "
             "ถามทีละเรื่องแล้วรอคำตอบ ใช้ข้อมูลที่มีแล้วโดยไม่ถามซ้ำ "
             "หลังทราบรายละเอียดเหตุ ถ้ายังไม่มีหมุด ให้ถามว่าตอนนี้อยู่ตรงจุดเกิดเหตุและให้ใช้ตำแหน่งเครื่องปักหมุดได้ไหม แล้วรอคำตอบ "
@@ -187,21 +192,24 @@ def voice_transcript(request):
     extraction_failed = False
     if role == "user":
         try:
+            raw_report = reported_text(conversation)
             result = run_agent(
                 current_time=timezone.localtime().isoformat(),
-                history="\n".join(f"{m.role}: {m.content}" for m in reversed(previous)),
+                history=intake_history(reversed(previous), raw_report, case),
                 message=content, lat=lat, lon=lon, evidence={},
             )
-            if result.reports_incident and result.problem.strip():
+            if result.reports_incident and result.problem.strip() and not (
+                case and getattr(result, "starts_new_incident", False)
+            ):
+                fields = intake_fields(result, case)
                 draft = {**draft, "problem": result.problem, "priority": result.priority,
                          "vulnerable_people": list(result.vulnerable_people),
                          "location": result.location or draft.get("location", ""),
-                         **resource_fields(result)}
+                         **fields}
                 if pin and result.is_same_as_login_location:
                     draft.update(latitude=lat, longitude=lon, **incident_area(lat, lon))
                 elif pin:
                     draft.update(latitude=None, longitude=None, tambon="", amphoe="", province="")
-                raw_report = "\n".join(conversation.messages.filter(role="user").values_list("content", flat=True))
                 location_fields = {key: draft[key] for key in (
                     "latitude", "longitude", "tambon", "amphoe", "province",
                 ) if key in draft}
@@ -214,10 +222,11 @@ def voice_transcript(request):
                         defaults={"problem": draft["problem"], "problem_desc": raw_report,
                                   "priority": draft["priority"], "location": draft["location"],
                                   "vulnerable_people": draft["vulnerable_people"],
-                                  **resource_fields(result), **location_fields},
+                                  **fields, **location_fields},
                     )
                     ensure_case_reference(case)
         except Exception:
+            logger.warning("Voice intake extraction failed for conversation %s", conversation.pk)
             extraction_failed = True
     if draft != conversation.voice_draft:
         conversation.voice_draft = draft
@@ -311,9 +320,11 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
     existing_case = getattr(conversation, "incident", None)
     confirmed = data.get("confirmed_voice_incident") is True
     history = "\n".join(f"{m.role}: {m.content}" for m in previous)
+    saved_case = ""
     if existing_case:
-        history = (f"เคสที่บันทึกแล้ว {ensure_case_reference(existing_case)} "
-                   f"เหตุ: {existing_case.problem} จุดเกิดเหตุ: {existing_case.location}\n{history}")
+        saved_case = (f"เคสที่บันทึกแล้ว {ensure_case_reference(existing_case)} "
+                      f"เหตุ: {existing_case.problem} จุดเกิดเหตุ: {existing_case.location}")
+        history = f"{saved_case}\n{history}"
         if lat is None and existing_case.latitude is not None and existing_case.longitude is not None:
             lat, lon = existing_case.latitude, existing_case.longitude
             pin_source = {"location_source": "พิกัดจุดเกิดเหตุจากเคสที่บันทึกแล้ว"}
@@ -321,7 +332,9 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
     if data.get("shared_incident_pin") is True:
         Message.objects.create(conversation=conversation, role="user", content=pin_message)
 
-    status_query = any(term in message.lower() for term in ("สถานะ", "ติดตามเคส", "เคสถึงไหน", "คืบหน้า"))
+    status_query = any(term in message.lower() for term in (
+        "สถานะเคส", "สถานะของเคส", "ติดตามเคส", "ติดตามสถานะ", "เคสถึงไหน", "ความคืบหน้าเคส",
+    )) or message.strip() in {"สถานะ", "คืบหน้า"}
     if status_query and not confirmed:
         public_match = re.search(r"CIT-\d{8}-[A-Z2-9]{8}", message, re.IGNORECASE)
         numeric_match = re.search(r"#?\s*(\d+)", message) if not public_match else None
@@ -398,8 +411,9 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
         options["evidence"] = evidence
         if stream and selected_tools:
             yield {"type": "composing", "label": "นทีกำลังสรุปคำตอบจากข้อมูลที่ตรวจได้"}
+        raw_report = reported_text(conversation)
         result = run_agent(
-            current_time=timezone.localtime().isoformat(), history=history,
+            current_time=timezone.localtime().isoformat(), history=intake_history(previous, raw_report, existing_case),
             message=message, lat=lat, lon=lon, answer_checks=answer_checks,
             **pin_source, **options,
         )
@@ -410,17 +424,22 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
     reply = str(result.agent_reply)
     if not result.is_same_as_login_location:
         answer_checks = []
-    if not confirmed and (not result.reports_incident or lat is None or lon is None):
+    starts_new = existing_case and getattr(result, "starts_new_incident", False)
+    if starts_new:
+        reply = "เหตุนี้ต่างจากเคสที่เปิดอยู่ค่ะ กดแชตใหม่เพื่อแจ้งแยกเคสได้เลย"
+    is_report = (confirmed or result.reports_incident) and not starts_new
+    if (not is_report or not result.problem.strip() or lat is None or lon is None
+            or not result.is_same_as_login_location):
         Message.objects.create(conversation=conversation, role="assistant", content=reply)
         yield {"type": "answer", "data": {
+            **({"action": "choose_location"} if is_report and not result.is_same_as_login_location else {}),
             "conversation_id": str(conversation.id), "incident_id": None, "reply": reply,
             "answer_checks": answer_checks,
             "priority": None, "problem": "", "vulnerable_people": [],
         }}
         return
-    location = location_hint or result.location
+    location = result.location or location_hint
     area = incident_area(lat, lon, matches_pin=result.is_same_as_login_location)
-    raw_report = "\n".join(conversation.messages.filter(role="user").values_list("content", flat=True))
     incident, _ = Incident.objects.update_or_create(
         conversation=conversation,
         defaults={
@@ -429,7 +448,7 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
             "problem_desc": raw_report,
             "vulnerable_people": list(result.vulnerable_people),
             "priority": result.priority,
-            **resource_fields(result),
+            **intake_fields(result, existing_case),
             "is_same_as_login_location": result.is_same_as_login_location,
         },
     )
