@@ -38,9 +38,10 @@ def role_login(request, role):
 
 @require_POST
 def logout(request):
+    linked_call = bool(request.session.get("line_voice_thread"))
     request.session.flush()
     rotate_token(request)
-    return redirect("landing")
+    return redirect("line_call_entry" if linked_call else "landing")
 
 
 def require_role(role, *, api=False):

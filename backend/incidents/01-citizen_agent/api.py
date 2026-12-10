@@ -8,7 +8,7 @@ from uuid import UUID
 import requests
 from django.db import transaction
 from django.http import JsonResponse, StreamingHttpResponse
-from django.shortcuts import render
+from django.shortcuts import redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt, ensure_csrf_cookie
@@ -17,10 +17,11 @@ from django.views.decorators.http import require_POST
 from ..access import require_role
 from ..access_reports import record_access_report
 from ..admin_geography import incident_area
-from ..case_ids import ensure_case_reference, find_owned_case
+from ..case_ids import case_report_summary, ensure_case_reference, find_owned_case
 from ..models import Conversation, Incident, Message
 from .agent import (
     DisasterAgentSignature,
+    STAFF_CONTACT_GUIDANCE,
     execute_location_tools,
     plan_location_tools,
     public_tool_activity,
@@ -30,6 +31,7 @@ from .agent import (
     run_agent,
 )
 from .line import handle_line_webhook
+from .line_call import SESSION_THREAD, citizen_conversation, citizen_scope
 from .answer_checks import CHECK_LABELS, summarize_check
 from .recommendations import (
     GUIDANCE,
@@ -42,16 +44,39 @@ from .recommendations import (
 logger = logging.getLogger(__name__)
 
 
-@require_role("citizen")
+@never_cache
 @ensure_csrf_cookie
 def chat_page(request):
-    return render(
-        request,
-        "incidents/chat.html",
-        {
-            "citizen_session_id": request.session["citizen_session_id"],
-        },
-    )
+    linked_thread = request.session.get(SESSION_THREAD)
+    if request.headers.get("X-Citizen-Line-Gateway") == "1" and not linked_thread:
+        return redirect("line_call_entry")
+    if request.session.get("portal_role") != "citizen" or not request.session.get("citizen_session_id"):
+        return redirect("citizen_login")
+    context = {"citizen_session_id": request.session["citizen_session_id"]}
+    if linked_thread:
+        thread = Conversation.objects.filter(pk=linked_thread, channel=Conversation.Channel.LINE).first()
+        if not thread:
+            return redirect("line_call_entry")
+        case = getattr(thread, "incident", None)
+        location = getattr(thread, "line_session", None) or case
+        pin = None
+        if location and location.latitude is not None and location.longitude is not None:
+            pin = {"latitude": float(location.latitude), "longitude": float(location.longitude),
+                   "landmark": getattr(location, "location_label", "") or ""}
+        context["line_thread"] = {
+            "id": str(thread.pk), "title": "โทรหานทีจาก LINE", "conversationId": str(thread.pk),
+            "pin": pin, "humanHandled": bool(thread.handled_by_id),
+            "lastStaffMessage": thread.messages.filter(role="staff").order_by("-pk")
+            .values_list("pk", flat=True).first() or 0,
+            "messages": [{"role": item.role, "content": item.content}
+                         for item in reversed(list(thread.messages.order_by("-pk")[:30]))],
+        }
+        if case:
+            context["line_thread"]["incident"] = {
+                "id": case.pk, "case_reference": case.external_incident_id,
+                "status": case.get_status_display(), "priority": case.priority,
+            }
+    return render(request, "incidents/chat.html", context)
 
 
 @csrf_exempt
@@ -64,6 +89,18 @@ def line_webhook(request):
 @require_role("citizen", api=True)
 @require_POST
 def voice_token(request):
+    try:
+        conversation_id = json.loads(request.body or "{}").get("conversation_id")
+        conversation_id = UUID(conversation_id) if conversation_id else None
+    except (ValueError, TypeError, AttributeError):
+        return JsonResponse({"error": "รหัสการสนทนาไม่ถูกต้อง"}, status=400)
+    scope = Conversation.objects.filter(**citizen_scope(request))
+    if conversation_id:
+        scope = scope.filter(pk=conversation_id)
+    if (conversation_id or request.session.get(SESSION_THREAD)) and not scope.exists():
+        return JsonResponse({"error": "ไม่พบบทสนทนา"}, status=404)
+    if (conversation_id or request.session.get(SESSION_THREAD)) and scope.filter(handled_by__isnull=False).exists():
+        return JsonResponse({"error": "เจ้าหน้าที่กำลังดูแลบทสนทนานี้"}, status=409)
     api_key = os.getenv("GEMINI_API_KEY")
     if not api_key:
         return JsonResponse({"error": "ระบบยังไม่ได้ตั้งค่าการโทร"}, status=503)
@@ -120,6 +157,7 @@ def voice_token(request):
                         "เลือกเรียกเครื่องมือพื้นที่ตามข้อมูลที่จำเป็นต่อคำถามแต่ละครั้ง ไม่ต้องเรียกทุกเครื่องมือ "
                         "หากกำลังตรวจข้อมูล ให้บอกสั้น ๆ ว่ากำลังตรวจอะไร โดยไม่แสดง chain of thought ภายใน "
                         + GUIDANCE
+                        + STAFF_CONTACT_GUIDANCE
                     )
                 }
             ]
@@ -221,16 +259,14 @@ def voice_transcript(request):
     except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
         return JsonResponse({"error": "ข้อมูลถอดเสียงไม่ถูกต้อง"}, status=400)
 
-    owner = {
-        "channel": Conversation.Channel.WEB,
-        "citizen_session_id": request.session["citizen_session_id"],
-    }
-    if conversation_id:
-        conversation = Conversation.objects.filter(pk=conversation_id, **owner).first()
-        if not conversation:
-            return JsonResponse({"error": "ไม่พบบทสนทนา"}, status=404)
-    else:
-        conversation = Conversation.objects.create(**owner)
+    conversation = citizen_conversation(request, conversation_id)
+    if not conversation:
+        return JsonResponse({"error": "ไม่พบบทสนทนา"}, status=404)
+    if conversation.handled_by_id:
+        if role == "user":
+            Message.objects.create(conversation=conversation, role=role, content=content)
+        return JsonResponse({"conversation_id": str(conversation.pk), "draft": conversation.voice_draft,
+                             "human_handled": True})
     previous = list(conversation.messages.order_by("-pk")[:20])
     Message.objects.create(conversation=conversation, role=role, content=content)
     draft = conversation.voice_draft
@@ -361,7 +397,6 @@ def chat_api(request):
         if data.get("incident_pin") is True
         else {}
     )
-    citizen_session_id = request.session["citizen_session_id"]
     conversation_id = data.get("conversation_id")
     update_pin = data.get("update_incident_pin") is True
     if update_pin and conversation_id is None:
@@ -371,18 +406,9 @@ def chat_api(request):
             conversation_id = UUID(str(conversation_id))
         except ValueError:
             return JsonResponse({"error": "รหัสการสนทนาไม่ถูกต้อง"}, status=400)
-        conversation = Conversation.objects.filter(
-            id=conversation_id,
-            channel=Conversation.Channel.WEB,
-            citizen_session_id=citizen_session_id,
-        ).first()
-        if conversation is None:
-            return JsonResponse({"error": "ไม่พบการสนทนาในเซสชันนี้"}, status=404)
-    else:
-        conversation = Conversation.objects.create(
-            channel=Conversation.Channel.WEB,
-            citizen_session_id=citizen_session_id,
-        )
+    conversation = citizen_conversation(request, conversation_id)
+    if not conversation:
+        return JsonResponse({"error": "ไม่พบการสนทนาในเซสชันนี้"}, status=404)
 
     pin_message = (
         f"จุดเกิดเหตุ: {location_hint or f'{lat:.5f}, {lon:.5f}'}"
@@ -449,6 +475,12 @@ def chat_api(request):
     return JsonResponse(event["data"])
 
 
+def _staff_waiting(conversation):
+    return {"type": "answer", "data": {
+        "conversation_id": str(conversation.pk), "human_handled": True, "reply": "",
+    }}
+
+
 def _chat_turn(
     conversation,
     message,
@@ -484,6 +516,10 @@ def _chat_turn(
         Message.objects.create(
             conversation=conversation, role="user", content=pin_message
         )
+
+    if Conversation.objects.filter(pk=conversation.pk, handled_by__isnull=False).exists():
+        yield _staff_waiting(conversation)
+        return
 
     lookup_lat, lookup_lon = user_pin or (lat, lon)
     lookup_source = (
@@ -532,17 +568,45 @@ def _chat_turn(
         yield {"type": "error", "error": f"Agent error: {exc}"}
         return
 
+    with transaction.atomic():
+        locked = Conversation.objects.select_for_update().get(pk=conversation.pk)
+        if locked.handled_by_id:
+            events = [_staff_waiting(conversation)]
+        else:
+            events = list(_finish_chat_turn(
+                conversation, existing_case, confirmed, message, lat, lon, location_hint,
+                user_pin, lookup_lat, raw_report, result, answer_checks,
+            ))
+    if confirmed and conversation.channel == Conversation.Channel.LINE:
+        from .inbox import _push_line
+
+        for event in events:
+            payload = event.get("data", {})
+            if reference := payload.get("case_reference"):
+                try:
+                    _push_line(conversation, f"นทีบันทึกเหตุจากสายแล้วค่ะ เลขรับแจ้ง {reference}")
+                except requests.RequestException:
+                    logger.warning("LINE voice receipt not delivered for conversation %s", conversation.pk)
+    yield from events
+
+
+def _finish_chat_turn(conversation, existing_case, confirmed, message, lat, lon, location_hint,
+                      user_pin, lookup_lat, raw_report, result, answer_checks):
     status_reference = getattr(result, "case_status_reference", None)
     if status_reference and not confirmed:
-        cases = Incident.objects.filter(
-            conversation__channel=Conversation.Channel.WEB,
-            conversation__citizen_session_id=conversation.citizen_session_id,
-        )
+        if conversation.channel == Conversation.Channel.LINE:
+            cases = Incident.objects.filter(conversation__channel=Conversation.Channel.LINE,
+                                            conversation__line_user_id=conversation.line_user_id)
+        else:
+            cases = Incident.objects.filter(conversation__channel=Conversation.Channel.WEB,
+                                            conversation__citizen_session_id=conversation.citizen_session_id)
         if status_reference == "latest":
             incident = existing_case or cases.order_by("-reported_at", "-pk").first()
         else:
             incident = find_owned_case(cases, status_reference)
-        if incident:
+        if incident and getattr(result, "wants_case_details", False):
+            reply = case_report_summary(incident)
+        elif incident:
             reference = ensure_case_reference(incident)
             reply = f"เคส {reference} · {incident.get_status_display()}"
             updated = incident.status_updated_at or incident.reported_at

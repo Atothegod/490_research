@@ -120,6 +120,8 @@ Upload the existing Rich Menu image in LINE Official Account Manager and configu
 | ศูนย์พักพิง | Link | `https://<NGROK_DOMAIN>/shelters/` |
 | โทร | Text | โทรขอความช่วยเหลือ |
 
+To add a voice button to the OA Rich Menu, set a Text action to `โทรหานที` or a Link action to `https://<NGROK_DOMAIN>/call/natee/`. Set `LINE_OA_BASIC_ID` in `.env` for the landing page's button back into the OA. The OA replies with a private link that expires after 10 minutes. Opening the link and confirming starts a browser session for the LINE conversation, where the user can tap the phone button and allow microphone access. The inbox shows the call transcript in that LINE conversation. After case confirmation, the service attempts to send the case reference to the OA conversation.
+
 Staff can update an incident's status and public note in Django Admin → Incidents. The LINE reply reads the status from the database and uses Gemini to summarize the public note when available. The shelter page requests GPS permission in the browser and uses the coordinates there to sort shelters by straight-line distance.
 
 The browser supplies GPS, Django stores conversation memory and structured incidents in PostgreSQL, and DSPy returns Pydantic-typed fields. The dashboard uses MapLibre with the OpenFreeMap vector style, so it needs browser internet access.

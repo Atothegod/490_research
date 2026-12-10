@@ -1,0 +1,68 @@
+{% extends "incidents/index.html" %}
+{% load static %}
+{% block title %}กล่องข้อความเจ้าหน้าที่{% endblock %}
+{% block inbox_nav %}active{% endblock %}
+{% block head %}
+<style>
+.inbox{max-width:1390px;margin:24px auto;padding:0 clamp(12px,3vw,32px)}
+.inbox h1{margin:0 0 4px;font-size:clamp(24px,4vw,34px)}
+.inbox p{margin:0;color:var(--muted)}
+.inbox-grid{display:grid;grid-template-columns:minmax(248px,330px) minmax(0,1fr);gap:16px;margin-top:18px}
+.inbox-panel{min-width:0;height:clamp(470px,68vh,780px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:white;overflow:hidden;box-shadow:var(--shadow)}
+.inbox-head{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px}
+.inbox-head h2{margin:0;font-size:17px}
+.inbox-list,.inbox-feed{overflow:auto;padding:10px;flex:1}
+.inbox-list{display:flex;flex-direction:column;gap:4px}
+.inbox-thread{text-align:left;background:white;color:var(--ink);border:1px solid transparent;border-radius:10px;padding:10px;cursor:pointer;display:grid;gap:4px;width:100%}
+.inbox-thread:hover,.inbox-thread[aria-current=true]{background:var(--blue-50);border-color:#d5ddfc}
+.inbox-row{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.inbox-row strong,.inbox-preview{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inbox-preview{font-size:13px;color:var(--muted)}
+.inbox-channel{padding:2px 7px;border-radius:5px;background:#e9eeff;color:#203a99;font-size:11px;font-weight:700}
+.inbox-channel.line{background:#daf5e9;color:#09603e}
+.inbox-feed{background:var(--soft);padding:16px;display:flex;flex-direction:column;gap:12px}
+.inbox-bubble{border:1px solid var(--line);border-radius:12px;padding:8px 12px;align-self:flex-start;width:fit-content;max-width:90%;background:#fff}
+.inbox-bubble.staff,.inbox-bubble.assistant{align-self:flex-end;background:#e6edff}
+.inbox-bubble.staff{background:#ddf5ef;border-color:#b2e2d4}
+.inbox-bubble small{color:var(--muted);font-size:11px;font-weight:650}
+.inbox-bubble p{color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere}
+.inbox button,.inbox select,.inbox textarea{font:inherit}
+.inbox button.inbox-button,.inbox select{min-height:38px;border-radius:8px;border:1px solid var(--line-2);padding:5px 10px;color:var(--ink);background:white;cursor:pointer}
+.inbox button.inbox-primary{background:var(--blue);color:white;border-color:var(--blue)}
+.inbox-form{border-top:1px solid var(--line);padding:12px;display:grid;grid-template-columns:1fr auto;align-items:end;gap:8px}
+.inbox textarea{width:100%;resize:vertical;min-height:50px;border:1px solid var(--line-2);border-radius:8px;padding:8px;color:var(--ink)}
+.inbox :is([hidden]){display:none}
+.inbox-error{min-height:24px;color:#a52829!important;padding:3px 12px}
+@media(max-width:760px){.inbox-grid{grid-template-columns:1fr}.inbox-panel:first-child{height:260px}.inbox-panel:last-child{height:64vh}}
+</style>
+{% endblock %}
+{% block content %}
+<main class="inbox" id="staffInbox" data-threads="{% url 'staff_inbox_threads' %}">
+  <h1>กล่องข้อความ</h1>
+  <p>ติดตามบทสนทนาจากเว็บและ LINE และรับช่วงคุยกับผู้แจ้ง</p>
+  <div class="inbox-grid">
+    <section class="inbox-panel" aria-labelledby="inboxListTitle">
+      <div class="inbox-head">
+        <h2 id="inboxListTitle">บทสนทนา</h2>
+        <select id="inboxChannel" aria-label="กรองช่องทาง"><option value="">ทุกช่องทาง</option><option value="WEB">เว็บ</option><option value="LINE">LINE</option></select>
+      </div>
+      <div class="inbox-list" id="inboxList"></div>
+    </section>
+    <section class="inbox-panel" aria-labelledby="inboxTitle">
+      <div class="inbox-head">
+        <div><h2 id="inboxTitle">เลือกบทสนทนา</h2><p id="inboxMode"></p></div>
+        <button class="inbox-button" id="inboxTake" type="button" hidden>รับช่วงจากนที</button>
+        <button class="inbox-button" id="inboxRelease" type="button" hidden>คืนให้นที</button>
+      </div>
+      <div class="inbox-feed" id="inboxFeed" aria-label="ประวัติข้อความ"></div>
+      <p id="inboxError" class="inbox-error" role="status"></p>
+      <form class="inbox-form" id="inboxReply" hidden>
+        {% csrf_token %}
+        <textarea name="message" aria-label="ข้อความตอบกลับ" placeholder="พิมพ์ข้อความถึงผู้แจ้ง" maxlength="5000" required></textarea>
+        <button class="inbox-button inbox-primary" type="submit">ส่งข้อความ</button>
+      </form>
+    </section>
+  </div>
+</main>
+<script src="{% static 'incidents/staff-inbox.js' %}"></script>
+{% endblock %}

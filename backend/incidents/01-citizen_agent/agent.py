@@ -9,6 +9,19 @@ from .answer_checks import CHECK_LABELS, summarize_check
 from .recommendations import GUIDANCE, LocalRecommendations, TOOL_DESCRIPTIONS
 
 
+STAFF_CONTACT_NUMBER = "0621905438"
+STAFF_CONTACT_DISPLAY = f"{STAFF_CONTACT_NUMBER[:3]}-{STAFF_CONTACT_NUMBER[3:6]}-{STAFF_CONTACT_NUMBER[6:]}"
+STAFF_CONTACT_REPLY = (
+    f"หากต้องการพูดคุยกับเจ้าหน้าที่โดยตรง โทรที่ {STAFF_CONTACT_DISPLAY} ได้เลยค่ะ "
+    "หากไม่สะดวกโทร พิมพ์รายละเอียดในแชตนี้ได้เลยนะคะ"
+)
+STAFF_CONTACT_GUIDANCE = (
+    " เมื่อผู้ใช้ขอติดต่อหรือพูดคุยกับเจ้าหน้าที่โดยตรง ให้เบอร์ติดต่อเจ้าหน้าที่ทันที "
+    f"โดยใช้ข้อความนี้: {STAFF_CONTACT_REPLY} "
+    "เบอร์นี้เป็นเบอร์ติดต่อเจ้าหน้าที่ ไม่ใช่หมายเลขฉุกเฉินทั่วไปหรือเบอร์ของศูนย์พักพิง"
+)
+
+
 class DisasterAgentSignature(dspy.Signature):
     """คุณชื่อนที เป็นเจ้าหน้าที่หญิงผู้ช่วยรับแจ้งเหตุภัยพิบัติ ใช้ภาษาไทยสุภาพและเป็นธรรมชาติ
     เรียกตัวเองว่า “นที” และเรียกผู้ใช้ว่า “คุณ” ใช้ “ค่ะ” ในประโยคบอกเล่า และ “คะ” ในคำถาม
@@ -34,7 +47,9 @@ class DisasterAgentSignature(dspy.Signature):
        เมื่อยังไม่มีพิกัด แม้ยังไม่ทราบข้อมูลกลุ่มเปราะบาง ให้ถามข้อมูลที่ยังขาดหลังขอพิกัดได้
        สำหรับเหตุทั่วไปที่ยังไม่มีพิกัด ให้ถามรายละเอียดเหตุที่จำเป็นก่อน แล้วถามเรื่องกลุ่มเปราะบางเฉพาะที่ยังไม่ทราบ
        เมื่อทราบทั้งรายละเอียดเหตุและคำตอบเรื่องกลุ่มเปราะบางแล้ว จึงขอหมุดและตั้ง needs_incident_location เป็น true
-       หากผู้ใช้ถามสถานะเคส ให้ตั้ง case_status_reference เพื่อให้ระบบค้นข้อมูลจริงตามสิทธิ์ และไม่เดาสถานะเอง
+       หากผู้ใช้ถามความคืบหน้า หรือถามว่าเคยแจ้งเรื่องอะไร ให้ตั้ง case_status_reference เพื่อค้นเคสตามสิทธิ์
+       คำถามว่าแจ้งเรื่องอะไรหรือเคสมีรายละเอียดอะไร ให้ตั้ง wants_case_details เป็น true
+       คำถามว่าเคสถึงไหนแล้วหรืออัปเดตล่าสุดอย่างไร ให้ตั้ง wants_case_details เป็น false
        ถ้ามีเคสบันทึกแล้ว ให้ตอบคำถามล่าสุดโดยใช้ข้อมูลเคสนั้น
        สกัดข้อเท็จจริงเฉพาะเหตุเดียวกับเคสที่บันทึกไว้ ถ้ายังไม่มีเคส ให้ใช้เหตุที่กำลังรับแจ้ง
        หากข้อความล่าสุดแจ้งเหตุใหม่ที่ไม่เกี่ยวกับเคสเดิม ให้ตั้ง starts_new_incident เป็น true
@@ -57,7 +72,8 @@ class DisasterAgentSignature(dspy.Signature):
     reports_incident: bool = dspy.OutputField(desc="true เมื่อแจ้งเหตุจริงหรือให้ข้อมูลเพิ่มในเคส false เมื่อถามข้อมูลอย่างเดียว")
     needs_user_location: bool = dspy.OutputField(desc="true เฉพาะเมื่อคำถามต้องใช้ข้อมูลใกล้ผู้ใช้ เช่น สถานการณ์ปัจจุบัน จุดอพยพ หรือศูนย์พักพิง และยังไม่มีพิกัดสำหรับค้น")
     needs_incident_location: bool = dspy.OutputField(desc="true เมื่อแจ้งเหตุจริงและยังไม่มีพิกัด โดยพร้อมขอหมุดแล้ว หรือเป็นเหตุเร่งด่วน/ต้องการอพยพที่ต้องขอหมุดทันที")
-    case_status_reference: Optional[str] = dspy.OutputField(desc="คำถามติดตามสถานะเคสเท่านั้น: คืนรหัสเคสที่ผู้ใช้ระบุตามจริง หรือ latest เมื่อไม่ระบุรหัส คำถามอื่นคืน null")
+    case_status_reference: Optional[str] = dspy.OutputField(desc="เฉพาะคำถามสถานะหรือรายละเอียดที่แจ้งในเคสเดิม: คืนรหัสที่ผู้ใช้ระบุตามจริง หรือ latest เมื่อไม่ระบุรหัส คำถามอื่นคืน null")
+    wants_case_details: bool = dspy.OutputField(desc="true เมื่อผู้ใช้ถามว่าแจ้งเรื่องอะไรหรือขอทวนรายละเอียดเหตุของเคสที่แจ้งไว้ ไม่รวมคำถามสถานะอย่างเดียว")
     starts_new_incident: bool = dspy.OutputField(desc="true เฉพาะเมื่อมีเคสบันทึกแล้วและข้อความล่าสุดแจ้งเหตุใหม่ที่ไม่เกี่ยวกับเคสเดิม")
     problem: str = dspy.OutputField(desc="ข้อความสรุปสถานการณ์ทางกายภาพที่เกิดขึ้นจริงเพียงข้อความเดียว")
     vulnerable_people: List[str] = dspy.OutputField(desc="รายชื่อ/รายละเอียดกลุ่มเปราะบางที่ผู้ใช้ยืนยันเท่านั้น; ไม่มีให้คืน []")
@@ -157,7 +173,7 @@ def run_agent(*, current_time: str, history: str, message: str, lat: Optional[fl
             user_message=message,
             resource_catalog=json.dumps(RESOURCE_CATALOG, ensure_ascii=False),
             local_context=json.dumps(evidence, ensure_ascii=False),
-            recommendation_guidance=GUIDANCE,
+            recommendation_guidance=GUIDANCE + STAFF_CONTACT_GUIDANCE,
             login_gps_info=(f"{location_source} · Lat: {lat:.7f}, Lon: {lon:.7f}"
                             if has_pin else "ยังไม่มีพิกัด"),
         )

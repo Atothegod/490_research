@@ -84,6 +84,9 @@ body .nav a,body .nav button{border-radius:999px!important;padding:0 14px}
 <body><header class="topbar"><a class="brand-mark" href="/" aria-label="หน้าแรก">✦</a><a class="brand" href="/"><strong>ศูนย์ประสานเหตุประชาชน</strong><small>Citizen Emergency Coordination</small></a>{% block header_nav %}{% if request.session.portal_role or request.user.is_authenticated %}<nav class="nav">
 {% if request.session.portal_role == "staff" or request.user.is_authenticated %}
 <a href="{% url 'dashboard' %}" class="{% block map_nav %}{% endblock %}" title="ภาพรวม" aria-label="ภาพรวม"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17z" fill="currentColor" fill-opacity=".16" stroke="none"/><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13"/></svg><span>ภาพรวม</span></a>
+{% if request.user.is_authenticated %}
+<a href="{% url 'staff_inbox' %}" class="plans-link {% block inbox_nav %}{% endblock %}">กล่องข้อความ</a>
+{% endif %}
 <a href="{% url 'dashboard' %}?tab=reports" class="plans-link {% block reports_nav %}{% endblock %}">รายการแจ้งเหตุ</a>
 <a href="{% url 'dashboard' %}?tab=inventory" class="plans-link {% block inventory_nav %}{% endblock %}">Single Source of Truth</a>
 <a href="{% url 'dashboard' %}?tab=documents" class="plans-link {% block documents_nav %}{% endblock %}">เอกสาร</a>

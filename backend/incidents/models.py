@@ -18,13 +18,21 @@ class Conversation(models.Model):
     channel = models.CharField(max_length=7, choices=Channel.choices, default=Channel.UNKNOWN)
     citizen_session_id = models.UUIDField(null=True, blank=True, editable=False)
     line_user_id = models.CharField(max_length=200, blank=True)
+    handled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="handled_conversations",
+    )
     voice_draft = models.JSONField(default=dict, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
 class Message(models.Model):
     conversation = models.ForeignKey(Conversation, on_delete=models.CASCADE, related_name="messages")
-    role = models.CharField(max_length=16, choices=[("user", "User"), ("assistant", "Assistant")])
+    role = models.CharField(max_length=16, choices=[("user", "User"), ("assistant", "Assistant"), ("staff", "Staff")])
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name="inbox_messages",
+    )
     content = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 

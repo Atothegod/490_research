@@ -153,6 +153,27 @@ class LineIntakeTests(TestCase):
             self.assertIn("ไม่พบเคส", foreign_reply["text"])
             self.assertEqual(summarize.call_count, 3)
 
+    def test_resume_and_report_details_do_not_repeat_the_previous_reply(self):
+        self.send("แจ้งเคสใหม่")
+        session = LineSession.objects.get(external_id="user:reporter")
+        case = Incident.objects.create(
+            conversation=session.conversation, latitude=7, longitude=100,
+            problem="น้ำท่วมบ้านและติดอยู่ชั้นสาม", location="หน้าตลาด",
+            explicit_request="ขอเรืออพยพ",
+        )
+        session.conversation.messages.create(role="assistant", content="ข้อความเบอร์ติดต่อเดิม")
+        resume = self.send("คุยต่อ")
+        self.assertNotIn("ข้อความเบอร์ติดต่อเดิม", resume["text"])
+        self.assertTrue(all(item["action"]["text"] != "คุยต่อ" for item in resume["quickReply"]["items"]))
+        with patch.object(line, "run_agent", return_value=SimpleNamespace(
+            case_status_reference="latest", wants_case_details=True,
+        )):
+            details = self.send("ตอนนี้ชั้นแจ้เรื่องอะไรไปครับ")
+        self.assertIn(case.problem, details["text"])
+        self.assertIn(case.explicit_request, details["text"])
+        self.assertNotIn("อัปเดตสถานะ", details["text"])
+        self.assertEqual(session.conversation.messages.last().content, details["text"])
+
     def test_general_question_and_shelter_lookup_do_not_create_an_incident(self):
         with patch.object(line, "run_agent", side_effect=[
             SimpleNamespace(reports_incident=False, agent_reply="นทีช่วยรับแจ้งเหตุได้ค่ะ"),
@@ -174,7 +195,7 @@ class LineIntakeTests(TestCase):
         button = message["contents"]["footer"]["contents"][0]
         self.assertEqual(message["type"], "flex")
         self.assertEqual(button["color"], "#1677D2")
-        self.assertEqual(button["action"]["uri"], "tel:0874919999")
+        self.assertEqual(button["action"]["uri"], "tel:0621905438")
 
     def test_shelter_page_limits_public_data(self):
         shelter = Shelter.objects.create(

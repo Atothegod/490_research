@@ -9,6 +9,10 @@
     let confirming = false;
     const transcriptWrites = new WeakMap();
 
+    window.pauseVoiceForStaff = chat => {
+        if (call?.chat === chat) end(call, 'เจ้าหน้าที่รับช่วงแล้ว กรุณาพิมพ์ต่อในแชต');
+    };
+
     window.waitForVoiceTranscript = chat => transcriptWrites.get(chat);
 
     function ingestTranscript(chat, role, content) {
@@ -23,6 +27,10 @@
             const data = await response.json();
             chat.conversationId = data.conversation_id;
             chat.voiceDraft = data.draft;
+            if (data.human_handled) {
+                chat.humanHandled = true;
+                showStaffState(chat);
+            }
             if (data.case) chat.incident = data.case;
             save();
             if (activeChat() === chat) {
@@ -396,7 +404,8 @@
             await session.audio.audioWorklet.addModule(callButton.dataset.workletUrl);
             if (call !== session) return;
             const response = await fetch(callButton.dataset.tokenUrl, {
-                method: 'POST', headers: {'X-CSRFToken': csrf()},
+                method: 'POST', headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+                body: JSON.stringify({conversation_id: chat.conversationId}),
             });
             const data = await response.json();
             if (call !== session) return;

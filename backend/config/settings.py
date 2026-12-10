@@ -6,6 +6,9 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "unsafe-development-key")
 DEBUG = os.getenv("DJANGO_DEBUG", "0") == "1"
 ALLOWED_HOSTS = ["*"]
+_line_public_domain = os.getenv("NGROK_DOMAIN", "").strip().removeprefix("https://").rstrip("/")
+CSRF_TRUSTED_ORIGINS = [f"https://{_line_public_domain}"] if _line_public_domain else []
+
 
 INSTALLED_APPS = [
     "django.contrib.admin",

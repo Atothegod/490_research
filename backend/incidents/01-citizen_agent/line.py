@@ -12,10 +12,14 @@ from django.db import transaction
 from django.http import JsonResponse
 from django.utils import timezone
 
-from .agent import intake_fields, intake_history, reported_text, run_agent, summarize_status
+from .line_call import CALL_COMMAND, call_url
+from .agent import (
+    STAFF_CONTACT_DISPLAY, STAFF_CONTACT_NUMBER, STAFF_CONTACT_REPLY,
+    intake_fields, intake_history, reported_text, run_agent, summarize_status,
+)
 from ..access_reports import record_access_report
 from ..admin_geography import incident_area
-from ..case_ids import ensure_case_reference, find_owned_case
+from ..case_ids import case_report_summary, ensure_case_reference, find_owned_case
 from ..models import Conversation, Incident, LineEvent, LineSession, Message
 
 logger = logging.getLogger(__name__)
@@ -36,7 +40,6 @@ ASK_LOCATION = (
     "• ถ้าอยู่คนละที่ ให้เลือกสถานที่หรือเลื่อนหมุดไปที่จุดเกิดเหตุ\n"
     "ตรวจหมุดแล้วกดส่งตำแหน่งค่ะ"
 )
-PHONE = "0874919999"
 
 
 def _valid_signature(body, signature, secret):
@@ -93,10 +96,12 @@ def _case_picker(cases, command):
     return [(f"เคส {ensure_case_reference(case)}", f"{command} {ensure_case_reference(case)}") for case in cases[:10]]
 
 
-def _status(cases, case_id=None, reference=None):
+def _status(cases, case_id=None, reference=None, *, details=False):
     case = find_owned_case(cases, reference) if reference else (cases.filter(pk=case_id).first() if case_id else cases.first())
     if case is None:
         return _text("ไม่พบเคสที่แจ้งผ่าน LINE บัญชีนี้ค่ะ")
+    if details:
+        return _text(case_report_summary(case))
     reference = ensure_case_reference(case)
     status = case.get_status_display()
     updated = case.status_updated_at or case.reported_at
@@ -115,15 +120,15 @@ def _status(cases, case_id=None, reference=None):
 
 def _call_message():
     return {
-        "type": "flex", "altText": f"เบอร์ติดต่อ {PHONE}",
+        "type": "flex", "altText": f"ติดต่อเจ้าหน้าที่ {STAFF_CONTACT_DISPLAY}",
         "contents": {
             "type": "bubble",
             "body": {"type": "box", "layout": "vertical", "contents": [
-                {"type": "text", "text": f"เบอร์ติดต่อ {PHONE}", "weight": "bold"},
+                {"type": "text", "text": STAFF_CONTACT_REPLY, "wrap": True},
             ]},
             "footer": {"type": "box", "layout": "vertical", "contents": [
                 {"type": "button", "style": "primary", "color": "#1677D2",
-                 "action": {"type": "uri", "label": f"โทร {PHONE}", "uri": f"tel:{PHONE}"}},
+                 "action": {"type": "uri", "label": f"โทร {STAFF_CONTACT_DISPLAY}", "uri": f"tel:{STAFF_CONTACT_NUMBER}"}},
             ]},
         },
     }
@@ -140,16 +145,17 @@ def _activate(session, conversation, latitude=None, longitude=None, label=""):
 def _resume(session):
     latest = session.conversation.messages.last()
     if session.pending_location:
-        prompt = latest.content if latest and latest.role == "assistant" else ""
-        return _ask_location(prompt, lookup_only=session.pending_location == "lookup")
+        return _ask_location(lookup_only=session.pending_location == "lookup")
     if latest and latest.role == "user":
         return _run_intake(session, latest)
     case = getattr(session.conversation, "incident", None)
     if case:
-        choices = [(RESUME, RESUME), (EDIT, EDIT), (NEW, NEW)]
-        last = session.conversation.messages.filter(role="assistant").last()
-        prompt = last.content if last else "พิมพ์รายละเอียดเพิ่มเติมเกี่ยวกับเคสนี้ได้เลยค่ะ"
-        return _text(f"คุยต่อเรื่องเคส {ensure_case_reference(case)}\n{prompt}", choices)
+        choices = [(TRACK, TRACK), (EDIT, EDIT), (NEW, NEW)]
+        return _text(
+            f"คุยต่อเรื่องเคส {ensure_case_reference(case)} ได้เลยค่ะ "
+            "พิมพ์คำถามหรือข้อมูลเพิ่มเติมได้เลยนะคะ",
+            choices,
+        )
     choices = [(EDIT, EDIT)] if _cases(session.conversation.line_user_id).exists() else []
     if session.latitude is not None and session.longitude is not None:
         return _text(f"รับหมุดแล้วค่ะ\n{ASK_DETAILS}", choices)
@@ -181,8 +187,13 @@ def _run_intake(session, latest, *, lookup_pin=None):
     status_reference = getattr(result, "case_status_reference", None)
     if status_reference:
         cases = _cases(conversation.line_user_id)
-        return _status(cases, case_id=existing.pk if existing and status_reference == "latest" else None,
-                       reference=None if status_reference == "latest" else status_reference)
+        response = _status(
+            cases, case_id=existing.pk if existing and status_reference == "latest" else None,
+            reference=None if status_reference == "latest" else status_reference,
+            details=getattr(result, "wants_case_details", False),
+        )
+        Message.objects.create(conversation=conversation, role="assistant", content=response["text"])
+        return response
     if existing and not lookup_pin and getattr(result, "starts_new_incident", False):
         reply = f"เหตุนี้ต่างจากเคสที่เปิดอยู่ค่ะ กด «{NEW}» เพื่อแจ้งแยกเคสได้เลย"
         Message.objects.create(conversation=conversation, role="assistant", content=reply)
@@ -285,6 +296,27 @@ def _report(user_id, event_id, message, text):
     session, _ = LineSession.objects.select_for_update().get_or_create(
         external_id=f"user:{user_id}", defaults={"conversation": lambda: _conversation(user_id)},
     )
+    conversation = Conversation.objects.select_for_update().get(pk=session.conversation_id)
+    if text == CALL_COMMAND:
+        if conversation.handled_by_id:
+            return _text("เจ้าหน้าที่กำลังดูแลบทสนทนานี้ พิมพ์ต่อใน LINE ได้เลยค่ะ")
+        url = call_url(conversation)
+        if not url:
+            return _text("ยังเปิดบริการคุยด้วยเสียงไม่ได้ กรุณาพิมพ์คุยกับนทีใน LINE ค่ะ")
+        return _text(f"กดลิงก์เพื่อคุยกับนทีด้วยเสียงค่ะ ลิงก์ใช้ได้ครั้งเดียวภายใน 10 นาที\n{url}")
+    if conversation.handled_by_id and text != NEW:
+        if message.get("type") == "location":
+            text = f'ส่งตำแหน่ง: {message["latitude"]}, {message["longitude"]}'
+        if text:
+            Message.objects.create(conversation=conversation, role="user", content=text)
+        return None
+    if text == CALL:
+        return _call_message()
+    if text == TRACK or text.startswith(TRACK + " "):
+        response = _status(_cases(user_id), reference=_case_reference(text, TRACK))
+        Message.objects.create(conversation=conversation, role="user", content=text)
+        Message.objects.create(conversation=conversation, role="assistant", content=response["text"])
+        return response
     if text == NEW:
         if (session.latitude is not None and session.longitude is not None
                 and not hasattr(session.conversation, "incident")
@@ -317,13 +349,7 @@ def _handle_event(event, access_token):
     elif event_type == "message":
         message = event.get("message", {})
         text = message.get("text", "").strip()
-        if text == CALL:
-            reply = _call_message()
-        elif text == TRACK or text.startswith(TRACK + " "):
-            reference = _case_reference(text, TRACK)
-            reply = _status(_cases(user_id), reference=reference)
-        else:
-            reply = _report(user_id, event.get("webhookEventId"), message, text)
+        reply = _report(user_id, event.get("webhookEventId"), message, text)
     else:
         return
     if reply:

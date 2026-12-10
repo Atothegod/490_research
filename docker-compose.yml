@@ -67,6 +67,7 @@ services:
     environment:
       LINE_GATEWAY_HOST: 0.0.0.0
       LINE_GATEWAY_PORT: 8001
+      LINE_CITIZEN_UPSTREAM: http://backend:8000
       LINE_WEBHOOK_UPSTREAM: http://backend:8000/webhooks/line/
       LINE_SHELTERS_UPSTREAM: http://backend:8000/shelters/
       LINE_LOGO_UPSTREAM: http://backend:8000/shelter-logo.png

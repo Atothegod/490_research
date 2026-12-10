@@ -27,3 +27,13 @@ def find_owned_case(cases, reference):
     if case is None and reference.isascii() and reference.isdigit():
         case = cases.filter(pk=int(reference)).first()
     return case
+
+
+def case_report_summary(incident):
+    """Summarize the recorded report using public incident fields."""
+    lines = [f"เคส {ensure_case_reference(incident)} แจ้งเรื่อง {incident.problem.strip()} ค่ะ"]
+    if incident.location:
+        lines.append(f"จุดเกิดเหตุ: {incident.location}")
+    if incident.explicit_request:
+        lines.append(f"ความช่วยเหลือที่ขอ: {incident.explicit_request}")
+    return "\n".join(lines)
