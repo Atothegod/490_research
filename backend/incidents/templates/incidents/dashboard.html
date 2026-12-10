@@ -250,7 +250,20 @@ async function runAreaPlan(){
  $('#detailTitle').textContent='Resource Agent v2 · กำลังร่างแผน';$('#detailArea').textContent=`Gemini กำลังวิเคราะห์ ${rows.length} เหตุ แล้วส่งให้ optimizer`;
  $('#detailBody').innerHTML='<div class="agent-intro"><img class="agent-avatar" src="'+$('#areaPlanButton img').src+'" alt=""><h2>กำลังสร้างร่างแผน v2</h2><p>สกัด demand → ตรวจ constraints → จัดสรร stock → หาเส้นทางถนน → AI review</p></div><div class="spinner"></div>';
  try{
-  const r=await fetch('/api/resource-agent/v2/plan/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':document.cookie.match(/csrftoken=([^;]+)/)?.[1]||''},body:JSON.stringify({incident_ids:rows.map(i=>i.id),scope:{level:state.level,value:state.area||'เหตุที่ผ่านตัวกรองทั้งหมด'}})}),d=await r.json();if(!r.ok)throw Error(d.error||'วางแผนไม่สำเร็จ');drawPlan(d);
+  const csrfToken=$('#area-plan-csrf input[name="csrfmiddlewaretoken"]')?.value;
+  if(!csrfToken)throw Error('กรุณาโหลดหน้าใหม่ก่อนสร้างร่างแผน');
+  const response=await fetch('{% url "area_allocation_plan_v2" %}',{
+   method:'POST',
+   headers:{'Accept':'application/json','Content-Type':'application/json','X-CSRFToken':csrfToken},
+   body:JSON.stringify({incident_ids:rows.map(i=>i.id),scope:{level:state.level,value:state.area||'เหตุที่ผ่านตัวกรองทั้งหมด'}}),
+  });
+  const fallback=response.status===403
+   ? 'ระบบปฏิเสธคำขอ (HTTP 403) กรุณาโหลดหน้าใหม่และตรวจสอบว่าเข้าสู่ระบบเจ้าหน้าที่แล้ว'
+   : `วางแผนไม่สำเร็จ ระบบตอบกลับผิดรูปแบบ (HTTP ${response.status})`;
+  if(!response.headers.get('content-type')?.includes('application/json'))throw Error(fallback);
+  const d=await response.json().catch(()=>{throw Error(fallback)});
+  if(!response.ok)throw Error(d?.error||fallback);
+  drawPlan(d);
   const review=`<div class="ai-review"><span class="agent-badge ${d.llm_used?'':'fallback'}">${d.llm_used?'Gemini + Optimizer':'Fallback mode'}</span><h3>AI Plan Review</h3><p>${esc(d.ai_review.executive_summary)}</p>${d.ai_review.critical_risks.map(x=>`<div>⚠ ${esc(x)}</div>`).join('')}${d.ai_review.recommended_actions.map(x=>`<div>→ ${esc(x)}</div>`).join('')}</div>`;
   const traces=d.decision_traces.map(t=>`<details class="trace"><summary>เหตุ #${t.incident_id} · คะแนน ${t.priority_score}</summary><div class="trace-body"><b>ทำไมเคสนี้มาก่อน/หลัง</b><p>${esc(t.sequence_reason)}</p><b>จ่ายอะไร</b><ul class="trace-list">${t.extracted_demands.map(x=>`<li>${esc(x.resource_type)} ${x.quantity} ${esc(x.unit)} — ${esc(x.basis)} (${Math.round(x.confidence*100)}%)</li>`).join('')}</ul><b>Constraints</b><ul class="trace-list">${t.constraints.map(x=>`<li>${esc(x)}</li>`).join('')||'<li>ไม่พบจากข้อมูล</li>'}</ul><b>หลักฐาน</b><ul class="trace-list">${t.evidence.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><b>เหตุผลเลือกคลัง</b><p>${esc(t.allocation_reason)}</p><b>Validation</b><ul class="trace-list">${t.validation_checks.map(x=>`<li>✓ ${esc(x)}</li>`).join('')}</ul></div></details>`).join('');
   $('#detailTitle').textContent='ร่างแผนโดย Resource Agent v2';$('#detailArea').textContent=`${d.routing_mode} · รอเจ้าหน้าที่ตรวจสอบ · ${d.incident_count} เหตุ`;
