@@ -10,6 +10,9 @@ from .models import (
     Message,
     OperationsAssignment,
     Resource,
+    ResourcePlanCase,
+    ResourcePlanDraft,
+    ResourcePlanQuota,
     Shelter,
     TaxonomyCategory,
     TaxonomyRun,
@@ -187,3 +190,59 @@ class AccessReportAdmin(admin.ModelAdmin):
     list_filter = ("status", "kind")
     raw_id_fields = ("incident",)
     readonly_fields = ("updated_at",)
+
+
+class ResourcePlanCaseInline(admin.TabularInline):
+    model = ResourcePlanCase
+    extra = 0
+    show_change_link = True
+    fields = ("incident_id", "amphoe", "tambon", "priority", "outcome",
+              "resource", "requested", "allocated", "proposed")
+    readonly_fields = fields
+    can_delete = False
+
+
+class ResourcePlanQuotaInline(admin.TabularInline):
+    model = ResourcePlanQuota
+    extra = 0
+    show_change_link = True
+    fields = ("amphoe", "tambon", "resource", "unit", "reserved_quantity",
+              "allocated_quantity", "stock_id", "receipt")
+    readonly_fields = fields
+    can_delete = False
+
+
+@admin.register(ResourcePlanDraft)
+class ResourcePlanDraftAdmin(admin.ModelAdmin):
+    list_display = ("id", "province", "district", "status", "job_state", "created_at",
+                    "created_by", "approved_by", "approved_at")
+    list_filter = ("status", "job_state", "province", "district")
+    search_fields = ("id", "province", "district", "created_by__username",
+                     "approved_by__username")
+    readonly_fields = ("created_at", "started_at", "cutoff_at", "approved_at")
+    autocomplete_fields = ("parent", "created_by", "approved_by")
+    inlines = (ResourcePlanQuotaInline, ResourcePlanCaseInline)
+    ordering = ("-created_at",)
+    list_per_page = 50
+
+
+@admin.register(ResourcePlanQuota)
+class ResourcePlanQuotaAdmin(admin.ModelAdmin):
+    list_display = ("draft", "amphoe", "tambon", "resource", "reserved_quantity",
+                    "allocated_quantity", "unit", "receipt")
+    list_filter = ("resource", "amphoe", "tambon")
+    search_fields = ("draft__id", "amphoe", "tambon", "resource", "stock_id")
+    autocomplete_fields = ("draft", "receipt")
+    list_select_related = ("draft", "receipt")
+    list_per_page = 100
+
+
+@admin.register(ResourcePlanCase)
+class ResourcePlanCaseAdmin(admin.ModelAdmin):
+    list_display = ("draft", "incident_id", "amphoe", "tambon", "priority",
+                    "resource", "requested", "allocated", "outcome")
+    list_filter = ("outcome", "priority", "amphoe", "tambon", "resource")
+    search_fields = ("draft__id", "incident_id", "reference", "amphoe", "tambon", "resource")
+    autocomplete_fields = ("draft",)
+    list_select_related = ("draft",)
+    list_per_page = 100
