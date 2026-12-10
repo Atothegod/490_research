@@ -67,6 +67,16 @@
 body:has(.tax-page) .topbar{height:auto;min-height:60px;flex-wrap:wrap;gap:6px;padding-block:6px}
 body:has(.tax-page) .nav{flex:1;flex-wrap:wrap;justify-content:flex-end}
 .tax-page{padding:12px 10px 32px}.tax-page .page-head,.card-head,.form-body,.results,.history-body{padding:12px}.tax-page th,.tax-page td{padding:8px}}
+
+/* Shared template styling for the existing setup, results and history. */
+.tax-page{max-width:1320px;padding-inline:clamp(12px,2.4vw,28px)}
+.tax-page .page-head,.tax-page .card{border-radius:var(--r);box-shadow:var(--shadow)}
+.tax-page .card-head{background:#fff}
+.tax-page .field textarea{border-color:var(--line-2);border-radius:12px;background:#fff}
+.tax-page .run,.tax-page .publish{border-radius:12px;box-shadow:0 6px 18px rgba(36,67,214,.25)}
+.tax-page .run:hover:not(:disabled),.tax-page .publish:hover:not(:disabled){background:var(--navy)}
+.tax-page .preset{border-radius:999px}
+.tax-page .status{border-radius:12px}
 </style>{% endblock %}
 {% block content %}<div class="tax-page">
 <header class="page-head"><div class="ph-title"><h1>จัดกลุ่มเหตุ</h1><span class="ph-meta">{{ incident_rows|length }} เรื่อง</span></div><ol class="flow" id="flow" aria-label="ขั้นตอนการเผยแพร่กลุ่มเหตุ"><li data-k="draft" data-st="current" aria-current="step"><span class="dot">1</span>สร้างร่าง</li><li data-k="review"><span class="dot">2</span>ตรวจสอบ</li><li data-k="live"><span class="dot">3</span>เผยแพร่บนแผนที่</li></ol></header>

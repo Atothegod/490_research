@@ -8,6 +8,7 @@ button,input,select{font-family:inherit}
 :focus-visible{outline:3px solid var(--blue);outline-offset:3px}
 body .topbar{height:64px;margin:16px 16px 0;padding:0 12px 0 14px;border-radius:var(--r);background:rgba(255,255,255,.92);color:var(--ink);border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
 body .brand-mark{width:44px;height:44px;border-radius:var(--r-sm);font-size:0;background:var(--navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 11.5c2.3-2 4.7-2 7 0s4.7 2 7 0 4.7-2 6-.6' stroke='%23fff'/%3E%3Cpath d='M4 17.5c2.3-2 4.7-2 7 0s4.7 2 7 0 4.7-2 6-.6' stroke='%237FC4FF'/%3E%3C/svg%3E") center/30px no-repeat}
+body .brand-mark{background:none;display:grid;place-items:center;flex:none}body .brand-mark img{width:100%;height:100%;display:block;object-fit:contain}
 body .brand strong{font-size:17px;font-weight:700}
 body .brand small{color:var(--muted)}
 body .nav{gap:4px}
@@ -19,11 +20,66 @@ body .eyebrow{letter-spacing:.04em;text-transform:none;font-size:13px;font-weigh
 @media(max-width:850px){body .topbar{margin:0;border-radius:0;height:60px}body .brand{min-width:0;flex:1}body .brand strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}@media(max-width:480px){body .brand{display:none}body .nav{margin-left:auto}body .topbar{padding:0 10px}}
 @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){html body{background:#F3F5FA}body .topbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}}
 
-body .nav .plans-link{width:auto;padding:0 10px;white-space:nowrap}
 body .nav form{margin:0}
 body .nav button{min-height:44px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:#fff;color:var(--ink);white-space:nowrap;cursor:pointer}
-@media(max-width:620px){body .nav{min-width:0;overflow-x:auto}body .nav>*{flex:none}}
-@media(max-width:480px){body .nav .plans-link{max-width:116px;white-space:normal;line-height:1.15;text-align:center;padding:0 4px;font-size:12px}}
+
+/* ===== Design system (UX/UI pass): tokens + interaction states. CSS only, no logic ===== */
+html:root{
+  /* palette: primary / neutral / success / warning / error */
+  --c-primary:#2443D6;--c-primary-hover:#16205C;--c-primary-50:#EEF2FF;
+  --c-ink:#121A4A;--c-ink-2:#38406A;--c-muted:#5A6387;--c-line:#E6EAF4;--c-line-2:#D5DCE7;--c-soft:#F3F5FA;--c-surface:#FFFFFF;
+  --c-success:#0F7A45;--c-success-50:#E7F8EF;
+  --c-warning:#7A5A00;--c-warning-50:#FFF4D1;
+  --c-error:#B91C1C;--c-error-50:#FEF2F2;
+  /* spacing scale (4/8) */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;
+  /* type scale */
+  --fs-caption:12.5px;--fs-small:13.5px;--fs-body:15px;--fs-h3:16px;--fs-h2:18px;--fs-h1:clamp(22px,2.6vw,28px);
+  --lh-tight:1.3;--lh-body:1.6;
+  /* shape, depth, motion */
+  --r-sm:8px;--r-md:12px;--r:16px;--r-pill:999px;
+  --ring:0 0 0 3px rgba(36,67,214,.32);
+  --dur:.16s;--ease:cubic-bezier(.2,.7,.2,1);
+  --tap:44px;
+  --muted:var(--c-muted);
+}
+html body{line-height:var(--lh-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:clip}
+img,svg,video,canvas{max-width:100%}
+h1,h2,h3{line-height:var(--lh-tight);text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:#C7D2FE;color:var(--c-ink)}
+
+/* motion: 150-200ms on interactive elements */
+a,button,input,select,textarea,summary,label,[role=tab],[role=button]{transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+
+/* focus-visible: one consistent ring */
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--c-primary);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--c-primary);outline-offset:1px;box-shadow:var(--ring)}
+
+/* hover / active / disabled */
+button:not(:disabled),[role=button],[role=tab],summary,select{cursor:pointer}
+button:not(:disabled):active,a[class*=btn]:active,[role=button]:active{transform:translateY(1px) scale(.99)}
+button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled=true]{opacity:.5;cursor:not-allowed;filter:saturate(.6);transform:none!important;box-shadow:none!important}
+
+/* form fields: 44px tap target, visible hover, error & success states */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select{min-height:var(--tap)}
+@media(max-width:850px){input,select,textarea{font-size:max(16px,1em)}} /* stop iOS zoom on focus */
+input::placeholder,textarea::placeholder{color:#6B7394;opacity:1}
+input:not(:disabled):hover,select:not(:disabled):hover,textarea:not(:disabled):hover{border-color:#B6BFD3}
+input:user-invalid,select:user-invalid,textarea:user-invalid,[aria-invalid=true]{border-color:var(--c-error)!important;box-shadow:0 0 0 3px rgba(185,28,28,.14)!important;background-color:#FFFBFB}
+input:required:user-valid,select:required:user-valid,textarea:required:user-valid{border-color:var(--c-success)!important}
+.status.error,.error[role=alert],[role=alert].error{border-left:4px solid var(--c-error)}
+
+/* scrollbars: quiet but visible */
+*{scrollbar-width:thin;scrollbar-color:#C3CADB transparent}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* clickable controls: full capsule */
+body .nav a,body .nav button{border-radius:999px!important;padding:0 14px}
 </style></head>
 <body><header class="topbar"><a class="brand-mark" href="/" aria-label="หน้าแรก">✦</a><a class="brand" href="/"><strong>ศูนย์ประสานเหตุประชาชน</strong><small>Citizen Emergency Coordination</small></a>{% block header_nav %}{% if request.session.portal_role or request.user.is_authenticated %}<nav class="nav">
 {% if request.session.portal_role == "staff" or request.user.is_authenticated %}

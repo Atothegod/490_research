@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% block title %}ศูนย์ประสานเหตุประชาชน{% endblock %}</title>{% block head %}{% endblock %}
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=Outfit:wght@400;500;600;700&display=swap"><style>:root{--navy:#0b253f;--blue:#1268a8;--sky:#e9f5ff;--ink:#132238;--muted:#66778a;--line:#dce6ef;--white:#fff;--shadow:0 18px 50px rgba(11,37,63,.11)}*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:"Outfit","Anuphan","IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif}button,input,select,textarea{font-family:inherit;color:var(--ink);background:#eef4f8}a{color:inherit;text-decoration:none}.topbar{height:72px;background:var(--navy);color:#fff;display:flex;align-items:center;padding:0 clamp(18px,4vw,56px);gap:16px;box-shadow:0 3px 15px #0b253f33;position:relative;z-index:20}.brand-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#22a3ef,#0c5c94);display:grid;place-items:center;font-size:23px}.brand strong{display:block;font-size:17px}.brand small{color:#bcd5e8}.nav{margin-left:auto;display:flex;gap:8px}.nav a{padding:10px 14px;border-radius:10px;color:#d6e8f5}.nav a:hover,.nav a.active{background:#ffffff16;color:#fff}.nav a{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.nav .i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.page{min-height:calc(100vh - 72px)}.eyebrow{text-transform:uppercase;letter-spacing:.12em;color:var(--blue);font-weight:800;font-size:12px}@media(max-width:620px){.topbar{height:64px}.brand small{display:none}.nav a{padding:9px;font-size:14px}.page{min-height:calc(100vh - 64px)}}</style><style>
+html:root{--font:"Outfit","Anuphan","IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;--ink:#121A4A;--ink-2:#38406A;--muted:#5A6387;--edge:#8A93A5;--line:#E6EAF4;--line-2:#D5DCE7;--soft:#F3F5FA;--blue:#2443D6;--blue-50:#EEF2FF;--navy:#16205C;--r-sm:8px;--r:16px;--shadow:0 1px 2px rgba(18,26,74,.04),0 16px 40px rgba(30,50,140,.07)}
+html body{font-family:"Outfit","Anuphan","IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;background:linear-gradient(100deg,#8593F3 0%,#C3CBFA 9%,#F0F2FF 24%,#FBFCFF 40%,#FBFDFF 60%,#EDF7FE 78%,#B9E1F9 92%,#86C8F1 100%) fixed}
+button,input,select{font-family:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+body .topbar{height:64px;margin:16px 16px 0;padding:0 12px 0 14px;border-radius:var(--r);background:rgba(255,255,255,.92);color:var(--ink);border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+body .brand-mark{width:44px;height:44px;border-radius:var(--r-sm);font-size:0;background:var(--navy) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M4 11.5c2.3-2 4.7-2 7 0s4.7 2 7 0 4.7-2 6-.6' stroke='%23fff'/%3E%3Cpath d='M4 17.5c2.3-2 4.7-2 7 0s4.7 2 7 0 4.7-2 6-.6' stroke='%237FC4FF'/%3E%3C/svg%3E") center/30px no-repeat}
+body .brand-mark{background:none;display:grid;place-items:center;flex:none}body .brand-mark img{width:100%;height:100%;display:block;object-fit:contain}
+body .brand strong{font-size:17px;font-weight:700}
+body .brand small{color:var(--muted)}
+body .nav{gap:4px}
+body .nav a{min-height:44px;padding:0 10px;border-radius:var(--r-sm);font-size:14px;font-weight:500;color:var(--muted)}
+body .nav a:hover{background:var(--soft);color:var(--blue)}
+body .nav a.active{background:var(--blue-50);color:var(--blue);font-weight:600}
+body .eyebrow{letter-spacing:.04em;text-transform:none;font-size:13px;font-weight:500;color:var(--muted)}
+@media(max-width:1100px){body .nav a{width:44px;padding:0;justify-content:center}body .nav a span{display:none}}
+@media(max-width:850px){body .topbar{margin:0;border-radius:0;height:60px}body .brand{min-width:0;flex:1}body .brand strong{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}@media(max-width:480px){body .brand{display:none}body .nav{margin-left:auto}body .topbar{padding:0 10px}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){html body{background:#F3F5FA}body .topbar{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}}
+
+body .nav form{margin:0}
+body .nav button{min-height:44px;padding:0 10px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:#fff;color:var(--ink);white-space:nowrap;cursor:pointer}
+
+/* ===== Design system (UX/UI pass): tokens + interaction states. CSS only, no logic ===== */
+html:root{
+  /* palette: primary / neutral / success / warning / error */
+  --c-primary:#2443D6;--c-primary-hover:#16205C;--c-primary-50:#EEF2FF;
+  --c-ink:#121A4A;--c-ink-2:#38406A;--c-muted:#5A6387;--c-line:#E6EAF4;--c-line-2:#D5DCE7;--c-soft:#F3F5FA;--c-surface:#FFFFFF;
+  --c-success:#0F7A45;--c-success-50:#E7F8EF;
+  --c-warning:#7A5A00;--c-warning-50:#FFF4D1;
+  --c-error:#B91C1C;--c-error-50:#FEF2F2;
+  /* spacing scale (4/8) */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;
+  /* type scale */
+  --fs-caption:12.5px;--fs-small:13.5px;--fs-body:15px;--fs-h3:16px;--fs-h2:18px;--fs-h1:clamp(22px,2.6vw,28px);
+  --lh-tight:1.3;--lh-body:1.6;
+  /* shape, depth, motion */
+  --r-sm:8px;--r-md:12px;--r:16px;--r-pill:999px;
+  --ring:0 0 0 3px rgba(36,67,214,.32);
+  --dur:.16s;--ease:cubic-bezier(.2,.7,.2,1);
+  --tap:44px;
+  --muted:var(--c-muted);
+}
+html body{line-height:var(--lh-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:clip}
+img,svg,video,canvas{max-width:100%}
+h1,h2,h3{line-height:var(--lh-tight);text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:#C7D2FE;color:var(--c-ink)}
+
+/* motion: 150-200ms on interactive elements */
+a,button,input,select,textarea,summary,label,[role=tab],[role=button]{transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+
+/* focus-visible: one consistent ring */
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--c-primary);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--c-primary);outline-offset:1px;box-shadow:var(--ring)}
+
+/* hover / active / disabled */
+button:not(:disabled),[role=button],[role=tab],summary,select{cursor:pointer}
+button:not(:disabled):active,a[class*=btn]:active,[role=button]:active{transform:translateY(1px) scale(.99)}
+button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled=true]{opacity:.5;cursor:not-allowed;filter:saturate(.6);transform:none!important;box-shadow:none!important}
+
+/* form fields: 44px tap target, visible hover, error & success states */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select{min-height:var(--tap)}
+@media(max-width:850px){input,select,textarea{font-size:max(16px,1em)}} /* stop iOS zoom on focus */
+input::placeholder,textarea::placeholder{color:#6B7394;opacity:1}
+input:not(:disabled):hover,select:not(:disabled):hover,textarea:not(:disabled):hover{border-color:#B6BFD3}
+input:user-invalid,select:user-invalid,textarea:user-invalid,[aria-invalid=true]{border-color:var(--c-error)!important;box-shadow:0 0 0 3px rgba(185,28,28,.14)!important;background-color:#FFFBFB}
+input:required:user-valid,select:required:user-valid,textarea:required:user-valid{border-color:var(--c-success)!important}
+.status.error,.error[role=alert],[role=alert].error{border-left:4px solid var(--c-error)}
+
+/* scrollbars: quiet but visible */
+*{scrollbar-width:thin;scrollbar-color:#C3CADB transparent}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* clickable controls: full capsule */
+body .nav a,body .nav button{border-radius:999px!important;padding:0 14px}
+</style></head>
+<body><header class="topbar"><a class="brand-mark" href="/" aria-label="หน้าแรก"><img src="{% include 'incidents/_natee_src.html' %}" alt=""></a><a class="brand" href="/"><strong>ศูนย์ประสานเหตุประชาชน</strong><small>Citizen Emergency Coordination</small></a>{% if request.session.portal_role %}<nav class="nav" aria-label="เมนูหลัก">
+{% if request.session.portal_role == "staff" %}
+<a href="{% url 'dashboard' %}" class="{% block map_nav %}{% endblock %}" title="ภาพรวม" aria-label="ภาพรวม"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17z" fill="currentColor" fill-opacity=".16" stroke="none"/><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13"/></svg><span>ภาพรวม</span></a>
+<a href="{% url 'resource_plan_documents' %}" class="{% block plans_nav %}{% endblock %}" title="ร่างแผนกระจายทรัพยากร" aria-label="ร่างแผนกระจายทรัพยากร"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6z" fill="currentColor" fill-opacity=".16" stroke="none"/><path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M9 12h6M9 15.5h6M9 19h3.5"/></svg><span>ร่างแผนกระจายทรัพยากร</span></a>
+<a href="{% url 'taxonomy' %}" class="{% block taxonomy_nav %}{% endblock %}" title="จัดกลุ่มเหตุ" aria-label="จัดกลุ่มเหตุ"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="6" height="5" rx="1.5" fill="currentColor" fill-opacity=".16"/><rect x="14" y="4" width="6" height="5" rx="1.5"/><rect x="14" y="15" width="6" height="5" rx="1.5" fill="currentColor" fill-opacity=".16"/><path d="M7 9v8.5h7M17 9v6"/></svg><span>จัดกลุ่มเหตุ</span></a>
+{% else %}
+<a href="{% url 'chat' %}" title="แชต" aria-label="แชต"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h14a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-8l-4 3v-3H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" fill="currentColor" fill-opacity=".16"/><path d="M8 10h8M8 13h5"/></svg><span>แชต</span></a>
+{% endif %}
+<form method="post" action="{% url 'portal_logout' %}">{% csrf_token %}<button type="submit">ออกจากระบบ</button></form>
+</nav>{% endif %}</header><main class="page">{% block content %}{% endblock %}</main>{% block scripts %}{% endblock %}</body></html>

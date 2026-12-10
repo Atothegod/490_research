@@ -44,9 +44,10 @@ class IncidentAreaTests(TestCase):
         self.assertEqual(result["area"], HAT_YAI)
         case = Incident.objects.get(pk=result["incident_id"])
         self.assertEqual(case.tambon, "หาดใหญ่")
-        status = self.client.post(reverse("chat_api"), {
-            "conversation_id": result["conversation_id"], "message": "สถานะเคสของฉันเป็นอย่างไร",
-        }, content_type="application/json").json()
+        with patch.object(api, "run_agent", return_value=SimpleNamespace(case_status_reference="latest")):
+            status = self.client.post(reverse("chat_api"), {
+                "conversation_id": result["conversation_id"], "message": "เรื่องที่แจ้งไปเป็นไงบ้าง",
+            }, content_type="application/json").json()
         self.assertIn(result["case_reference"], status["reply"])
         self.assertIn(case.get_status_display(), status["reply"])
         response = self.client.post(reverse("chat_api"), {
@@ -63,18 +64,40 @@ class IncidentAreaTests(TestCase):
         response = self.client.post(reverse("chat_api"), {
             "message": "สะพานขาด รถเข้าไม่ได้ ต้องการอาหาร",
         }, content_type="application/json", HTTP_ACCEPT="application/x-ndjson")
-        events = [json.loads(line) for line in response.streaming_content]
+        result = SimpleNamespace(**vars(self.result))
+        result.agent_reply = "มีเด็กเล็กหรือผู้ที่ต้องการความช่วยเหลืออยู่ด้วยไหมคะ?"
+        with patch.object(api, "run_agent", return_value=result):
+            events = [json.loads(line) for line in response.streaming_content]
         answer = events[-1]["data"]
         self.assertIn("เด็กเล็ก", answer["reply"])
         self.assertNotEqual(answer.get("action"), "choose_location")
-        self.assertFalse(Incident.objects.exists())
+        self.assertFalse(Incident.objects.filter(conversation_id=answer["conversation_id"]).exists())
 
         response = self.client.post(reverse("chat_api"), {
             "conversation_id": answer["conversation_id"],
             "message": "ไม่มีเด็ก ผู้สูงอายุ หรือผู้บาดเจ็บ",
         }, content_type="application/json", HTTP_ACCEPT="application/x-ndjson")
-        events = [json.loads(line) for line in response.streaming_content]
+        result.agent_reply = "ช่วยเลือกตำแหน่งจุดเกิดเหตุค่ะ"
+        result.needs_incident_location = True
+        with patch.object(api, "run_agent", return_value=result):
+            events = [json.loads(line) for line in response.streaming_content]
         self.assertEqual(events[-1]["data"]["action"], "choose_location")
+        self.assertFalse(Incident.objects.filter(conversation_id=answer["conversation_id"]).exists())
+
+    def test_web_general_question_without_pin_uses_agent(self):
+        api = import_module("incidents.01-citizen_agent.api")
+        self.client.post(reverse("citizen_login"), {"code": "demo"})
+        result = SimpleNamespace(**vars(self.result))
+        result.agent_reply = "นทีช่วยรับแจ้งเหตุและให้ข้อมูลในพื้นที่ได้ค่ะ"
+        result.reports_incident = False
+        with patch.object(api, "run_agent", return_value=result) as agent:
+            answer = self.client.post(reverse("chat_api"), {
+                "message": "นายช่วยอะไรได้บ้าง",
+            }, content_type="application/json").json()
+        agent.assert_called_once()
+        self.assertEqual(answer["reply"], result.agent_reply)
+        self.assertNotIn("action", answer)
+        self.assertFalse(Incident.objects.filter(conversation_id=answer["conversation_id"]).exists())
 
     def test_line_create_and_edit_update_area(self):
         line = import_module("incidents.01-citizen_agent.line")

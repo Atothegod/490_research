@@ -1,7 +1,6 @@
 import json
 import logging
 import os
-import re
 from datetime import timedelta
 from decimal import Decimal, InvalidOperation
 from uuid import UUID
@@ -27,7 +26,7 @@ from .agent import (
 )
 from .line import handle_line_webhook
 from .answer_checks import CHECK_LABELS, summarize_check
-from .recommendations import GUIDANCE, TOOL_DESCRIPTIONS, LocalRecommendations
+from .recommendations import GUIDANCE, TOOL_DESCRIPTIONS, LocalRecommendations, coordinates
 
 
 logger = logging.getLogger(__name__)
@@ -255,6 +254,14 @@ def chat_api(request):
     except (KeyError, TypeError, ValueError, InvalidOperation, json.JSONDecodeError):
         return JsonResponse({"error": "กรุณาส่งข้อความ และถ้าส่งพิกัดต้องเป็น latitude/longitude ที่ถูกต้อง"}, status=400)
 
+    user_pin = None
+    user_location = data.get("user_location")
+    if user_location is not None:
+        try:
+            user_pin = coordinates(user_location["latitude"], user_location["longitude"])
+        except (KeyError, TypeError, ValueError, OverflowError):
+            return JsonResponse({"error": "พิกัดปัจจุบันไม่ถูกต้อง"}, status=400)
+
     location_hint = data.get("location_hint")
     location_hint = location_hint.strip()[:300] if isinstance(location_hint, str) else ""
     pin_source = {"location_source": "หมุดจุดเกิดเหตุที่ผู้ใช้เลือกบนหน้าแชต"} if data.get("incident_pin") is True else {}
@@ -302,7 +309,7 @@ def chat_api(request):
         return JsonResponse({"reply": reply, "area": area})
 
     wants_stream = "application/x-ndjson" in request.headers.get("Accept", "")
-    events = _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_source, data, wants_stream)
+    events = _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_source, data, wants_stream, user_pin=user_pin)
     if wants_stream:
         return StreamingHttpResponse(
             (json.dumps(event, ensure_ascii=False) + "\n" for event in events),
@@ -315,7 +322,7 @@ def chat_api(request):
     return JsonResponse(event["data"])
 
 
-def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_source, data, stream):
+def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_source, data, stream, user_pin=None):
     previous = list(reversed(conversation.messages.order_by("-created_at", "-pk")[:20]))
     existing_case = getattr(conversation, "incident", None)
     confirmed = data.get("confirmed_voice_incident") is True
@@ -332,22 +339,47 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
     if data.get("shared_incident_pin") is True:
         Message.objects.create(conversation=conversation, role="user", content=pin_message)
 
-    status_query = any(term in message.lower() for term in (
-        "สถานะเคส", "สถานะของเคส", "ติดตามเคส", "ติดตามสถานะ", "เคสถึงไหน", "ความคืบหน้าเคส",
-    )) or message.strip() in {"สถานะ", "คืบหน้า"}
-    if status_query and not confirmed:
-        public_match = re.search(r"CIT-\d{8}-[A-Z2-9]{8}", message, re.IGNORECASE)
-        numeric_match = re.search(r"#?\s*(\d+)", message) if not public_match else None
+    lookup_lat, lookup_lon = user_pin or (lat, lon)
+    lookup_source = {"location_source": "พิกัดปัจจุบันที่ผู้ใช้แชร์เพื่อค้นข้อมูลใกล้ตัว"} if user_pin else pin_source
+    answer_checks = []
+    try:
+        options = {}
+        selected_tools = (
+            plan_location_tools(history=history, message=message)
+            if lookup_lat is not None and lookup_lon is not None and not confirmed else []
+        )
+        if stream:
+            yield {"type": "composing", "label": public_tool_activity(selected_tools)}
+        evidence = {}
+        for tool in selected_tools:
+            if stream:
+                yield {"type": "check_started", "key": tool, "label": CHECK_LABELS[tool]}
+            evidence.update(execute_location_tools(lookup_lat, lookup_lon, [tool]))
+            if stream:
+                yield {"type": "check_finished", "key": tool, **summarize_check(tool, evidence[tool])}
+        options["evidence"] = evidence
+        if stream and selected_tools:
+            yield {"type": "composing", "label": "นทีกำลังสรุปคำตอบจากข้อมูลที่ตรวจได้"}
+        raw_report = reported_text(conversation)
+        result = run_agent(
+            current_time=timezone.localtime().isoformat(), history=intake_history(previous, raw_report, existing_case),
+            message=message, lat=lookup_lat, lon=lookup_lon, answer_checks=answer_checks,
+            **lookup_source, **options,
+        )
+    except Exception as exc:
+        yield {"type": "error", "error": f"Agent error: {exc}"}
+        return
+
+    status_reference = getattr(result, "case_status_reference", None)
+    if status_reference and not confirmed:
         cases = Incident.objects.filter(
             conversation__channel=Conversation.Channel.WEB,
             conversation__citizen_session_id=conversation.citizen_session_id,
         )
-        if public_match:
-            incident = find_owned_case(cases, public_match.group(0))
-        elif numeric_match:
-            incident = find_owned_case(cases, numeric_match.group(1).strip().lstrip("#"))
-        else:
+        if status_reference == "latest":
             incident = existing_case or cases.order_by("-reported_at", "-pk").first()
+        else:
+            incident = find_owned_case(cases, status_reference)
         if incident:
             reference = ensure_case_reference(incident)
             reply = f"เคส {reference} · {incident.get_status_display()}"
@@ -368,71 +400,25 @@ def _chat_turn(conversation, message, lat, lon, location_hint, pin_message, pin_
         }}
         return
 
-    answer_checks = []
-    try:
-        options = {}
-        if (lat is None or lon is None) and (existing_case is None or confirmed):
-            user_messages = [m.content for m in previous if m.role == "user"] + [message]
-            report_text = " ".join(user_messages)
-            has_event_details = len(report_text.strip()) >= 12
-            has_vulnerable_answer = any(word in report_text for word in (
-                "ผู้สูงอายุ", "เด็ก", "ผู้พิการ", "พิการ", "ผู้ป่วย", "ติดเตียง", "บาดเจ็บ", "ไม่มี",
-            ))
-            if not has_event_details:
-                reply = "เล่าก่อนนะคะว่าเกิดเหตุอะไรขึ้น เกิดบริเวณไหนคร่าว ๆ และต้องการความช่วยเหลืออะไร ยังไม่ต้องส่งพิกัดค่ะ"
-                action = None
-            elif not has_vulnerable_answer:
-                reply = "รับทราบค่ะ ขอถามเพิ่มว่ามีเด็กเล็ก ผู้สูงอายุ ผู้พิการ ผู้ป่วยติดเตียง หรือผู้บาดเจ็บอยู่ด้วยไหมคะ? หากไม่มี ตอบว่าไม่มีได้เลยค่ะ"
-                action = None
-            else:
-                reply = "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้"
-                action = "choose_location"
-            Message.objects.create(conversation=conversation, role="assistant", content=reply)
-            yield {"type": "answer", "data": {
-                **({"action": action} if action else {}),
-                "conversation_id": str(conversation.id), "incident_id": None, "reply": reply,
-                "answer_checks": [], "priority": None, "problem": "", "vulnerable_people": [],
-            }}
-            return
-
-        selected_tools = (
-            plan_location_tools(history=history, message=message)
-            if lat is not None and lon is not None and not confirmed else []
-        )
-        if stream:
-            yield {"type": "composing", "label": public_tool_activity(selected_tools)}
-        evidence = {}
-        for tool in selected_tools:
-            if stream:
-                yield {"type": "check_started", "key": tool, "label": CHECK_LABELS[tool]}
-            evidence.update(execute_location_tools(lat, lon, [tool]))
-            if stream:
-                yield {"type": "check_finished", "key": tool, **summarize_check(tool, evidence[tool])}
-        options["evidence"] = evidence
-        if stream and selected_tools:
-            yield {"type": "composing", "label": "นทีกำลังสรุปคำตอบจากข้อมูลที่ตรวจได้"}
-        raw_report = reported_text(conversation)
-        result = run_agent(
-            current_time=timezone.localtime().isoformat(), history=intake_history(previous, raw_report, existing_case),
-            message=message, lat=lat, lon=lon, answer_checks=answer_checks,
-            **pin_source, **options,
-        )
-    except Exception as exc:
-        yield {"type": "error", "error": f"Agent error: {exc}"}
-        return
-
     reply = str(result.agent_reply)
-    if not result.is_same_as_login_location:
+    if not user_pin and not result.is_same_as_login_location:
         answer_checks = []
-    starts_new = existing_case and getattr(result, "starts_new_incident", False)
+    starts_new = not user_pin and existing_case and getattr(result, "starts_new_incident", False)
     if starts_new:
         reply = "เหตุนี้ต่างจากเคสที่เปิดอยู่ค่ะ กดแชตใหม่เพื่อแจ้งแยกเคสได้เลย"
-    is_report = (confirmed or result.reports_incident) and not starts_new
+    is_report = not user_pin and (confirmed or result.reports_incident) and not starts_new
+    needs_location = is_report and (
+        (lat is None or lon is None) and getattr(result, "needs_incident_location", False)
+        or lat is not None and lon is not None and not result.is_same_as_login_location
+    )
+    action = "choose_location" if needs_location else None
+    if not is_report and lookup_lat is None and getattr(result, "needs_user_location", False):
+        action = "share_user_location"
     if (not is_report or not result.problem.strip() or lat is None or lon is None
             or not result.is_same_as_login_location):
         Message.objects.create(conversation=conversation, role="assistant", content=reply)
         yield {"type": "answer", "data": {
-            **({"action": "choose_location"} if is_report and not result.is_same_as_login_location else {}),
+            **({"action": action} if action else {}),
             "conversation_id": str(conversation.id), "incident_id": None, "reply": reply,
             "answer_checks": answer_checks,
             "priority": None, "problem": "", "vulnerable_people": [],

@@ -277,6 +277,15 @@ body{overflow:hidden}
  .planning-map .distribution-guide{width:100%;max-width:none;border:0;padding:0}
  .planning-map .map-toolbar,.planning-map .view-tools{padding-inline:10px}
 }
+
+/* Apply the template palette to the existing dashboard and planning controls. */
+.side-head h1{font-size:clamp(18px,2vw,24px);letter-spacing:-.02em}
+.sidebar .tool,.map-pane .tool{border-radius:12px}
+.map-toolbar .province-plan-entry,.map-pane.planning-map .province-plan-entry,.map-pane.planning-map.dark-map .province-plan-entry{background:var(--blue);border-color:var(--blue);color:#fff}
+.map-toolbar .province-plan-entry:hover,.map-pane.planning-map .province-plan-entry:hover{background:var(--navy)}
+.distribution-guide,#districtAction,#planDrawer{color:var(--ink);border-color:var(--line)}
+.plan-drawer-header{background:var(--soft);border-color:var(--line)}
+#districtShipments{background:var(--blue-50);border-color:var(--line-2)}
 </style>{% endblock %}
 {% block content %}<div class="ops{% if not reports_tab %} planning-map{% endif %}">{% if reports_tab %}<aside class="sidebar" id="sheet"><button type="button" class="sheet-handle" id="sheetHandle" aria-expanded="false" aria-controls="sheet" aria-label="ขยายรายการเหตุ"><span></span></button><header class="side-head"><h1>รายการแจ้งเหตุ</h1>{% if published_run %}<span class="version {% if preview_mode %}draft{% endif %}"><i class="status-dot"></i>{% if preview_mode %}PREVIEW{% else %}LIVE{% endif %} · Taxonomy v{{ published_run.version }}</span>{% else %}<a class="sys-note" href="{% url 'taxonomy' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.5"/></svg>ยังไม่มีกลุ่มเหตุที่เผยแพร่ · ไปจัดกลุ่ม ›</a>{% endif %}<div class="kpis"><button type="button" class="kpi kpi-critical" id="criticalKpiBtn" aria-label="กรองเฉพาะเหตุวิกฤต"><b id="criticalKpi">0</b><span>◆ วิกฤต</span></button><div class="kpi"><b id="totalKpi">0</b><span>เหตุที่แสดง · <i id="areaKpi">0</i> ตำบล</span></div></div></header>
 <section class="filters"><input id="search" class="search" placeholder="ค้นหาพื้นที่ ปัญหา หรือความต้องการ"><div class="filter-row"><select id="priorityFilter" class="select"><option value="">ทุกความเร่งด่วน</option><option value="CRITICAL">วิกฤต</option><option value="HIGH">สูง</option><option value="MEDIUM">ปานกลาง</option><option value="LOW">ต่ำ</option></select><select id="taxonomyFilter" class="select"><option value="">ทุกกลุ่มเหตุ</option>{% for c in taxonomy_categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}</select></div></section>

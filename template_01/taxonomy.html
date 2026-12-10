@@ -1,0 +1,406 @@
+{% extends "incidents/index.html" %}
+{% block title %}จัดกลุ่มเหตุ | ศูนย์ประสานเหตุประชาชน{% endblock %}{% block taxonomy_nav %}active{% endblock %}
+{% block head %}<style>
+.tax-page{max-width:1440px;margin:auto;padding:32px 24px 60px}.hero{display:flex;justify-content:space-between;align-items:end;gap:24px;margin-bottom:22px}.hero h1{font-size:clamp(28px,4vw,44px);margin:6px 0}.hero p{color:var(--muted);max-width:760px;line-height:1.65}.count{background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px 22px;text-align:center;box-shadow:var(--shadow)}.count strong{display:block;font-size:28px;color:var(--blue)}.grid{display:grid;grid-template-columns:360px minmax(0,1fr);gap:22px}.card{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow);overflow:hidden}.card-head{padding:18px 20px;border-bottom:1px solid var(--line)}.card-head h2{font-size:18px;margin:0 0 4px}.card-head p{font-size:13px;color:var(--muted);margin:0}.form-body,.results{padding:20px}.field{margin-bottom:18px}.field label{display:block;font-weight:700;margin-bottom:7px}.field small{display:block;color:var(--muted);margin-top:5px}.field input,.field textarea{width:100%;border:1px solid #cbd9e4;border-radius:12px;padding:12px;font:inherit}.field textarea{min-height:120px;resize:vertical}.field input[readonly]{background:#f4f7f9;color:#66778a}.run,.action{border:0;border-radius:12px;padding:12px 16px;font-weight:800;cursor:pointer}.run{width:100%;background:linear-gradient(135deg,var(--blue),#08446f);color:#fff;font-size:15px}.run:disabled,.action:disabled{opacity:.55}.preview{margin-top:16px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:12px}.preview table,.result-table,.history-table{width:100%;border-collapse:collapse;font-size:13px}.preview th,.preview td,.result-table th,.result-table td,.history-table th,.history-table td{padding:9px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}.preview th,.result-table th,.history-table th{background:#f5f8fa}.results{min-height:590px}.empty{text-align:center;color:var(--muted);padding:110px 25px}.empty-icon{font-size:45px;display:block;margin-bottom:10px}.status{padding:15px;border-radius:13px;background:var(--sky);color:#15557f;margin-bottom:14px}.status.draft{background:#fff6dc;color:#835d00}.error{background:#fff0f0;color:#9f2020}.chart-layout{display:grid;grid-template-columns:minmax(0,1fr) 270px;gap:14px;min-height:500px;margin-bottom:18px}.chart-wrap{position:relative;min-height:500px;background:linear-gradient(#fbfdff,#f2f8fc);border:1px solid var(--line);border-radius:15px;padding:8px}.cluster-legend{border:1px solid var(--line);border-radius:15px;padding:14px;background:#fff;overflow:auto}.cluster-legend h3{font-size:14px;margin:0 0 12px}.legend-item{display:grid;grid-template-columns:13px 1fr;gap:8px;align-items:start;margin:10px 0;font-size:12px}.legend-color{width:13px;height:13px;border-radius:50%;margin-top:2px}.legend-item b,.legend-item small{display:block}.legend-item small{color:var(--muted);margin-top:2px}.actions{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}.publish{background:#12844b;color:#fff}.cancel{background:#edf1f4;color:#4d6070}.map-preview{background:#1268a8;color:#fff}.raw{margin-top:16px}.raw summary{cursor:pointer;font-weight:700}.raw pre{background:#0e2235;color:#d8e8f4;border-radius:12px;padding:14px;overflow:auto;max-height:320px;font-size:12px}.badge,.state{display:inline-block;padding:4px 8px;border-radius:9px;font-weight:700}.badge{background:#e5f3ff;color:#145b87}.state{font-size:11px}.state-DRAFT{background:#fff0bd;color:#735500}.state-PUBLISHED{background:#dff7e9;color:#126b3d}.state-ARCHIVED,.state-CANCELLED{background:#edf1f4;color:#64717d}.history{grid-column:1/-1;margin-top:22px}.history-body{padding:16px;overflow:auto}.link-button{border:0;background:none;color:var(--blue);font-weight:700;cursor:pointer;padding:3px}.spinner{width:35px;height:35px;border:3px solid #cfe0ec;border-top-color:var(--blue);border-radius:50%;animation:spin .7s linear infinite;margin:80px auto 14px}@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:1050px){.chart-layout{grid-template-columns:1fr}.cluster-legend{max-height:220px}}@media(max-width:850px){.grid{grid-template-columns:1fr}.hero{align-items:start}.count{display:none}.results{min-height:350px}}@media(max-width:620px){.tax-page{padding:22px 12px}.chart-wrap{min-height:400px}}
+.tax-page{padding:24px 16px 48px}
+.hero{margin-bottom:20px;padding:24px 28px;border-radius:var(--r);background:rgba(255,255,255,.72);border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.hero h1{font-size:clamp(26px,3vw,36px);font-weight:700;color:var(--ink);letter-spacing:-.01em}
+.hero p{margin:0;color:var(--ink-2);font-size:15px}
+.count{border-radius:var(--r);border-color:var(--line);box-shadow:none;padding:14px 22px}.count strong{font-size:28px;font-weight:700;color:var(--blue)}.count span{font-size:13px;color:var(--muted)}
+.grid{gap:16px}
+.card{background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.9);border-radius:var(--r);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.card-head{padding:20px 20px 16px}.card-head h2{font-size:17px;font-weight:700;color:var(--ink)}
+.field label{font-weight:600;color:var(--ink)}.field small{font-size:12px}
+.field input,.field textarea{border:0;box-shadow:inset 0 0 0 1.5px var(--edge);border-radius:var(--r-sm);color:var(--ink);background:#fff;line-height:1.6}
+.field input:focus,.field textarea:focus{outline:0;box-shadow:inset 0 0 0 2px var(--blue),0 0 0 4px rgba(36,67,214,.16)}
+.field input[readonly]{background:var(--soft);color:var(--muted);box-shadow:inset 0 0 0 1px var(--line-2)}
+.run,.action{min-height:44px;border-radius:var(--r-sm);font-weight:600}
+.run{background:var(--blue);font-size:15px;min-height:48px}.run:hover{background:var(--navy)}
+.preview{border-radius:var(--r-sm)}
+.preview th,.result-table th,.history-table th{background:var(--soft);font-weight:600;color:var(--muted);font-size:12px}
+.preview td,.result-table td,.history-table td{color:var(--ink-2)}
+.empty{color:var(--muted)}.empty-icon{color:var(--blue)}
+.status{border-radius:var(--r-sm);background:var(--blue-50);color:var(--blue)}.status.draft{background:#FFF7D6;color:#6B5200}.error{background:#FEF2F2;color:#B91C1C}
+.chart-wrap{background:linear-gradient(#FBFCFF,#F3F5FA);border-color:var(--line);border-radius:var(--r-sm)}
+.cluster-legend{border-color:var(--line);border-radius:var(--r-sm)}.cluster-legend h3{font-weight:600;color:var(--ink)}
+.publish{background:var(--blue);color:#fff}.publish:hover{background:var(--navy)}
+.cancel{background:var(--soft);color:var(--ink-2)}
+.map-preview{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.raw summary{font-weight:600;color:var(--ink);min-height:44px;display:flex;align-items:center}
+.raw pre{background:var(--navy);color:#DCE6FF;border-radius:var(--r-sm)}
+.badge,.state{border-radius:999px;font-weight:600;padding:3px 9px;font-size:12px}
+.badge{background:var(--blue-50);color:var(--blue)}
+.state-DRAFT{background:#FFF7D6;color:#6B5200}.state-PUBLISHED{background:#E8F0FF;color:#1D4FC4}.state-ARCHIVED,.state-CANCELLED{background:var(--soft);color:var(--muted)}
+.history{margin-top:0}
+.link-button{color:var(--blue);font-weight:600;min-height:32px;text-decoration:underline;text-underline-offset:3px}
+.spinner{border-color:var(--blue-50);border-top-color:var(--blue)}
+.tax-page{max-width:1440px;padding:16px 16px 48px}
+.page-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px;padding:14px 20px;border-radius:var(--r);background:rgba(255,255,255,.92);border:1px solid rgba(255,255,255,.9);box-shadow:var(--shadow);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+.ph-title{display:flex;align-items:baseline;gap:12px}.ph-title h1{margin:0;font-size:20px;font-weight:700;color:var(--ink)}.ph-meta{font-size:14px;color:var(--ink-2)}
+.flow{display:flex;align-items:center;margin:0;padding:0;list-style:none}
+.flow li{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--ink-2);white-space:nowrap}
+.flow li+li::before{content:"";width:28px;height:2px;margin:0 10px;border-radius:2px;background:var(--line-2)}
+.flow li[data-st=done]+li::before{background:var(--blue)}
+.flow .dot{width:26px;height:26px;display:grid;place-items:center;border-radius:50%;border:2px solid var(--edge);font-size:12px;font-weight:700;color:var(--ink-2);background:#fff}
+.flow li[data-st=current]{color:var(--ink);font-weight:700}.flow li[data-st=current] .dot{border-color:var(--blue);color:var(--blue);box-shadow:0 0 0 4px rgba(36,67,214,.14)}
+.flow li[data-st=done] .dot{border-color:var(--blue);background:var(--blue);color:#fff}
+.grid{grid-template-columns:340px minmax(0,1fr)}
+.setup{align-self:start;position:sticky;top:16px}.grid>.card{align-self:start}.grid>.history{align-self:auto}
+.card-head{padding:16px 20px}.card-head p{color:var(--ink-2);font-size:13px}
+.form-body{padding:16px 20px 20px}
+.field .label,.field label{display:block;margin-bottom:8px;font-weight:600;font-size:14px;color:var(--ink)}
+.source{margin:0;padding:10px 12px;border-radius:var(--r-sm);background:var(--soft);color:var(--ink);font-size:14px}
+.presets{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.preset{min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line-2);background:#fff;color:var(--ink-2);font:inherit;font-size:13px;cursor:pointer}
+.preset:hover{border-color:var(--blue);color:var(--blue)}.preset[aria-pressed=true]{background:var(--blue-50);border-color:var(--blue);color:var(--blue);font-weight:600}
+.field textarea{min-height:96px;font-size:14px}
+.hint{margin:10px 0 0;font-size:12.5px;line-height:1.6;color:var(--ink-2)}
+.run.busy{background:var(--navy);cursor:progress}
+.results{min-height:0;padding:16px 20px 20px}
+.intro{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px;border-radius:var(--r-sm);background:var(--blue-50)}
+.how{display:flex;flex-wrap:wrap;gap:8px 20px;margin:0;padding:0;list-style:none;font-size:14px;color:var(--ink)}
+.how li{display:flex;align-items:center;gap:8px}.how b{width:22px;height:22px;display:grid;place-items:center;border-radius:50%;background:#fff;color:var(--blue);font-size:12px;box-shadow:inset 0 0 0 1.5px var(--blue)}
+.run-inline{width:auto;min-height:44px;padding:0 20px;font-size:14px}
+.sub{margin:20px 0 8px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.preview{margin-top:16px;max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
+.preview table{font-size:13px}.preview td{padding:9px;line-height:1.5}.preview th{padding:9px;position:sticky;top:0}
+.preview .id{display:block;margin-bottom:4px;color:var(--ink-2);font-weight:600;font-variant-numeric:tabular-nums}.preview .priority{font-size:11px;padding:1px 7px}
+.preview th,.result-table th,.history-table th{color:var(--ink-2);font-size:12.5px}
+.priority{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;background:color-mix(in srgb,var(--p) 14%,#fff);color:color-mix(in srgb,var(--p) 70%,#000);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--p) 35%,#fff)}
+.p-CRITICAL{--p:#c62828}.p-HIGH{--p:#ef5b0c}.p-MEDIUM{--p:#f2ad00}.p-LOW{--p:#18a653}
+.working{text-align:center;padding:64px 20px;color:var(--ink-2)}.working .spinner{margin:0 auto 14px}.working b{display:block;color:var(--ink);font-size:16px}.working p{margin:6px 0 0;line-height:1.7;font-size:13.5px}
+.empty{color:var(--ink-2)}
+.legend-item small{color:var(--ink-2)}
+.history{margin-top:0}
+.history-body{padding:12px 20px 20px}
+.field input:focus,.field textarea:focus,.preview:focus-visible,.history-body:focus-visible{outline:0;box-shadow:inset 0 0 0 2px var(--blue),0 0 0 4px rgba(36,67,214,.16)}
+@media(max-width:850px){.grid{grid-template-columns:1fr}.tax-page{padding:12px 12px 32px}.page-head{padding:12px 16px}.setup{position:static}.flow li:not([data-st=current]){font-size:0;gap:0}.flow li+li::before{width:14px;margin:0 6px}}
+@media(max-width:850px){.results,.form-body{padding:14px}.card-head{padding:14px}.history-body{padding:8px 14px 14px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions .publish{grid-column:1/-1;order:1}.actions .map-preview{order:2}.actions .cancel{order:3}.history-table th:nth-child(5),.history-table td:nth-child(5){display:none}.history-table td:last-child{white-space:nowrap}.history-table td:last-child .link-button{display:block;min-height:36px}.chart-wrap{min-height:320px}.chart-layout{min-height:0}}
+
+/* history in side column, always on screen */
+.side-col{display:flex;flex-direction:column;gap:16px;position:sticky;top:16px;align-self:start;max-height:calc(100dvh - 32px);min-height:0}
+.side-col .setup{position:static;flex:0 1 auto;min-height:0;overflow:auto}
+.side-col .history{grid-column:auto;flex:1 1 auto;min-height:260px;display:flex;flex-direction:column}
+.side-col .history .card-head{flex:none;padding:12px 16px}
+.hist-count{font-size:12px;font-weight:600;color:var(--blue);background:var(--blue-50);border-radius:999px;padding:1px 8px;vertical-align:2px}.hist-count:empty{display:none}
+.side-col .history-body{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 12px 12px;overscroll-behavior:contain;scrollbar-width:thin}
+.side-col .history-table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.side-col .history-table,.side-col .history-table tbody{display:block}
+.side-col .history-table tr{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:4px 8px;align-items:center;padding:10px 4px;border-bottom:1px solid var(--line)}
+.side-col .history-table tr:last-child{border-bottom:0}
+.side-col .history-table td{display:block;padding:0;border:0;font-size:12.5px;min-width:0}
+.side-col .history-table td[colspan]{grid-column:1/-1;color:var(--muted);text-align:center;padding:16px 0}
+.side-col .history-table td:nth-child(1){grid-area:1/1}.side-col .history-table td:nth-child(2){grid-area:1/2}
+.side-col .history-table td:nth-child(6){grid-area:1/3;text-align:right;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-col .history-table td:nth-child(3){grid-area:2/1}.side-col .history-table td:nth-child(3)::after{content:" เรื่อง"}
+.side-col .history-table td:nth-child(4){grid-area:2/2}.side-col .history-table td:nth-child(4)::after{content:" กลุ่ม"}
+.side-col .history-table td:nth-child(5){grid-area:2/3;text-align:right;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-col .history-table td:nth-child(7){grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 14px}
+.side-col .history-table td:nth-child(7) .link-button{min-height:28px;padding:0;background:none;border:0;cursor:pointer;font-size:13px}
+@media(max-width:850px){.side-col{display:contents}.side-col .setup{max-height:none;overflow:visible}.side-col .history{order:3;min-height:0}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.page-head,.card{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}}
+.ic{width:1em;height:1em;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;margin-right:4px}
+/* history: full-width table under the results */
+.main-col{display:flex;flex-direction:column;gap:16px;min-width:0}.history-wide{margin-top:0}
+.history-wide .card-head{display:flex;align-items:baseline;gap:6px 14px;flex-wrap:wrap}
+.history-wide .card-head p{margin:0}
+.history-wide .history-body{max-height:min(460px,60vh);overflow:auto;padding:0 20px 16px;overscroll-behavior:contain;scrollbar-width:thin}
+.history-wide .history-table{min-width:640px}
+.history-wide .history-table thead th{position:sticky;top:0;z-index:1;padding:11px 12px;white-space:nowrap}
+.history-wide .history-table td{padding:12px;vertical-align:middle}
+.history-wide .history-table tbody tr:hover td{background:#FAFBFF}
+.history-wide .history-table td:nth-child(3),.history-wide .history-table td:nth-child(4){font-variant-numeric:tabular-nums}
+.history-wide .history-table td:nth-child(5){color:var(--muted);max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.history-wide .history-table td:last-child{white-space:nowrap;text-align:right}
+.history-wide .history-table th:last-child{text-align:right}
+.history-wide .history-table td:last-child .link-button{margin-left:14px}
+.history-wide .history-table td[colspan]{text-align:center;color:var(--muted);padding:22px 12px}
+@media(max-width:850px){.history-wide .history-body{padding:0 14px 14px;max-height:none}.history-wide .history-table{min-width:0}.history-wide .history-table td:last-child .link-button{margin:0 0 0 auto}}
+
+/* results / history as tabs in one card */
+.tabbar{display:flex;align-items:flex-end;gap:4px;padding:8px 16px 0;border-bottom:1px solid var(--line);overflow-x:auto}
+.tabbar button{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 16px;border:0;border-radius:10px 10px 0 0;background:none;color:var(--muted);font:700 16px var(--font,inherit);cursor:pointer;white-space:nowrap}
+.tabbar button:hover{color:var(--ink);background:var(--soft)}
+.tabbar button:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
+.tabbar button[aria-selected=true]{color:var(--ink)}
+.tabbar button[aria-selected=true]::after{content:"";position:absolute;left:12px;right:12px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--blue)}
+.hist-note{margin:0;padding:14px 20px 4px;color:var(--muted);font-size:13px}
+.work-card .history-wide .history-body{max-height:min(620px,70vh)}
+[role=tabpanel][hidden]{display:none!important}
+@media(max-width:850px){.tabbar{padding:6px 8px 0}.tabbar button{padding:0 12px;font-size:15px}.hist-note{padding:12px 14px 4px}}
+
+/* UX pass: one primary action per area. The inline start button repeats the form's primary, so it is secondary here */
+.run.run-inline{background:#fff;color:var(--blue);box-shadow:inset 0 0 0 1.5px var(--blue)}
+.run.run-inline:hover{background:var(--blue-50);color:var(--navy)}
+.action:not(:disabled):hover{filter:brightness(.97)}
+.how li{line-height:1.5}
+
+/* setup card fits the visible screen; the incident list inside takes the remaining height and scrolls */
+@media(min-width:851px){
+  .side-col{max-height:calc(100dvh - 184px);min-height:440px}
+  .side-col .setup{display:flex;flex-direction:column;flex:1 1 auto;overflow:auto}
+  .side-col .setup .card-head{flex:none}
+  .side-col .setup .form-body{display:flex;flex-direction:column;flex:1 1 auto;min-height:0}
+  .side-col .setup .form-body>form{flex:none}
+  .side-col .setup .preview{flex:1 1 auto;min-height:120px;max-height:none}
+}
+@media(max-width:850px){.preview{max-height:min(260px,45dvh)}}
+
+/* setup card: incident preview as a readable list instead of 3 cramped columns */
+.setup .form-body>form{padding-bottom:20px;border-bottom:1px solid var(--line)}
+.setup .presets{gap:8px;margin-bottom:12px}
+.setup .preset{min-height:40px;padding:0 14px}
+.setup .field textarea{min-height:104px}
+.setup .field textarea:focus-visible{outline:0}
+.setup .preview{margin-top:20px;background:#fff;border-radius:var(--r-sm);overscroll-behavior:contain}
+.setup .preview::before{content:attr(aria-label);position:sticky;top:0;z-index:1;display:block;padding:10px 14px;background:var(--soft);border-bottom:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.setup .preview table,.setup .preview tbody{display:block}
+.setup .preview thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.setup .preview tr{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.setup .preview tr:last-child{border-bottom:0}
+.setup .preview tr:hover{background:#FAFBFF}
+.setup .preview td{display:block;padding:0;border:0;min-width:0}
+.setup .preview td:nth-child(1){display:flex;align-items:center;gap:8px}
+.setup .preview td:nth-child(1) .id{display:inline;margin:0;color:var(--ink)}
+.setup .preview td:nth-child(3){order:2;color:var(--ink);font-size:13.5px;line-height:1.55}
+.setup .preview td:nth-child(2){order:3;color:var(--muted);font-size:12.5px;line-height:1.5}
+
+/* ================= Taxonomy UX pass 2 (CSS only; brand blue/violet kept) ================= */
+html:root{
+  --tx-primary:#2443D6;--tx-primary-hover:#16205C;--tx-primary-50:#EEF2FF;
+  --tx-surface:#FFFFFF;--tx-neutral:#F3F5FA;--tx-border:#E6EAF4;--tx-border-2:#D5DCE7;
+  --tx-success:#0F7A45;--tx-warning:#7A4B00;--tx-danger:#B91C1C;
+  --tx-head-h:64px;--tx-gap:16px;--tx-r:12px;
+  --tx-shadow:0 1px 2px rgba(18,26,74,.05),0 8px 24px rgba(30,50,140,.06);
+}
+/* calmer background so cards stand out */
+html body{background:linear-gradient(100deg,#E8EBFD 0%,#F3F5FF 18%,#FBFCFF 42%,#FCFDFF 62%,#F0F7FE 84%,#E1F0FB 100%) fixed}
+.tax-page p,.tax-page li,.tax-page td,.tax-page small,.tax-page label{line-height:1.6}
+
+/* G. header: clear active item, low-weight logout */
+body .nav a.active{background:var(--tx-primary-50);color:var(--tx-primary);font-weight:700;box-shadow:inset 0 0 0 1.5px rgba(36,67,214,.35)}
+body .nav button{border-color:transparent;background:transparent;color:var(--muted);font-weight:500}
+body .nav button:hover{background:var(--tx-neutral);color:var(--ink)}
+
+/* B. sticky page header */
+.page-head{position:sticky;top:0;z-index:40;min-height:var(--tx-head-h);margin:0 0 var(--tx-gap);background:rgba(255,255,255,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 1px 0 var(--tx-border),0 6px 18px rgba(18,26,74,.07)}
+.tax-page section,.tax-page [role=tabpanel],#history{scroll-margin-top:calc(var(--tx-head-h) + 24px)}
+
+/* E. stepper: current / done / upcoming */
+.flow li{color:var(--muted);font-weight:500}
+.flow .dot{border-color:var(--tx-border-2);color:var(--muted);background:#fff}
+.flow li[data-st=current]{color:var(--ink);font-weight:700}
+.flow li[data-st=current] .dot{background:var(--tx-primary);border-color:var(--tx-primary);color:#fff;box-shadow:0 0 0 4px rgba(36,67,214,.16)}
+.flow li[data-st=done]{color:var(--tx-success);font-weight:600}
+.flow li[data-st=done] .dot{font-size:0;color:transparent;border-color:var(--tx-success);background:var(--tx-success) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/14px no-repeat}
+.flow li[data-st=done]+li::before{background:var(--tx-success)}
+
+/* layout: >=1024 two columns, sticky settings panel */
+@media(min-width:1024px){
+  .grid{grid-template-columns:minmax(360px,380px) minmax(0,1fr);gap:24px;align-items:start}
+  .side-col{display:block;position:sticky;top:calc(var(--tx-head-h) + 16px);max-height:none;min-height:0}
+  .side-col .setup{display:block;max-height:calc(100vh - var(--tx-head-h) - 32px);overflow-y:auto;overscroll-behavior:contain}
+  /* fill the viewport: both columns reach the bottom edge, no empty band */
+  .tax-page{padding-bottom:16px}
+  .grid{--fill-h:max(480px,calc(100dvh - 192px));align-items:stretch;min-height:var(--fill-h)}
+  .side-col{align-self:start}
+  .side-col .setup{display:flex;flex-direction:column;height:var(--fill-h);max-height:var(--fill-h)}
+  .setup .card-head{flex:none}
+  .setup .form-body,.setup .form-body>form{display:flex;flex-direction:column;flex:1 0 auto}
+  .main-col>.work-card{flex:1 0 auto;display:flex;flex-direction:column;min-height:var(--fill-h)}
+  .work-card>.tabbar{flex:none}
+  .work-card>#panel-res:not([hidden]),.work-card>#history:not([hidden]){flex:1 0 auto}
+}
+@media(max-width:1023px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .side-col{display:block;position:static;max-height:none}
+  .side-col .setup{max-height:none;overflow:visible}
+}
+
+/* C. compact settings panel */
+.setup .card-head{padding:16px 20px}
+.setup .form-body{display:block;padding:16px 20px 20px}
+.setup .form-body>form{padding-bottom:0;border-bottom:0}
+.setup .field{margin-bottom:16px}
+.setup .field:first-child .label{margin-bottom:2px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.setup .field .source{display:flex;align-items:center;gap:8px;padding:0;background:none;border-radius:0;font-size:13.5px;font-weight:500;color:var(--ink-2)}
+.setup .field .source::before{content:"";width:18px;height:18px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232443D6' stroke-width='2' stroke-linecap='round'%3E%3Cellipse cx='12' cy='6' rx='7' ry='3'/%3E%3Cpath d='M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3'/%3E%3C/svg%3E") center/contain no-repeat}
+.setup .presets{gap:8px;margin-bottom:12px}
+.setup .preset{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:999px;border:1.5px solid var(--tx-border-2);background:#fff;color:var(--ink-2);font-size:13.5px;font-weight:500}
+.setup .preset:hover{border-color:var(--tx-primary);color:var(--tx-primary);background:var(--tx-primary-50)}
+.setup .preset:active{transform:translateY(1px)}
+.setup .preset:focus-visible{outline:3px solid var(--tx-primary);outline-offset:2px}
+.setup .preset[aria-pressed=true]{background:var(--tx-primary);border-color:var(--tx-primary);color:#fff;font-weight:600}
+.setup .preset[aria-pressed=true]::before{content:"";width:16px;height:16px;flex:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E") center/contain no-repeat}
+.setup .field textarea{height:calc(3 * 1.6em + 24px);min-height:calc(3 * 1.6em + 24px);padding:12px;font-size:14px;line-height:1.6;resize:vertical}
+.setup .run{position:sticky;bottom:12px;z-index:2;min-height:48px;box-shadow:0 8px 20px rgba(36,67,214,.28),0 -14px 18px 4px rgba(255,255,255,.94)}
+.setup .run:not(:disabled):hover{background:var(--tx-primary-hover)}
+.setup .run:focus-visible{outline:3px solid var(--tx-primary);outline-offset:3px}
+.setup .hint{display:flex;align-items:flex-start;gap:6px;margin:8px 0 0;font-size:12.5px;line-height:1.6;color:var(--muted)}
+.setup .hint::before{content:"";width:16px;height:16px;flex:none;margin-top:2px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6387' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 8v.3'/%3E%3C/svg%3E") center/contain no-repeat}
+
+/* D. duplicate CTA in the results panel -> ghost */
+.run.run-inline{background:transparent;color:var(--tx-primary);box-shadow:inset 0 0 0 1.5px rgba(36,67,214,.45);font-weight:600}
+.run.run-inline:hover{background:var(--tx-primary-50);color:var(--tx-primary-hover)}
+
+/* E. 3-step hint is secondary information */
+#results .intro{background:transparent;border:1px dashed var(--tx-border-2);padding:12px 16px}
+#results .how{font-size:13px;color:var(--muted)}
+#results .how b{background:transparent;color:var(--muted);box-shadow:inset 0 0 0 1.5px var(--tx-border-2)}
+
+/* A. incident list as card grid in the results tab (DOM moved here; no inner scroll) */
+#panel-res>.preview{margin:0;padding:4px 20px 24px;max-height:none!important;overflow:visible!important;border:0;border-radius:0;background:transparent}
+#panel-res>.preview:focus-visible{outline:2px solid var(--tx-primary);outline-offset:-2px;box-shadow:none}
+#panel-res>.preview::before{content:attr(aria-label);position:static;display:block;padding:8px 0 12px;background:none;border:0;font-size:15px;font-weight:700;color:var(--ink)}
+#panel-res>.preview table{display:block;width:100%}
+#panel-res>.preview thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+#panel-res>.preview tbody{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+@media(min-width:768px){#panel-res>.preview tbody{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1280px){#panel-res>.preview tbody{grid-template-columns:repeat(3,minmax(0,1fr))}}
+#panel-res>.preview tr{position:relative;display:flex;flex-direction:column;gap:6px;padding:14px 16px 14px 18px;border:1px solid var(--tx-border);border-radius:var(--tx-r);background:#fff;box-shadow:var(--tx-shadow);overflow:hidden}
+#panel-res>.preview tr::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--bar,var(--tx-border-2))}
+#panel-res>.preview tr:hover{border-color:#B9C5F5}
+#panel-res>.preview tr:has(.p-CRITICAL){--bar:#C62828;border-color:#F5C2C2;background:#FFFBFB}
+#panel-res>.preview tr:has(.p-HIGH){--bar:#EA580C}
+#panel-res>.preview tr:has(.p-MEDIUM){--bar:#CA8A04}
+#panel-res>.preview tr:has(.p-LOW){--bar:#16A34A}
+#panel-res>.preview td{display:block;padding:0;border:0;min-width:0}
+#panel-res>.preview td:nth-child(1){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#panel-res>.preview .id{display:inline;margin:0;font-size:13px;font-weight:700;color:var(--ink-2)}
+#panel-res>.preview td:nth-child(3){order:2;font-size:15px;font-weight:600;line-height:1.6;color:var(--ink)}
+#panel-res>.preview td:nth-child(2){order:3;display:flex;gap:6px;font-size:13px;color:var(--muted)}
+#panel-res>.preview td:nth-child(2)::before{content:"";width:15px;height:15px;flex:none;margin-top:3px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235A6387' stroke-width='2.2'%3E%3Cpath d='M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.5' r='2.5'/%3E%3C/svg%3E") center/contain no-repeat}
+/* results take the same spot once the analysis has rendered */
+#panel-res:has(#results .chart-layout)>.preview{display:none}
+
+/* F. priority badges: AA contrast + shape icon */
+.priority{min-height:24px;padding:2px 10px;font-size:12.5px;font-weight:700}
+.priority.p-CRITICAL{background:#FEE2E2;color:#991B1B;box-shadow:inset 0 0 0 1px #FCA5A5}
+.priority.p-HIGH{background:#FFEDD5;color:#9A3412;box-shadow:inset 0 0 0 1px #FDBA74}
+.priority.p-MEDIUM{background:#FEF3C7;color:#713F12;box-shadow:inset 0 0 0 1px #FCD34D}
+.priority.p-LOW{background:#DCFCE7;color:#166534;box-shadow:inset 0 0 0 1px #86EFAC}
+
+/* B. no nested scroll in results / history: the page scrolls */
+.cluster-legend{max-height:none!important;overflow:visible}
+.raw pre{max-height:none;overflow:visible;white-space:pre-wrap;overflow-wrap:anywhere}
+.work-card .history-wide .history-body{max-height:none;overflow:visible}
+
+/* <768: single column, start button docked to the bottom of the screen */
+@media(max-width:767px){
+  .page-head{margin:0 0 12px}
+  .setup{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff;transform:none;filter:none} /* backdrop-filter would trap the fixed button inside the card */
+  .setup .run{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:50;width:auto;box-shadow:0 10px 30px rgba(18,26,74,.28)}
+  .tax-page{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+  #panel-res>.preview{padding:4px 14px 18px}
+  .work-card .history-wide .history-table{min-width:0}
+}
+
+/* clickable controls: full capsule */
+.run,.setup .run,.run-inline,.action,.preset,.setup .preset{border-radius:999px!important}
+</style>{% endblock %}
+{% block content %}<div class="tax-page">
+<header class="page-head"><div class="ph-title"><h1>จัดกลุ่มเหตุ</h1><span class="ph-meta">{{ incident_rows|length }} เรื่อง</span></div><ol class="flow" id="flow" aria-label="ขั้นตอนการเผยแพร่กลุ่มเหตุ"><li data-k="draft" data-st="current" aria-current="step"><span class="dot">1</span>สร้างร่าง</li><li data-k="review"><span class="dot">2</span>ตรวจสอบ</li><li data-k="live"><span class="dot">3</span>เผยแพร่บนแผนที่</li></ol></header>
+<div class="grid"><div class="side-col"><section class="card setup"><header class="card-head"><h2>ตั้งค่าการจัดกลุ่ม</h2></header><div class="form-body"><form id="taxonomyForm"><div class="field"><span class="label">แหล่งข้อมูล</span><p class="source">เหตุที่รับแจ้งทั้งหมด · {{ incident_rows|length }} เรื่อง</p></div><div class="field"><label for="prompt">ต้องการจัดกลุ่มแบบไหน</label><div class="presets" role="group" aria-label="ตัวเลือกสำเร็จรูป"><button type="button" class="preset" data-p="จัดกลุ่มตามประเภทปัญหา โดยค้นหาจำนวนกลุ่มเอง">ตามประเภทปัญหา</button><button type="button" class="preset" data-p="จัดกลุ่มตามความเร่งด่วนและความเสี่ยงต่อชีวิต โดยค้นหาจำนวนกลุ่มเอง">ตามความเร่งด่วน</button><button type="button" class="preset" data-p="จัดกลุ่มตามทรัพยากรที่ต้องใช้ เช่น เรือ อาหาร ยา เครื่องกำเนิดไฟฟ้า โดยค้นหาจำนวนกลุ่มเอง">ตามทรัพยากรที่ต้องใช้</button></div><textarea id="prompt">จัดกลุ่มตามประเภทปัญหาและความเร่งด่วน โดยค้นหาจำนวนกลุ่มเอง</textarea></div><button id="runButton" class="run">เริ่มวิเคราะห์</button><p class="hint">ผลจะถูกบันทึกเป็นร่างก่อนเสมอ ยังไม่แสดงบนแผนที่จนกว่าจะกดเผยแพร่</p></form></div></section>
+</div><div class="main-col"><section class="card work-card"><div class="tabbar" role="tablist" aria-label="มุมมองผลและประวัติ"><button type="button" role="tab" id="tab-res" aria-controls="panel-res" aria-selected="true">ผลการจัดกลุ่ม</button><button type="button" role="tab" id="tab-hist" aria-controls="history" aria-selected="false" tabindex="-1">ประวัติการจัดกลุ่ม <span class="hist-count" id="histCount"></span></button></div><div id="panel-res" role="tabpanel" aria-labelledby="tab-res"><div id="results" class="results" aria-live="polite"><div class="intro"><ol class="how"><li><b>1</b>เลือกวิธีจัดกลุ่มทางซ้าย</li><li><b>2</b>กดเริ่มวิเคราะห์ ใช้เวลาไม่กี่นาที</li><li><b>3</b>ตรวจกลุ่ม แล้วกดเผยแพร่</li></ol><button type="button" class="run run-inline" onclick="document.querySelector('#taxonomyForm').requestSubmit()">เริ่มวิเคราะห์</button></div></div><div class="preview" tabindex="0" role="region" aria-label="รายการเหตุที่จะนำมาจัดกลุ่ม"><table><thead><tr><th scope="col">เรื่อง</th><th scope="col">พื้นที่</th><th scope="col">ปัญหา</th></tr></thead><tbody>{% for row in incident_rows %}<tr><td><span class="id">#{{ row.case_id }}</span><span class="priority p-{{ row.priority }}">{% if row.priority == "CRITICAL" %}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 9-9 9-9-9z" fill="currentColor" stroke="none"/></svg>วิกฤต{% elif row.priority == "HIGH" %}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 21 20H3z" fill="currentColor" stroke="none"/></svg>สูง{% elif row.priority == "MEDIUM" %}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="currentColor" stroke="none"/></svg>ปานกลาง{% elif row.priority == "LOW" %}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/></svg>ต่ำ{% else %}{{ row.priority }}{% endif %}</span></td><td>{{ row.area }}</td><td>{{ row.problem|default:"-" }}</td></tr>{% endfor %}</tbody></table></div></div><div id="history" class="history history-wide" role="tabpanel" aria-labelledby="tab-hist" hidden><p class="hist-note">แผนที่สถานการณ์ใช้เฉพาะเวอร์ชันที่เผยแพร่แล้ว</p><div class="history-body" tabindex="0" role="region" aria-label="ประวัติการจัดกลุ่ม"><table class="history-table"><thead><tr><th scope="col">เวอร์ชัน</th><th scope="col">สถานะ</th><th scope="col">เรื่อง</th><th scope="col">กลุ่ม</th><th scope="col">โมเดล</th><th scope="col">สร้างเมื่อ</th><th scope="col">จัดการ</th></tr></thead><tbody id="historyBody"></tbody></table></div></div></section></div>
+</div></div>
+{{ taxonomy_runs|json_script:"taxonomy-runs" }}{% endblock %}
+{% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script>
+const form=document.querySelector('#taxonomyForm'),button=document.querySelector('#runButton'),results=document.querySelector('#results'),historyBody=document.querySelector('#historyBody');let chart=null,runs=JSON.parse(document.querySelector('#taxonomy-runs').textContent);
+function csrf(){return document.cookie.split('; ').find(x=>x.startsWith('csrftoken='))?.split('=')[1]||''}function esc(v){const d=document.createElement('div');d.textContent=String(v??'');return d.innerHTML}function fmt(v){return v?new Date(v).toLocaleString('th-TH'):'-'}
+function renderHistory(){historyBody.innerHTML=runs.length?runs.map(r=>`<tr><td><b>v${r.version}</b></td><td><span class="state state-${r.status}">${r.status}</span></td><td>${r.source_incident_count}</td><td>${r.category_count}</td><td>${esc(r.model_name||'-')}</td><td>${fmt(r.created_at)}</td><td><button class="link-button" onclick="loadRun(${r.id})">ดูผล</button>${r.status==='DRAFT'?`<button class="link-button" onclick="runAction(${r.id},'publish')">เผยแพร่</button><button class="link-button" onclick="runAction(${r.id},'cancel')">ยกเลิก</button>`:r.status==='ARCHIVED'?`<button class="link-button" onclick="runAction(${r.id},'publish')">กู้คืน</button>`:''}</td></tr>`).join(''):'<tr><td colspan="7">ยังไม่มีประวัติ</td></tr>';const hc=document.querySelector('#histCount');if(hc)hc.textContent=runs.length||''}
+async function loadRun(id){results.innerHTML='<div class="spinner"></div>';const r=await fetch(`/api/taxonomy-runs/${id}/`),data=await r.json();if(!r.ok){results.innerHTML=`<div class="status error">${esc(data.error||'โหลดผลไม่สำเร็จ')}</div>`;return}render(data);results.scrollIntoView({behavior:'smooth'})}
+async function runAction(id,action){const question=action==='publish'?'เผยแพร่เวอร์ชันนี้และแทนที่เวอร์ชันปัจจุบันหรือไม่?':'ยกเลิก Draft นี้หรือไม่?';if(!confirm(question))return;const r=await fetch(`/api/taxonomy-runs/${id}/action/`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({action})}),data=await r.json();if(!r.ok){alert(data.error||'ดำเนินการไม่สำเร็จ');return}location.reload()}
+const clusterOverlay = {
+  id: 'clusterOverlay',
+  beforeDatasetsDraw(chart) {
+    const {ctx, scales: {x, y}} = chart;
+    chart.data.datasets.forEach(ds => {
+      const points = ds.data.map(p => ({x: x.getPixelForValue(p.x), y: y.getPixelForValue(p.y)}));
+      if (!points.length) return;
+      const xs = points.map(p => p.x);
+      const ys = points.map(p => p.y);
+      const centerX = (Math.min(...xs) + Math.max(...xs)) / 2;
+      const centerY = (Math.min(...ys) + Math.max(...ys)) / 2;
+      const halfWidth = Math.max(1, Math.max(...xs) - centerX);
+      const halfHeight = Math.max(1, Math.max(...ys) - centerY);
+      const scale = Math.max(1, ...points.map(p => Math.hypot(
+        (p.x - centerX) / halfWidth, (p.y - centerY) / halfHeight
+      )));
+      const radiusX = Math.max(17, halfWidth * scale + 13);
+      const radiusY = Math.max(17, halfHeight * scale + 13);
+      ctx.save();
+      ctx.beginPath();
+      ctx.ellipse(centerX, centerY, radiusX, radiusY, 0, 0, Math.PI * 2);
+      ctx.fillStyle = ds.backgroundColor + '26';
+      ctx.strokeStyle = ds.backgroundColor;
+      ctx.lineWidth = 2.5;
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    });
+  },
+  afterDatasetsDraw(chart) {
+    const {ctx, chartArea} = chart;
+    chart.data.datasets.forEach((ds, index) => {
+      const points = chart.getDatasetMeta(index).data;
+      if (!points.length) return;
+      const label = `C${ds.clusterId}`;
+      const centerX = points.reduce((sum, p) => sum + p.x, 0) / points.length;
+      const topY = Math.min(...points.map(p => p.y));
+      ctx.save();
+      ctx.font = '800 13px system-ui';
+      const width = ctx.measureText(label).width + 12;
+      const left = Math.max(chartArea.left, Math.min(centerX - width / 2, chartArea.right - width));
+      ctx.beginPath();
+      ctx.roundRect(left, topY - 34, width, 20, 5);
+      ctx.fillStyle = '#fff';
+      ctx.strokeStyle = ds.backgroundColor;
+      ctx.lineWidth = 2;
+      ctx.fill();
+      ctx.stroke();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#102238';
+      ctx.fillText(label, left + width / 2, topY - 24);
+      ctx.restore();
+    });
+  }
+};
+
+function showFlowStage(status) {
+    const stage = status === 'PUBLISHED' ? 2 : 1;
+    document.querySelectorAll('#flow li').forEach((step, index) => {
+        step.dataset.st = index === stage ? 'current' : index < stage ? 'done' : 'pending';
+        if (index === stage) step.setAttribute('aria-current', 'step');
+        else step.removeAttribute('aria-current');
+    });
+}
+function render(payload){showFlowStage(payload.run.status);const clusters=payload.result?.taxonomy?.clusters||[],items=payload.result?.assignments||[],palette=['#e84a5f','#f39c35','#f1c40f','#73d055','#20bf6b','#25b7c7','#3498db','#5267df','#8e5bd9','#d63cc4'],groups=clusters.map((c,i)=>{const id=c.cluster_id??i;return{id,name:c.name_th||c.name||`กลุ่ม ${i+1}`,description:c.description_th||'',color:palette[i%palette.length],items:items.filter(x=>String(x.cluster_id)===String(id))}}),isDraft=payload.run.status==='DRAFT',statusText=isDraft?'ยังไม่แสดงบน Dashboard':payload.run.status==='PUBLISHED'?'กำลังใช้งานบน Dashboard':payload.run.status;if(!groups.some(g=>g.items.length)){chart?.destroy();chart=null;results.innerHTML=`<div class="status error">ร่างนี้ไม่มีข้อมูลกลุ่มสำหรับแสดงกราฟ</div><details class="raw"><summary>Raw API response</summary><pre>${esc(JSON.stringify(payload.raw_result??payload.result,null,2))}</pre></details>`;return;}let actions=`<button class="action map-preview" onclick="previewMap(${payload.run.id},${isDraft})">ดูบนแผนที่</button>`;if(isDraft)actions+=`<button class="action publish" onclick="runAction(${payload.run.id},'publish')">${payload.has_published?'ใช้แทนเวอร์ชันปัจจุบัน':'เผยแพร่บน Dashboard'}</button><button class="action cancel" onclick="runAction(${payload.run.id},'cancel')">ยกเลิก Draft</button>`;if(payload.run.status==='ARCHIVED')actions+=`<button class="action publish" onclick="runAction(${payload.run.id},'publish')">กู้คืนเวอร์ชันนี้</button>`;let html=`<div class="status ${isDraft?'draft':''}"><b>${payload.run.status} v${payload.run.version}</b> · วิเคราะห์ ${payload.input_count} records สำเร็จ — ${statusText}</div><div class="actions">${actions}</div><div class="chart-layout"><div class="chart-wrap"><canvas id="taxonomyChart"></canvas></div><aside class="cluster-legend"><h3>Taxonomy Groups</h3>${groups.map(g=>`<div class="legend-item"><i class="legend-color" style="background:${g.color}"></i><div><b>C${g.id} ${esc(g.name)}</b><small>${g.items.length} เคส · ${esc(g.description)}</small></div></div>`).join('')}</aside></div><table class="result-table"><thead><tr><th>กลุ่ม</th><th>จำนวน</th><th>สมาชิก</th></tr></thead><tbody>${groups.map(g=>`<tr><td><b style="color:${g.color}">C${g.id} ${esc(g.name)}</b></td><td>${g.items.length}</td><td>${esc(g.items.map(x=>`#${x.id??x.case_id} ${x.problem??x.content??''}`).join(', ')||'-')}</td></tr>`).join('')}</tbody></table><details class="raw"><summary>Raw API response</summary><pre>${esc(JSON.stringify(payload.raw_result??payload.result,null,2))}</pre></details>`;results.innerHTML=html;chart?.destroy();chart=new Chart(document.querySelector('#taxonomyChart'),{type:'scatter',plugins:[clusterOverlay],data:{datasets:groups.map(g=>({label:`C${g.id} ${g.name}`,clusterId:g.id,data:g.items.filter(x=>x.x!=null&&x.y!=null).map(x=>({x:Number(x.x),y:Number(x.y),id:x.id??x.case_id,content:x.problem??x.content})).filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)),backgroundColor:g.color,pointRadius:7,pointHoverRadius:10,pointBorderColor:'#fff',pointBorderWidth:1}))},options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:36,right:20,bottom:12}},interaction:{mode:'nearest',intersect:true},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>`#${c.raw.id} ${c.raw.content||''}`}}},scales:{x:{title:{display:true,text:'Semantic dimension X'},grid:{color:'#dbe7ef'}},y:{title:{display:true,text:'Semantic dimension Y'},grid:{color:'#dbe7ef'}}}}})}
+function previewMap(runId,isDraft){location.href=isDraft?`/dashboard/?preview_run=${runId}`:'/dashboard/'}
+form.onsubmit=async e=>{e.preventDefault();button.disabled=true;results.innerHTML='<div class="spinner"></div><div style="text-align:center;color:#66778a">กำลังวิเคราะห์และสร้าง Draft อาจใช้เวลาหลายนาที…</div>';try{const r=await fetch('/api/taxonomy/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({prompt:document.querySelector('#prompt').value})}),data=await r.json();if(!r.ok)throw Error([data.error,data.detail].filter(Boolean).join(': '));runs.unshift(data.run);renderHistory();render(data)}catch(err){results.innerHTML=`<div class="status error"><b>ไม่สามารถวิเคราะห์ได้</b><br>${esc(err.message)}</div>`}finally{button.disabled=false}};renderHistory();
+
+const promptInput = document.getElementById('prompt');
+const presetButtons = [...document.querySelectorAll('.preset')];
+function updatePresets() {
+    for (const preset of presetButtons) {
+        preset.setAttribute('aria-pressed', String(preset.dataset.p === promptInput.value));
+    }
+}
+for (const preset of presetButtons) {
+    preset.addEventListener('click', () => {
+        promptInput.value = preset.dataset.p;
+        updatePresets();
+        promptInput.focus();
+    });
+}
+promptInput.addEventListener('input', updatePresets);
+updatePresets();
+
+/* tabs: results / history */
+const viewTabs=[...document.querySelectorAll('.tabbar [role=tab]')];
+function showTab(id){viewTabs.forEach(t=>{const on=t.id===id;t.setAttribute('aria-selected',on?'true':'false');t.tabIndex=on?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!on})}
+viewTabs.forEach((t,i)=>{t.addEventListener('click',()=>showTab(t.id));t.addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const n=viewTabs[(i+(e.key==='ArrowRight'?1:viewTabs.length-1))%viewTabs.length];showTab(n.id);n.focus();e.preventDefault()})});
+form.addEventListener('submit',()=>showTab('tab-res'));
+{const _loadRun=loadRun;loadRun=function(id){showTab('tab-res');return _loadRun(id)}}
+</script>{% endblock %}

@@ -2,11 +2,20 @@
 {% block title %}ร่างแผนกระจายทรัพยากร{% endblock %}
 {% block head %}
 <style>
-.plan-doc{max-width:1080px;margin:24px auto;padding:0 18px}
+.plan-doc{max-width:1320px;margin:20px auto 48px;padding:clamp(16px,3vw,28px);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+.plan-doc h1{margin:0 0 8px;font-size:clamp(22px,2.6vw,28px)}
+.plan-doc h2{margin:20px 0 8px;font-size:17px}
+.plan-doc p,.plan-doc li{color:var(--ink-2)}
+.plan-doc a{color:var(--blue)}
+.plan-doc .doc-nav{margin-bottom:16px}
+.plan-doc button{min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--blue);color:#fff;font:600 14px var(--font)}
+.plan-doc button:hover{background:var(--navy)}
 .plan-doc table{border-collapse:collapse;width:100%}
-.plan-doc th,.plan-doc td{padding:10px;text-align:left;border-bottom:1px solid #cbd5e1}
-.plan-doc .table-scroll{overflow:auto}
-@media print{header, .doc-nav{display:none}.plan-doc{margin:0;padding:0;max-width:none}}
+.plan-doc th,.plan-doc td{padding:12px 16px;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+.plan-doc th{background:var(--soft);color:var(--ink-2)}
+.plan-doc .table-scroll{overflow:auto;border:1px solid var(--line);border-radius:var(--r-sm)}
+@media(max-width:1376px){.plan-doc{margin-inline:clamp(12px,2.4vw,28px)}}
+@media print{header,.doc-nav{display:none}.plan-doc{margin:0;padding:0;max-width:none;border:0;box-shadow:none}}
 </style>
 {% endblock %}
 {% block content %}

@@ -22,6 +22,7 @@ GUIDANCE = (
     "ระดับน้ำสถานีเป็นหน่วยเมตรเทียบระดับทะเลปานกลาง ไม่ใช่ความลึกบนถนนหรือหน้าบ้าน "
     "ระยะทางเป็นเส้นตรง ไม่ใช่ระยะขับรถ ห้ามสรุปว่าถนนผ่านได้หรือแนะนำเส้นทางจากระดับน้ำ "
     "ให้ใช้เฉพาะประกาศทางเข้าจากหน่วยงานที่ยังใหม่ ระบุขอบเขตว่าไม่ครอบคลุมตลอดเส้นทาง "
+    "เมื่อให้ข้อมูลศูนย์ ให้ระบุพิกัดละติจูดและลองจิจูดจากผลค้นเมื่อมีข้อมูล ห้ามเดาพิกัด "
     "เสนอศูนย์เป็นตัวเลือกเฉพาะเมื่อยืนยันว่าเปิดรับล่าสุด และให้ตรวจสอบที่ว่างกับผู้ดูแลก่อนออกเดินทาง "
     "ถ้าพบรายชื่อจากทะเบียนศูนย์ที่ยังไม่ยืนยัน ให้บอกชื่อและเบอร์ติดต่อเพื่อสอบถามได้ "
     "ระบุว่ายังไม่ยืนยันว่าเปิดรับ และอย่าแนะนำให้ออกเดินทางไปที่นั่น "
@@ -88,6 +89,7 @@ class LocalRecommendations:
                 status = EvacuationShelter.Status.FULL
             results.append({
                 "name": shelter.name, "address": shelter.address,
+                "latitude": float(shelter.latitude), "longitude": float(shelter.longitude),
                 "distance_km_straight_line": round(distance, 1),
                 "status": status, "verified_at": local_timestamp(shelter.status_verified_at),
                 "available_spaces": shelter.available_spaces if status == EvacuationShelter.Status.OPEN else None,
@@ -113,6 +115,7 @@ class LocalRecommendations:
             known_names.add(name_key)
             results.append({
                 "name": shelter.resource_name, "address": shelter.area_location,
+                "latitude": float(shelter.latitude), "longitude": float(shelter.longitude),
                 "distance_km_straight_line": round(distance, 1),
                 "status": EvacuationShelter.Status.UNKNOWN, "verified_at": None,
                 "available_spaces": None, "contact": shelter.contact,

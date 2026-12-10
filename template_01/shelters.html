@@ -1,0 +1,812 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ศูนย์พักพิง | ศูนย์ประสานเหตุประชาชน</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&display=swap">
+<style>
+:root{--navy:#16205C;--blue:#2443D6;--blue-50:#EEF2FF;--ink:#121A4A;--ink-2:#3A4466;--muted:#6B7280;
+  --line:#E6EAF2;--line-2:#D5DBE7;--edge:#C9D0DE;--soft:#F3F5FA;--r:20px;--r-sm:10px;
+  --shadow:0 8px 30px rgba(18,26,74,.08);--font:'Anuphan',system-ui,-apple-system,"Noto Sans Thai",sans-serif}
+*{box-sizing:border-box}
+svg{display:block;flex:0 0 auto;width:24px;height:24px}
+body{margin:0;font-family:var(--font);color:var(--ink);
+  background:linear-gradient(120deg,#E9EDFB,#F3F6FB 50%,#DBE9FB)}
+.topbar{margin:12px 12px 0;height:68px;display:flex;align-items:center;gap:14px;padding:0 20px;
+  background:rgba(255,255,255,.92);border-radius:var(--r);box-shadow:var(--shadow)}
+.brand-mark{width:52px;height:52px;flex:0 0 52px;border-radius:12px;background:#dff2ff;display:grid;place-items:center;overflow:hidden}.brand-mark img{display:block;width:100%;height:100%;object-fit:contain;flex:0 0 auto}
+.logo-fallback{display:grid;place-items:center;width:100%;height:100%;background:var(--navy);color:#fff}.logo-fallback svg{width:30px;height:30px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+.brand-mark svg{width:100%;height:100%;display:block;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round}
+.brand strong{display:block;font-size:17px}.brand small{color:var(--ink-2);font-size:13px}
+.eyebrow{font-size:13px;font-weight:500;color:var(--ink-2)}
+@media(max-width:850px){.topbar{margin:0;height:60px;border-radius:0;padding:0 14px}
+  .brand-mark{width:38px;height:38px}.brand small{display:none}}
+.ops{height:calc(100vh - 80px);display:grid;grid-template-columns:360px minmax(0,1fr);gap:16px;padding:16px;
+  overflow:hidden}
+.sidebar,.map-pane{border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);
+  border:1px solid rgba(255,255,255,.9)}
+.sidebar{background:rgba(255,255,255,.92);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);display:flex;
+  flex-direction:column;min-width:0;min-height:0;z-index:3}
+.side-head{padding:14px 16px 10px;border-bottom:1px solid var(--line);flex:none}
+.side-head h1{font-size:18px;font-weight:700;margin:2px 0 6px}
+.sys-note{display:none;align-items:center;gap:6px;padding:6px 10px;border-radius:var(--r-sm);
+  background:var(--soft);color:var(--ink-2);font-size:12.5px;box-shadow:inset 0 0 0 1px var(--line-2)}
+.sys-note svg,.tool.icon svg,.locate svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;
+  stroke-linecap:round;stroke-linejoin:round}
+.location-coords{color:#2443D6;font-weight:600}
+.kpis{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:6px}
+.kpi{display:flex;flex-direction:column;justify-content:center;min-height:44px;border:1px solid var(--line);
+  border-radius:var(--r-sm);padding:4px 12px;background:#fff}
+.kpi b{font-size:18px;font-weight:700;color:var(--ink);line-height:1.25}.kpi span{font-size:11.5px;color:var(--muted)}
+.kpi-near{min-width:110px;border-color:#C9D5FB;background:var(--blue-50)}.kpi-near b,.kpi-near span{color:var(--blue)}
+.kpi-near span{font-weight:600}
+.filters{padding:10px 16px;border-bottom:1px solid var(--line);display:grid;gap:8px;flex:none;
+  max-height:45%;overflow-y:auto}
+.search{width:100%;border:0;box-shadow:inset 0 0 0 1.5px var(--edge);border-radius:var(--r-sm);min-height:38px;
+  padding:7px 12px 7px 36px;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236B7280' stroke-width='2.2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4.5 4.5'/%3E%3C/svg%3E") 11px center/17px no-repeat;color:var(--ink);font:500 13.5px var(--font)}
+.area-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.f-label{display:block;font-size:11.5px;font-weight:600;color:var(--muted);margin-bottom:3px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.search::placeholder{color:#6B7280}
+.filter-select{width:100%;min-height:34px;padding:5px 6px;border:1px solid var(--edge);border-radius:9px;background:#fff;color:var(--ink);font:500 12.5px var(--font);text-overflow:ellipsis}
+.radius-filters{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.radius-filters button{min-height:32px;border:1px solid var(--edge);border-radius:9px;background:#fff;color:var(--ink-2);font:600 12.5px var(--font);cursor:pointer}
+.radius-filters button.active{background:var(--navy);border-color:var(--navy);color:#fff}
+.search:focus{outline:0;box-shadow:inset 0 0 0 2px var(--blue),0 0 0 4px rgba(36,67,214,.16)}
+.status{margin:0;padding:6px 10px;border-radius:var(--r-sm);background:var(--soft);color:var(--ink-2);font-size:12px;
+  line-height:1.45;box-shadow:inset 0 0 0 1px var(--line-2)}
+.status:empty{display:none}.status.warn{background:#FFF7D6;color:#6B5200;box-shadow:none}
+.case-head{padding:10px 18px 4px;display:flex;justify-content:space-between;font-size:13px;color:var(--muted);flex:none}
+.case-head b{color:var(--ink)}
+.case-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 12px 18px;margin:0;list-style:none}
+.case{border:1px solid var(--line);border-left:4px solid var(--case-color,#0F9D6B);border-radius:var(--r-sm);
+  padding:10px 12px;margin:6px 0;background:#fff;cursor:pointer;transition:border-color .15s,background .15s}
+.case:hover,.case.active{border-color:var(--blue);border-left-color:var(--case-color,var(--blue));background:#F7F9FF}
+.case:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.case.no-point{--case-color:#B8C2D3;cursor:default}.case.no-point:hover{border-color:var(--line);background:#fff}
+.case-top{display:flex;justify-content:space-between;gap:8px}.case-top b{font-size:14px;font-weight:600}
+.dist{display:inline-flex;align-items:center;white-space:nowrap;height:max-content;border-radius:999px;padding:2px 8px;
+  font-size:11px;font-weight:600;background:var(--blue-50);color:var(--blue);box-shadow:inset 0 0 0 1px #C9D5FB}
+.case p{font-size:12.5px;color:var(--ink-2);margin:3px 0 0;line-height:1.5}
+.case small{display:block;font-size:12px;color:var(--muted);margin-top:5px}
+.go{display:inline-flex;align-items:center;gap:4px;margin-top:6px;min-height:28px;padding:0 12px;
+  border-radius:999px;background:var(--navy);color:#fff;font-size:12.5px;font-weight:600;text-decoration:none}
+.go:hover{background:var(--blue)}
+.shelter-tip .go{margin-top:6px}
+.empty{text-align:center;color:var(--muted);padding:40px 15px}
+.map-pane{position:relative;min-width:0;min-height:0}
+#map{position:absolute;inset:0;background:#E8EDF5}
+.map-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;color:var(--muted);padding:20px}
+.map-toolbar{position:absolute;z-index:500;top:16px;left:16px;display:flex;flex-wrap:wrap;gap:8px}
+.view-tools{position:absolute;z-index:500;top:16px;right:16px;display:flex;flex-direction:column;gap:8px}
+.tool{min-height:44px;border:1px solid rgba(255,255,255,.9);background:rgba(255,255,255,.92);border-radius:var(--r-sm);
+  padding:0 14px;font:500 14px var(--font);color:var(--ink);box-shadow:var(--shadow);cursor:pointer;
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+.tool:hover{color:var(--blue)}.tool:disabled{opacity:.6;cursor:wait}
+.tool.icon{width:44px;padding:0;display:grid;place-items:center}.tool.icon svg{width:20px;height:20px}
+.tool.locate{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 18px 0 14px;background:var(--navy);
+  border-color:var(--navy);color:#fff;font-weight:600;box-shadow:0 6px 20px rgba(22,32,92,.28)}
+.tool.locate:hover{background:var(--blue);color:#fff}.tool.locate svg{width:20px;height:20px}
+.tool.pick{display:flex;align-items:center;gap:8px;min-height:48px;font-weight:600}
+.tool.pick svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;
+  stroke-linejoin:round}
+.tool.pick[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.map-pane.picking .maplibregl-canvas{cursor:crosshair}
+.pick-hint{position:absolute;z-index:600;left:50%;bottom:28px;transform:translateX(-50%);display:none;
+  align-items:center;gap:10px;padding:10px 10px 10px 16px;border-radius:999px;background:var(--navy);color:#fff;
+  font-size:13.5px;font-weight:600;box-shadow:0 8px 24px rgba(18,26,74,.3);white-space:nowrap}
+.map-pane.picking .pick-hint{display:flex}
+.pick-hint button{border:0;border-radius:999px;min-height:32px;padding:0 12px;background:#ffffff26;color:#fff;
+  font:600 12.5px var(--font);cursor:pointer}
+.legend-wrap{position:absolute;z-index:500;left:16px;bottom:28px;width:200px;border-radius:var(--r-sm);
+  background:rgba(255,255,255,.94);box-shadow:var(--shadow);border:1px solid rgba(255,255,255,.9);color:var(--ink);
+  -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);font-size:12px}
+.legend-wrap summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;
+  min-height:36px;padding:0 12px;font-weight:600;font-size:12.5px}
+.legend-wrap summary::-webkit-details-marker{display:none}
+.legend-wrap summary::after{content:"";width:6px;height:6px;border-right:2px solid var(--muted);
+  border-bottom:2px solid var(--muted);transform:rotate(-135deg) translate(-1px,-1px)}
+.legend-wrap[open] summary::after{transform:rotate(45deg) translate(-2px,-2px)}
+.legend{padding:0 12px 10px}
+.legend-row{display:flex;align-items:center;gap:8px;min-height:22px;font-size:12px;color:var(--ink-2)}
+.legend-row i{flex:none;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0002}
+.pin{width:22px;height:22px;border-radius:50%;border:2.5px solid #fff;background:var(--pin);cursor:pointer;
+  box-shadow:0 2px 6px rgba(0,0,0,.3);display:grid;place-items:center;color:#fff;font:700 11px var(--font)}
+.pin.me{--pin:#3B82F6;width:18px;height:18px;box-shadow:0 0 0 6px rgba(59,130,246,.25),0 2px 6px rgba(0,0,0,.3)}
+.pin.shelter{--pin:#0F9D6B;width:30px;height:30px;
+  box-shadow:0 0 0 4px rgba(16,185,129,.22),0 0 16px 5px rgba(16,185,129,.55);transition:width .2s,height .2s}
+.pin.shelter svg{width:18px;height:18px;fill:#fff}
+.pin.shelter.nearest{--pin:#F59E0B;width:42px;height:42px;
+  box-shadow:0 0 0 5px rgba(251,191,36,.35),0 0 28px 12px rgba(251,191,36,.75)}
+.pin.shelter.nearest svg{width:25px;height:25px}
+.pin.shelter.nearest::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid #FBBF24;
+  animation:halo 1.6s ease-out infinite;pointer-events:none}
+@keyframes halo{from{transform:scale(.85);opacity:.9}to{transform:scale(1.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.pin.shelter.nearest::after{animation:none}}
+.dist-label{padding:4px 11px;border-radius:999px;background:var(--navy);color:#fff;font:700 13px var(--font);
+  border:2px solid #FBBF24;box-shadow:0 4px 14px rgba(18,26,74,.3);white-space:nowrap;pointer-events:none}
+.case.is-nearest{border-left-color:#F59E0B;box-shadow:0 0 0 2px rgba(251,191,36,.35)}
+.dist.near{background:#FEF3C7;color:#92400E;box-shadow:inset 0 0 0 1px #FCD34D}
+.legend-row .line-key{width:14px;height:0;border:0;border-top:3px dashed #F59E0B;border-radius:0;box-shadow:none}
+.maplibregl-popup-content{border-radius:var(--r-sm);font-family:inherit;box-shadow:var(--shadow)}
+.shelter-tip b{display:block;margin-bottom:4px}.shelter-tip small{display:block;color:#526578;margin-top:3px}
+.map-pane.dark-map .tool:not(.locate),.map-pane.dark-map .legend-wrap{background:rgba(22,32,92,.86);color:#fff;
+  border-color:rgba(255,255,255,.16)}
+.map-pane.dark-map .legend-row{color:#DCE6FF}
+.sidebar,.case-list{scrollbar-width:thin;scrollbar-color:transparent transparent}
+.sidebar:hover,.case-list:hover{scrollbar-color:var(--line-2) transparent}
+.sheet-handle{display:none}
+@media(max-width:850px){
+  body{overflow:hidden}
+  .ops{position:relative;display:block;height:calc(100dvh - 60px);padding:0;--peek:clamp(250px,40dvh,330px)}
+  .map-pane{position:absolute;inset:0;border-radius:0;border:0;box-shadow:none}
+  .sidebar{position:absolute;left:0;right:0;bottom:0;z-index:650;height:var(--peek);border-radius:20px 20px 0 0;
+    border:0;box-shadow:0 -8px 30px rgba(18,26,74,.16);background:rgba(255,255,255,.97);
+    transition:height .28s cubic-bezier(.2,.8,.2,1)}
+  .sidebar.expanded{height:calc(100% - 48px)}
+  .sheet-handle{display:grid;place-items:center;flex:none;width:100%;height:28px;border:0;background:none;padding:0;
+    cursor:pointer}
+  .sheet-handle span{width:40px;height:5px;border-radius:5px;background:var(--line-2)}
+  .side-head{padding:0 16px 10px;border:0}.side-head .eyebrow{display:none}.side-head h1{font-size:17px;margin:0 0 8px}
+  .side-head .sys-note{display:none}.kpis{margin-top:4px}
+  .kpi{min-height:44px;padding:4px 12px}.kpi b{font-size:18px}
+  .sidebar:not(.expanded) .filters{display:none}
+  .sidebar:not(.expanded) .filters:has(.status.warn){display:grid;padding:0 16px 6px;border:0}
+  .sidebar:not(.expanded) .search{display:none}
+  .case{padding:12px 14px}.go{min-height:40px;padding:0 14px}
+  .case-head{padding:8px 16px 4px}.case-list{padding:0 12px 24px}
+  .map-toolbar{top:10px;left:10px}.view-tools{top:10px;right:10px}.legend-wrap{top:66px;left:10px;bottom:auto}
+  .tool.locate,.tool.pick{min-height:40px;padding:0 10px;font-size:12px}.tool.locate svg,.tool.pick svg{width:18px;height:18px}.map-toolbar{right:62px;gap:6px}
+  .tool.icon{width:40px;height:40px}.view-tools{gap:6px}
+  .legend-wrap{top:66px;left:10px;width:180px;max-width:calc(100vw - 20px);max-height:100px;overflow:auto}
+  .legend-wrap summary{min-height:34px;padding:0 10px;font-size:12px}
+  .legend{padding:2px 10px 8px}
+  .legend-row{min-height:22px;font-size:11px;line-height:1.2;gap:6px}
+  .pick-hint{bottom:calc(var(--peek) + 16px);white-space:normal;width:max-content;max-width:calc(100% - 24px)}
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-group{display:none}
+  .maplibregl-ctrl-bottom-right,.maplibregl-ctrl-bottom-left{bottom:calc(var(--peek) + 4px)}
+}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .sidebar,.tool{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}}
+
+/* UX pass: 44px tap targets + clear hover/selected states for filters */
+.filter-select{min-height:var(--tap)}
+.radius-filters button{min-height:var(--tap)}
+.radius-filters button:not(.active):hover{border-color:var(--blue);color:var(--blue);background:var(--blue-50)}
+.filter-select:not(:disabled):hover{border-color:var(--blue)}
+/* ===== Design system (UX/UI pass): tokens + interaction states. CSS only, no logic ===== */
+html:root{
+  /* palette: primary / neutral / success / warning / error */
+  --c-primary:#2443D6;--c-primary-hover:#16205C;--c-primary-50:#EEF2FF;
+  --c-ink:#121A4A;--c-ink-2:#38406A;--c-muted:#5A6387;--c-line:#E6EAF4;--c-line-2:#D5DCE7;--c-soft:#F3F5FA;--c-surface:#FFFFFF;
+  --c-success:#0F7A45;--c-success-50:#E7F8EF;
+  --c-warning:#7A5A00;--c-warning-50:#FFF4D1;
+  --c-error:#B91C1C;--c-error-50:#FEF2F2;
+  /* spacing scale (4/8) */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;
+  /* type scale */
+  --fs-caption:12.5px;--fs-small:13.5px;--fs-body:15px;--fs-h3:16px;--fs-h2:18px;--fs-h1:clamp(22px,2.6vw,28px);
+  --lh-tight:1.3;--lh-body:1.6;
+  /* shape, depth, motion */
+  --r-sm:8px;--r-md:12px;--r:16px;--r-pill:999px;
+  --ring:0 0 0 3px rgba(36,67,214,.32);
+  --dur:.16s;--ease:cubic-bezier(.2,.7,.2,1);
+  --tap:44px;
+  --muted:var(--c-muted);
+}
+html body{line-height:var(--lh-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:clip}
+img,svg,video,canvas{max-width:100%}
+h1,h2,h3{line-height:var(--lh-tight);text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:#C7D2FE;color:var(--c-ink)}
+
+/* motion: 150-200ms on interactive elements */
+a,button,input,select,textarea,summary,label,[role=tab],[role=button]{transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+
+/* focus-visible: one consistent ring */
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--c-primary);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--c-primary);outline-offset:1px;box-shadow:var(--ring)}
+
+/* hover / active / disabled */
+button:not(:disabled),[role=button],[role=tab],summary,select{cursor:pointer}
+button:not(:disabled):active,a[class*=btn]:active,[role=button]:active{transform:translateY(1px) scale(.99)}
+button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled=true]{opacity:.5;cursor:not-allowed;filter:saturate(.6);transform:none!important;box-shadow:none!important}
+
+/* form fields: 44px tap target, visible hover, error & success states */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select{min-height:var(--tap)}
+@media(max-width:850px){input,select,textarea{font-size:max(16px,1em)}} /* stop iOS zoom on focus */
+input::placeholder,textarea::placeholder{color:#6B7394;opacity:1}
+input:not(:disabled):hover,select:not(:disabled):hover,textarea:not(:disabled):hover{border-color:#B6BFD3}
+input:user-invalid,select:user-invalid,textarea:user-invalid,[aria-invalid=true]{border-color:var(--c-error)!important;box-shadow:0 0 0 3px rgba(185,28,28,.14)!important;background-color:#FFFBFB}
+input:required:user-valid,select:required:user-valid,textarea:required:user-valid{border-color:var(--c-success)!important}
+.status.error,.error[role=alert],[role=alert].error{border-left:4px solid var(--c-error)}
+
+/* scrollbars: quiet but visible */
+*{scrollbar-width:thin;scrollbar-color:#C3CADB transparent}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* clickable controls: full capsule */
+.tool{border-radius:999px!important}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="brand-mark"><img src="{% include 'incidents/_natee_src.html' %}" alt="นที"></span>
+  <div class="brand"><strong>ศูนย์ประสานเหตุประชาชน</strong><small>Citizen Emergency Coordination</small></div>
+</header>
+<div class="ops">
+  <aside class="sidebar" id="sheet">
+    <button type="button" class="sheet-handle" id="sheetHandle" aria-expanded="false" aria-controls="sheet"
+            aria-label="ขยายรายชื่อศูนย์พักพิง"><span></span></button>
+    <header class="side-head">
+      <span class="eyebrow">Shelter Finder</span>
+      <h1>ศูนย์พักพิงใกล้คุณ</h1>
+      <span class="sys-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/>
+        <path d="M12 11v5M12 7.5v.5"/></svg>ระยะเป็นเส้นตรง ไม่ใช่ระยะตามถนน</span>
+      <div class="kpis">
+        <div class="kpi kpi-near"><b id="nearKpi">–</b><span>กม. ใกล้สุด</span></div>
+        <div class="kpi"><b id="totalKpi">{{ shelters|length }}</b>
+          <span>ศูนย์พักพิง · มีพิกัด <i id="pointKpi">0</i> แห่ง</span></div>
+      </div>
+    </header>
+    <section class="filters">
+      <label><span class="sr-only">ค้นหา</span><input id="search" class="search" type="search" placeholder="ค้นหาชื่อศูนย์ จังหวัด อำเภอ ตำบล"></label>
+      <div class="area-filters">
+        <label><span class="f-label">จังหวัด</span><select id="provinceFilter" class="filter-select"><option value="">ทั้งหมด</option></select></label>
+        <label><span class="f-label">อำเภอ/เขต</span><select id="amphoeFilter" class="filter-select"><option value="">ทั้งหมด</option></select></label>
+        <label><span class="f-label">ตำบล/แขวง</span><select id="tambonFilter" class="filter-select"><option value="">ทั้งหมด</option></select></label>
+      </div>
+      <div><span class="f-label">ระยะทางจากตำแหน่งที่ปักหมุด</span><div class="radius-filters" role="group" aria-label="กรองตามระยะทาง">
+        <button type="button" data-radius="" class="active">ทั้งหมด</button><button type="button" data-radius="5">5 กม.</button><button type="button" data-radius="10">10 กม.</button><button type="button" data-radius="20">20 กม.</button>
+      </div></div>
+      <p id="location-status" class="status" role="status"></p>
+    </section>
+    <div class="case-head"><span>รายชื่อศูนย์พักพิง</span><b id="caseCount">{{ shelters|length }} แห่ง</b></div>
+    <ol id="shelter-list" class="case-list">
+      {% for shelter in shelters %}
+        <li class="case"><div class="case-top"><b>{{ shelter.name }}</b></div><p>{{ shelter.address }}</p></li>
+      {% empty %}
+        <li class="empty">ยังไม่มีข้อมูลศูนย์พักพิง</li>
+      {% endfor %}
+    </ol>
+  </aside>
+  <main id="mapPane" class="map-pane">
+    <div id="map" aria-label="แผนที่ศูนย์พักพิง"></div>
+    <div class="map-toolbar">
+      <button id="locate" class="tool locate" type="button"><svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/>
+      </svg><span>ใช้ตำแหน่งปัจจุบัน</span></button>
+      <button id="pickButton" class="tool pick" type="button" aria-pressed="false"><svg viewBox="0 0 24 24"
+        aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/>
+        <circle cx="12" cy="9.5" r="2.5"/></svg><span>ปักหมุดเอง</span></button>
+    </div>
+    <div class="pick-hint" role="status"><span>แตะบนแผนที่ตรงที่คุณอยู่</span>
+      <button id="cancelPick" type="button">ยกเลิก</button></div>
+    <div class="view-tools">
+      <button id="fitButton" class="tool icon" type="button" title="แสดงทั้งหมด" aria-label="แสดงทั้งหมด">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      <button id="themeButton" class="tool icon" type="button" aria-pressed="false"></button>
+    </div>
+    <details class="legend-wrap" open><summary>คำอธิบายแผนที่</summary>
+      <div class="legend">
+        <div class="legend-row"><i style="background:#0F9D6B;box-shadow:0 0 6px 2px #10B98199"></i>ศูนย์พักพิง</div>
+        <div class="legend-row"><i style="background:#F59E0B;box-shadow:0 0 6px 2px #FBBF24cc"></i>ศูนย์ที่ใกล้สุด</div>
+        <div class="legend-row"><i class="line-key"></i>ระยะเส้นตรงถึงศูนย์ใกล้สุด</div>
+        <div class="legend-row"><i style="background:#3B82F61a;border:2px solid #2563EB;box-shadow:none"></i>รัศมีที่เลือก (5/10/20 กม.)</div>
+        <div class="legend-row"><i style="background:#3B82F6"></i>ตำแหน่งของคุณ (ลากเพื่อปรับได้)</div>
+      </div>
+    </details>
+  </main>
+</div>
+{{ shelters|json_script:"shelters-data" }}
+<script src="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.js"></script><script>
+const shelters = JSON.parse(document.querySelector('#shelters-data').textContent);
+const mapStyles = {
+  light: 'https://tiles.openfreemap.org/styles/liberty',
+  dark: 'https://tiles.openfreemap.org/styles/dark',
+};
+const $ = selector => document.querySelector(selector);
+const hasPoint = ({lat, lon}) => Number.isFinite(lat) && Number.isFinite(lon);
+const mq = matchMedia('(max-width:850px)');
+const markers = new Map();
+const state = {
+  position: null, source: null, selected: null, picking: false,
+  routeKm: null, routeGeometry: null, routeKey: null,
+  radius: null,
+  theme: localStorage.getItem('incident-map-theme') === 'dark' ? 'dark' : 'light',
+};
+let map = null, userMarker = null, distLabel = null, routeTimer = null;
+
+function setSheet(open) {
+  $('#sheet').style.height = '';
+  $('#sheet').classList.toggle('expanded', open);
+  $('#sheetHandle').setAttribute('aria-expanded', String(open));
+  $('#sheetHandle').setAttribute('aria-label', open ? 'ย่อรายชื่อศูนย์พักพิง' : 'ขยายรายชื่อศูนย์พักพิง');
+}
+
+function setStatus(text, warn = false) {
+  $('#location-status').textContent = text;
+  $('#location-status').classList.toggle('warn', warn);
+}
+
+function distance(from, to) {
+  const rad = degrees => degrees * Math.PI / 180;
+  const a = Math.sin(rad(to.lat - from.lat) / 2) ** 2
+    + Math.cos(rad(from.lat)) * Math.cos(rad(to.lat)) * Math.sin(rad(to.lon - from.lon) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(Math.min(1, a)));
+}
+
+function rows() {
+  const query = $('#search').value.trim().toLowerCase();
+  return shelters
+    .filter(s => (!query || `${s.name} ${s.address} ${s.province} ${s.amphoe} ${s.tambon}`.toLowerCase().includes(query))
+      && (!$('#provinceFilter').value || s.province === $('#provinceFilter').value)
+      && (!$('#amphoeFilter').value || s.amphoe === $('#amphoeFilter').value)
+      && (!$('#tambonFilter').value || s.tambon === $('#tambonFilter').value)
+      && (!state.radius || (state.position && hasPoint(s) && distance(state.position, s) <= state.radius)))
+    .map(s => ({shelter: s, km: state.position && hasPoint(s) ? distance(state.position, s) : null}))
+    .sort((a, b) => (a.km ?? Infinity) - (b.km ?? Infinity));
+}
+
+function shelterItem({shelter, km}, near) {
+  const item = document.createElement('li');
+  const top = document.createElement('div');
+  const name = document.createElement('b');
+  const address = document.createElement('p');
+  item.className = hasPoint(shelter) ? 'case' : 'case no-point';
+  item.classList.toggle('active', state.selected === shelter);
+  top.className = 'case-top';
+  name.textContent = shelter.name;
+  top.append(name);
+  if (Number.isFinite(km)) {
+    const isNear = near?.shelter === shelter;
+    const pill = document.createElement('span');
+    pill.className = isNear ? 'dist near' : 'dist';
+    const shown = isNear && Number.isFinite(state.routeKm) ? state.routeKm : km;
+    pill.textContent = isNear ? `ใกล้สุด · ${shown.toFixed(1)} กม.` : `${km.toFixed(1)} กม.`;
+    item.classList.toggle('is-nearest', isNear);
+    top.append(pill);
+  }
+  address.textContent = shelter.address;
+  item.append(top, address);
+  if (!hasPoint(shelter)) {
+    const note = document.createElement('small');
+    note.textContent = 'ยังไม่มีพิกัดยืนยัน';
+    item.append(note);
+    return item;
+  }
+  item.append(directionsLink(shelter));
+  item.tabIndex = 0;
+  item.setAttribute('role', 'button');
+  item.onclick = () => { selectShelter(shelter); if (mq.matches) setSheet(false); };
+  item.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); item.click(); } };
+  return item;
+}
+
+function renderList() {
+  if (!shelters.length) return;
+  const list = rows();
+  const near = nearestShelter(list);
+  $('#caseCount').textContent = `${list.length} แห่ง`;
+  if (!list.length) {
+    $('#shelter-list').innerHTML = '<li class="empty">ไม่พบศูนย์พักพิงที่ตรงกับคำค้น</li>';
+  } else {
+    $('#shelter-list').replaceChildren(...list.map(row => shelterItem(row, near)));
+  }
+  renderShelterMarkers();
+  $('#nearKpi').textContent = near ? (Number.isFinite(state.routeKm) ? state.routeKm : near.km).toFixed(1) : '–';
+}
+
+function renderShelterMarkers() {
+  if (!map) return;
+  markers.forEach(marker => marker.remove()); markers.clear();
+  const visible = rows().map(row => row.shelter).filter(hasPoint);
+  for (const shelter of visible) {
+    const el = pinElement('pin shelter'); el.innerHTML = HOUSE_ICON; el.setAttribute('aria-label', shelter.name);
+    el.addEventListener('click', event => { event.stopPropagation(); selectShelter(shelter); });
+    const popup = new maplibregl.Popup({offset:14,closeButton:false}).setDOMContent(tooltip(shelter));
+    markers.set(shelter,new maplibregl.Marker({element:el}).setLngLat([shelter.lon,shelter.lat]).setPopup(popup).addTo(map));
+  }
+  updateNearest();
+}
+
+function fillSelect(select, values, placeholder) {
+  const current = select.value;
+  select.replaceChildren(new Option(placeholder, ''), ...values.map(value => new Option(value, value)));
+  if (values.includes(current)) select.value = current;
+}
+
+function updateAreaFilters() {
+  const province = $('#provinceFilter').value, amphoe = $('#amphoeFilter').value;
+  const byProvince = shelters.filter(s => !province || s.province === province);
+  fillSelect($('#amphoeFilter'), [...new Set(byProvince.map(s => s.amphoe).filter(Boolean))].sort(), 'ทั้งหมด');
+  const byAmphoe = byProvince.filter(s => !$('#amphoeFilter').value || s.amphoe === $('#amphoeFilter').value);
+  fillSelect($('#tambonFilter'), [...new Set(byAmphoe.map(s => s.tambon).filter(Boolean))].sort(), 'ทั้งหมด');
+}
+
+function selectShelter(shelter) {
+  state.selected = shelter;
+  renderList();
+  const marker = markers.get(shelter);
+  if (!map || !marker) return;
+  map.easeTo({center: [shelter.lon, shelter.lat], zoom: 14, duration: 450,
+    offset: mq.matches ? [0, -innerHeight * .28] : [0, 0]});
+  markers.forEach(m => m.getPopup().isOpen() && m.togglePopup());
+  marker.togglePopup();
+}
+
+function fitAll() {
+  const points = [...rows().map(row => row.shelter).filter(hasPoint), ...(state.position ? [state.position] : [])];
+  if (!map || !points.length) return;
+  const bounds = new maplibregl.LngLatBounds();
+  points.forEach(({lat, lon}) => bounds.extend([lon, lat]));
+  const sheet = $('#sheet').getBoundingClientRect().height;
+  const padding = mq.matches ? {top: 190, bottom: sheet + 40, left: 40, right: 70} : 70;
+  map.fitBounds(bounds, {padding, maxZoom: 14, duration: 450});
+}
+
+function directionsLink(shelter) {
+  const link = document.createElement('a');
+  link.className = 'go';
+  link.href = `https://www.google.com/maps/dir/?api=1&destination=${shelter.lat},${shelter.lon}`;
+  link.target = '_blank';
+  link.rel = 'noopener';
+  link.innerHTML = 'นำทาง <svg viewBox="0 0 24 24" aria-hidden="true" style="width:1em;height:1em;vertical-align:-.15em;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round"><path d="M9 6l6 6-6 6"/></svg>';
+  link.addEventListener('click', event => event.stopPropagation());
+  return link;
+}
+
+function pinElement(className, text = '') {
+  const el = document.createElement('div');
+  el.className = className;
+  el.textContent = text;
+  return el;
+}
+
+function tooltip(shelter) {
+  const box = document.createElement('div');
+  const name = document.createElement('b');
+  const address = document.createElement('small');
+  box.className = 'shelter-tip';
+  name.textContent = shelter.name;
+  address.textContent = shelter.address;
+  box.append(name, address, directionsLink(shelter));
+  return box;
+}
+
+const HOUSE_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true">'
+  + '<path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>';
+
+function nearestShelter(list = rows()) {
+  // Nearest among the shelters that match the current filters
+  // (search, province, amphoe, tambon, radius), not the whole dataset.
+  if (!state.position) return null;
+  // Straight-line distance is instant and always available; the road route
+  // is fetched only for this one shelter (drawNearestLine).
+  return list.filter(row => Number.isFinite(row.km)).reduce((best, row) =>
+    !best || row.km < best.km ? row : best, null);
+}
+
+function drawNearestLine() {
+  if (!map || !map.isStyleLoaded()) {
+    if (map) setTimeout(drawNearestLine, 120);
+    return;
+  }
+  const near = nearestShelter();
+  if (!near) {
+    state.routeKey = null;
+    state.routeKm = null;
+    state.routeGeometry = null;
+    map.getSource('nearest')?.setData({type: 'FeatureCollection', features: []});
+    return;
+  }
+  const key = `${state.position.lat},${state.position.lon}:${near.shelter.lat},${near.shelter.lon}`;
+  if (state.routeKey !== key) {
+    clearTimeout(routeTimer);
+    routeTimer = setTimeout(() => drawNearestLine(), 350);
+    state.routeKey = key;
+    state.routeKm = null;
+    state.routeGeometry = null;
+    map.getSource('nearest')?.setData({type: 'FeatureCollection', features: []});
+    return;
+  }
+  if (!state.routeGeometry) {
+    const url = `https://router.project-osrm.org/route/v1/driving/${state.position.lon},${state.position.lat};${near.shelter.lon},${near.shelter.lat}?overview=full&geometries=geojson`;
+    fetch(url).then(response => response.ok ? response.json() : Promise.reject())
+      .then(result => {
+        const route = result.routes?.[0];
+        if (!route || state.routeKey !== key) return;
+        state.routeKm = route.distance / 1000;
+        state.routeGeometry = route.geometry;
+        renderList();
+        drawNearestLine();
+      }).catch(() => {});
+    return;
+  }
+  const data = {type: 'FeatureCollection', features: state.routeGeometry ?
+    [{type: 'Feature', properties: {}, geometry: state.routeGeometry}] : []};
+  try {
+    const source = map.getSource('nearest');
+    if (source) {
+      source.setData(data);
+      return;
+    }
+    map.addSource('nearest', {type: 'geojson', data});
+    map.addLayer({id: 'nearest-glow', type: 'line', source: 'nearest', layout: {'line-cap': 'round'},
+      paint: {'line-color': '#FBBF24', 'line-width': 12, 'line-opacity': .35, 'line-blur': 6}});
+    map.addLayer({id: 'nearest-line', type: 'line', source: 'nearest', layout: {'line-cap': 'round'},
+      paint: {'line-color': '#F59E0B', 'line-width': 3.5, 'line-dasharray': [1.5, 1.5]}});
+  } catch {
+    // A style switch can briefly invalidate the style between style.load and
+    // the first render. Retry after the new style is idle.
+    setTimeout(drawNearestLine, 120);
+  }
+}
+
+function circlePolygon(center, km, steps = 96) {
+  const lat = center.lat * Math.PI / 180;
+  const coords = [];
+  for (let i = 0; i <= steps; i++) {
+    const t = (i / steps) * 2 * Math.PI;
+    coords.push([center.lon + (km / (111.32 * Math.cos(lat))) * Math.cos(t), center.lat + (km / 110.574) * Math.sin(t)]);
+  }
+  return {type: 'Feature', properties: {}, geometry: {type: 'Polygon', coordinates: [coords]}};
+}
+
+function radarData() {
+  if (!state.position || !state.radius) return {type: 'FeatureCollection', features: []};
+  const rings = [1, 2 / 3, 1 / 3].map(f => ({...circlePolygon(state.position, state.radius * f), properties: {outer: f === 1}}));
+  return {type: 'FeatureCollection', features: rings};
+}
+
+function drawRadar() {
+  if (!map) return;
+  if (!map.isStyleLoaded()) { setTimeout(drawRadar, 120); return; }
+  const data = radarData();
+  try {
+    const source = map.getSource('radar');
+    if (source) { source.setData(data); return; }
+    map.addSource('radar', {type: 'geojson', data});
+    const before = map.getLayer('nearest-glow') ? 'nearest-glow' : undefined;
+    map.addLayer({id: 'radar-fill', type: 'fill', source: 'radar', filter: ['==', ['get', 'outer'], true],
+      paint: {'fill-color': '#3B82F6', 'fill-opacity': .1}}, before);
+    map.addLayer({id: 'radar-rings', type: 'line', source: 'radar', filter: ['!=', ['get', 'outer'], true],
+      paint: {'line-color': '#3B82F6', 'line-width': 1, 'line-opacity': .35, 'line-dasharray': [2, 2]}}, before);
+    map.addLayer({id: 'radar-edge', type: 'line', source: 'radar', filter: ['==', ['get', 'outer'], true],
+      paint: {'line-color': '#2563EB', 'line-width': 2.5, 'line-opacity': .85}}, before);
+  } catch {
+    setTimeout(drawRadar, 120);
+  }
+}
+
+function fitRadar() {
+  if (!map || !state.position || !state.radius) return fitAll();
+  const bounds = new maplibregl.LngLatBounds();
+  circlePolygon(state.position, state.radius, 24).geometry.coordinates[0].forEach(c => bounds.extend(c));
+  const sheet = $('#sheet').getBoundingClientRect().height;
+  const padding = mq.matches ? {top: 190, bottom: sheet + 40, left: 30, right: 60} : 50;
+  map.fitBounds(bounds, {padding, duration: 450});
+}
+
+function updateNearest() {
+  drawRadar();
+  const near = nearestShelter();
+  markers.forEach((marker, shelter) => {
+    const on = near?.shelter === shelter;
+    marker.getElement().classList.toggle('nearest', on);
+    marker.getElement().style.zIndex = on ? '2' : '1';
+  });
+  drawNearestLine();
+  if (!near) {
+    distLabel?.remove();
+    distLabel = null;
+    return;
+  }
+  const middle = state.routeGeometry
+    ? state.routeGeometry.coordinates[Math.floor(state.routeGeometry.coordinates.length / 2)]
+    : [(state.position.lon + near.shelter.lon) / 2, (state.position.lat + near.shelter.lat) / 2];
+  const text = `${(state.routeKm ?? near.km).toFixed(1)} กม.`;
+  if (!distLabel) distLabel = new maplibregl.Marker({element: pinElement('dist-label')}).setLngLat(middle).addTo(map);
+  distLabel.setLngLat(middle);
+  distLabel.getElement().textContent = text;
+}
+
+function addShelterMarkers() {
+  markers.forEach(marker => marker.remove());
+  markers.clear();
+  for (const shelter of shelters.filter(hasPoint)) {
+    const el = pinElement('pin shelter');
+    el.innerHTML = HOUSE_ICON;
+    el.setAttribute('aria-label', shelter.name);
+    el.addEventListener('click', event => { event.stopPropagation(); selectShelter(shelter); });
+    const popup = new maplibregl.Popup({offset: 14, closeButton: false}).setDOMContent(tooltip(shelter));
+    markers.set(shelter, new maplibregl.Marker({element: el}).setLngLat([shelter.lon, shelter.lat])
+      .setPopup(popup).addTo(map));
+  }
+}
+
+function showPosition(refit = true) {
+  if (!map || !state.position) return;
+  const lngLat = [state.position.lon, state.position.lat];
+  if (userMarker) {
+    userMarker.setLngLat(lngLat);
+  } else {
+    userMarker = new maplibregl.Marker({element: pinElement('pin me'), draggable: true})
+      .setLngLat(lngLat).addTo(map);
+    userMarker.on('drag', () => {
+      const {lat, lng} = userMarker.getLngLat();
+      state.position = {lat, lon: lng};
+      updateNearest();
+    });
+    userMarker.on('dragend', () => {
+      const {lat, lng} = userMarker.getLngLat();
+      setPosition({lat, lon: lng}, 'manual', false);
+    });
+  }
+  if (refit) fitAll();
+}
+
+function setPosition(position, source, refit = true) {
+  state.position = position;
+  state.source = source;
+  const where = `${position.lat.toFixed(5)}, ${position.lon.toFixed(5)}`;
+  $('#location-status').innerHTML = `${source === 'gps' ? 'ตำแหน่งปัจจุบัน' : 'ตำแหน่งที่เลือก'} <span class="location-coords">${where}</span>${source === 'gps' ? '' : ' · ลากหมุดสีฟ้าเพื่อปรับได้'}`;
+  renderList();
+  showPosition(refit);
+  updateNearest();
+}
+
+function setPicking(on) {
+  state.picking = on;
+  $('#mapPane').classList.toggle('picking', on);
+  $('#pickButton').setAttribute('aria-pressed', String(on));
+  if (on && mq.matches) setSheet(false);
+}
+
+function updateThemeUI() {
+  const dark = state.theme === 'dark';
+  const sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4'
+    + 'M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>';
+  const moon = '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>';
+  $('#mapPane').classList.toggle('dark-map', dark);
+  $('#themeButton').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${dark ? sun : moon}</svg>`;
+  $('#themeButton').title = dark ? 'แผนที่สว่าง' : 'แผนที่มืด';
+  $('#themeButton').setAttribute('aria-label', $('#themeButton').title);
+  $('#themeButton').setAttribute('aria-pressed', String(dark));
+}
+
+function setTheme(theme) {
+  state.theme = theme;
+  localStorage.setItem('incident-map-theme', theme);
+  updateThemeUI();
+  if (map) {
+    map.setStyle(mapStyles[theme], {diff: false});
+    // The style switch removes custom sources/layers. Redraw on the next
+    // render cycle as well as on style.load (some MapLibre versions emit
+    // style.load before isStyleLoaded() becomes true).
+    const redraw = () => {
+      if (!map) return;
+      addShelterMarkers();
+      updateNearest();
+    };
+    map.once('style.load', () => {
+      map.once('idle', redraw);
+      setTimeout(redraw, 250);
+    });
+  }
+}
+
+function mapUnavailable(message) {
+  map?.remove();
+  map = null;
+  $('#map').innerHTML = '';
+  const box = pinElement('map-msg', `ไม่สามารถโหลดแผนที่ได้ ${message || ''} · รายชื่อศูนย์พักพิงยังใช้งานได้`);
+  $('#map').append(box);
+}
+
+function initMap() {
+  updateThemeUI();
+  try {
+    if (typeof maplibregl === 'undefined') throw Error('');
+    map = new maplibregl.Map({container: 'map', style: mapStyles[state.theme], center: [100.474, 7.005], zoom: 10,
+      attributionControl: {compact: true}});
+    map.addControl(new maplibregl.NavigationControl(), 'bottom-right');
+    map.on('style.load', () => {
+      renderShelterMarkers();
+      map.once('idle', updateNearest);
+    });
+    map.on('click', event => {
+      if (!state.picking) return;
+      setPicking(false);
+      setPosition({lat: event.lngLat.lat, lon: event.lngLat.lng}, 'manual');
+    });
+    if (state.position) showPosition(); else fitAll();
+  } catch (error) {
+    mapUnavailable(error.message);
+  }
+}
+
+function requestPosition(explicit = true) {
+  if (!navigator.geolocation) {
+    return setStatus('เบราว์เซอร์นี้ไม่รองรับการขอตำแหน่ง กด "ปักหมุดเอง" แล้วแตะบนแผนที่', true);
+  }
+  setStatus('กำลังขอตำแหน่งปัจจุบัน…');
+  $('#locate').disabled = true;
+  navigator.geolocation.getCurrentPosition(({coords}) => {
+    $('#locate').disabled = false;
+    if (!explicit && state.source === 'manual') return;
+    setPicking(false);
+    setPosition({lat: coords.latitude, lon: coords.longitude}, 'gps');
+  }, () => {
+    $('#locate').disabled = false;
+    if (state.position) return setStatus('ใช้ GPS ไม่ได้ ยังใช้ตำแหน่งที่เลือกไว้เดิม', true);
+    setStatus('ยังเข้าถึงตำแหน่งไม่ได้ เปิดสิทธิ์ตำแหน่ง หรือกด "ปักหมุดเอง" แล้วแตะบนแผนที่', true);
+  }, {timeout: 10000});
+}
+
+$('#pointKpi').textContent = shelters.filter(hasPoint).length;
+$('#search').oninput = renderList;
+fillSelect($('#provinceFilter'), [...new Set(shelters.map(s => s.province).filter(Boolean))].sort(), 'ทั้งหมด');
+updateAreaFilters();
+$('#provinceFilter').onchange = () => { $('#amphoeFilter').value = ''; $('#tambonFilter').value = ''; updateAreaFilters(); renderList(); };
+$('#amphoeFilter').onchange = () => { $('#tambonFilter').value = ''; updateAreaFilters(); renderList(); };
+$('#tambonFilter').onchange = renderList;
+document.querySelectorAll('[data-radius]').forEach(button => button.onclick = () => {
+  state.radius = button.dataset.radius ? Number(button.dataset.radius) : null;
+  document.querySelectorAll('[data-radius]').forEach(item => item.classList.toggle('active', item === button));
+  renderList();
+  if (state.radius && state.position) fitRadar();
+});
+$('#search').addEventListener('focus', () => mq.matches && setSheet(true));
+$('#fitButton').onclick = fitAll;
+$('#themeButton').onclick = () => setTheme(state.theme === 'dark' ? 'light' : 'dark');
+$('#locate').onclick = () => requestPosition(true);
+$('#pickButton').onclick = () => setPicking(!state.picking);
+$('#cancelPick').onclick = () => setPicking(false);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.picking) setPicking(false); });
+let suppressSheetClick = false;
+$('#sheetHandle').onclick = () => {
+  if (suppressSheetClick) { suppressSheetClick = false; return; }
+  setSheet(!$('#sheet').classList.contains('expanded'));
+};
+if (mq.matches) {
+  let dragStartY = 0;
+  let dragStartHeight = 0;
+  let dragging = false;
+  const sheet = $('#sheet');
+  const handle = $('#sheetHandle');
+  handle.addEventListener('pointerdown', event => {
+    dragging = true;
+    dragStartY = event.clientY;
+    dragStartHeight = sheet.getBoundingClientRect().height;
+    sheet.style.transition = 'none';
+    handle.setPointerCapture(event.pointerId);
+  });
+  handle.addEventListener('pointermove', event => {
+    if (!dragging) return;
+    const height = Math.max(180, Math.min(innerHeight - 48, dragStartHeight + dragStartY - event.clientY));
+    sheet.style.height = `${height}px`;
+  });
+  handle.addEventListener('pointerup', event => {
+    if (!dragging) return;
+    dragging = false;
+    suppressSheetClick = Math.abs(dragStartY - event.clientY) > 8;
+    sheet.style.transition = '';
+    const moved = dragStartY - event.clientY;
+    setSheet(moved > 35 || sheet.getBoundingClientRect().height > innerHeight * .55);
+  });
+}
+if (mq.matches) $('.legend-wrap').open = false;
+renderList();
+initMap();
+requestPosition(false);
+</script>
+</body>
+</html>
+

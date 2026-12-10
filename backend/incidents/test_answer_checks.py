@@ -74,21 +74,22 @@ class AnswerCheckResponseTests(TestCase):
              patch.object(api, "run_agent", return_value=SimpleNamespace(
                  agent_reply="ตรวจสอบกับเจ้าหน้าที่ก่อนเดินทางค่ะ", reports_incident=False,
                  is_same_as_login_location=True,
-             )) as agent:
+             )) as predict:
             response = self.client.post(reverse("chat_api"), {
                 "message": "ช่วยตรวจข้อมูลนี้", "latitude": 7, "longitude": 100,
             }, content_type="application/json", HTTP_ACCEPT="application/x-ndjson")
             self.assertTrue(response.streaming)
             stream = iter(response.streaming_content)
+            self.assertEqual(json.loads(next(stream))["type"], "composing")
             self.assertEqual(json.loads(next(stream))["type"], "check_started")
             lookup.assert_not_called()
             self.assertEqual(json.loads(next(stream))["type"], "check_finished")
             lookup.assert_called_once()
-            agent.assert_not_called()
+            predict.assert_not_called()
             remaining = [json.loads(chunk) for chunk in stream]
             self.assertEqual([event["type"] for event in remaining], [
                 "check_started", "check_finished", "check_started", "check_finished",
                 "composing", "answer",
             ])
-            self.assertIn("nearby_shelters", agent.call_args.kwargs["evidence"])
+            self.assertIn("nearby_shelters", predict.call_args.kwargs["evidence"])
             self.assertEqual(remaining[-1]["data"]["reply"], "ตรวจสอบกับเจ้าหน้าที่ก่อนเดินทางค่ะ")

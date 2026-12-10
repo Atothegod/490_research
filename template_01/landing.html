@@ -1,0 +1,210 @@
+{% load static %}
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{% if selected %}เข้าสู่ระบบ{{ selected.label }}{% else %}เลือกบทบาท{% endif %} · ศูนย์ประสานเหตุประชาชน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&amp;display=swap">
+<style>
+:root{--navy:#16205C;--blue:#2443D6;--blue-50:#EEF2FF;--ink:#121A4A;--ink-2:#3A4466;--muted:#6B7280;
+  --line:#E6EAF2;--line-2:#D5DBE7;--edge:#C9D0DE;--soft:#F3F5FA;--r:20px;--r-sm:10px;
+  --shadow:0 8px 30px rgba(18,26,74,.08);--font:"Anuphan",system-ui,-apple-system,"Noto Sans Thai",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:var(--font);color:var(--ink);
+  background:linear-gradient(120deg,#E9EDFB,#F3F6FB 50%,#DBE9FB)}
+.topbar{margin:12px 12px 0;height:68px;display:flex;align-items:center;gap:14px;padding:0 20px;
+  background:rgba(255,255,255,.92);border-radius:var(--r);box-shadow:var(--shadow)}
+.brand-mark{width:48px;height:48px;display:grid;place-items:center;flex:0 0 auto}
+.brand-mark img{display:block;width:100%;height:100%;object-fit:contain}
+.brand strong{display:block;font-size:17px}.brand small{color:var(--ink-2);font-size:13px}
+.portal{max-width:880px;margin:0 auto;padding:clamp(36px,9vh,96px) 20px 48px}
+.portal-intro{max-width:560px;margin:0 auto 32px;text-align:center}
+.eyebrow{display:inline-block;font-size:13px;font-weight:600;color:var(--blue);background:var(--blue-50);
+  padding:4px 12px;border-radius:999px;box-shadow:inset 0 0 0 1px #C9D5FB}
+.portal h1{margin:14px 0 10px;font-size:clamp(26px,4.4vw,40px);line-height:1.3;font-weight:700}
+.portal-intro p{color:var(--ink-2);line-height:1.7;margin:0;font-size:15px}
+.portal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.portal-card{position:relative;display:flex;flex-direction:column;padding:clamp(22px,4vw,32px);color:var(--ink);
+  text-decoration:none;border:1px solid rgba(255,255,255,.9);border-radius:var(--r);background:rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--shadow);
+  transition:transform .15s,box-shadow .15s,border-color .15s}
+a.portal-card::before{content:"";position:absolute;left:0;top:22px;bottom:22px;width:4px;border-radius:0 4px 4px 0;
+  background:var(--accent,var(--blue))}
+a.portal-card:hover{transform:translateY(-2px);border-color:#C9D5FB;box-shadow:0 14px 36px rgba(18,26,74,.14)}
+.portal-icon{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;color:#fff;
+  background:var(--accent,var(--blue));box-shadow:0 6px 18px rgba(36,67,214,.25)}
+.portal-icon svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;
+  stroke-linejoin:round}
+.portal-staff{--accent:var(--navy)}.portal-staff .portal-icon{box-shadow:0 6px 18px rgba(22,32,92,.3)}
+.portal h2{margin:18px 0 6px;font-size:22px;font-weight:700}
+.portal-card p{color:var(--ink-2);line-height:1.6;margin:0;font-size:14px}
+.portal-action{display:inline-flex;align-items:center;gap:6px;align-self:flex-start;margin-top:20px;min-height:40px;
+  padding:0 16px;border-radius:999px;background:var(--accent,var(--blue));color:#fff;font-size:14px;font-weight:600}
+a.portal-card:hover .portal-action{background:var(--blue)}
+.portal-login{max-width:440px;margin:0 auto}
+.portal-login label{display:block;font-weight:600;font-size:14px;margin:0 0 8px}
+.portal-login input{width:100%;min-height:48px;border:0;border-radius:var(--r-sm);padding:10px 14px;background:#fff;
+  color:var(--ink);font:500 15px var(--font);box-shadow:inset 0 0 0 1.5px var(--edge)}
+.portal-login input:focus{outline:0;box-shadow:inset 0 0 0 2px var(--blue),0 0 0 4px rgba(36,67,214,.16)}
+.portal-login input[aria-invalid=true]{box-shadow:inset 0 0 0 2px #C0392B}
+.portal-login button{width:100%;min-height:48px;margin-top:16px;border:0;border-radius:var(--r-sm);
+  background:var(--navy);color:#fff;font:600 15px var(--font);cursor:pointer;box-shadow:0 6px 20px rgba(22,32,92,.28)}
+.portal-login button:hover{background:var(--blue)}
+.portal-error{margin:10px 0 0;padding:10px 12px;border-radius:var(--r-sm);background:#FDECEC;color:#9B1C1C;
+  font-size:13px;line-height:1.5}
+.portal-back{align-self:center;margin-top:18px;color:var(--ink-2);font-size:14px;font-weight:500;text-decoration:none}
+.portal-back:hover{color:var(--blue)}
+.portal a:focus-visible,.portal button:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+@media(max-width:850px){.topbar{margin:0;height:60px;border-radius:0;padding:0 14px}
+  .brand-mark{width:42px;height:42px}.brand small{display:none}}
+@media(max-width:620px){.portal-grid{grid-template-columns:1fr}.portal{padding-top:32px}}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){
+  .portal-card{-webkit-backdrop-filter:none;backdrop-filter:none;background:#fff}}
+@media (prefers-reduced-motion:reduce){.portal-card{transition:none}a.portal-card:hover{transform:none}}
+/* balanced layout */
+body{display:flex;flex-direction:column;min-height:100dvh}
+.topbar{flex:none;max-width:none;width:auto;height:64px;margin:16px 16px 0;padding:0 12px 0 14px}
+.portal{flex:1;width:100%;max-width:980px;display:flex;flex-direction:column;justify-content:center;
+  padding:clamp(28px,6vh,72px) 24px clamp(40px,10vh,120px)}
+.portal-hero{display:block;width:96px;height:96px;margin:0 auto 12px;filter:drop-shadow(0 10px 18px rgba(36,67,214,.18))}
+.portal-intro{max-width:620px;margin:0 auto clamp(28px,5vh,44px)}
+.portal h1{margin:14px 0 10px}
+.portal-intro p{font-size:16px}
+.portal-grid{gap:16px;align-items:stretch}
+.portal-card{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;align-items:center;column-gap:20px;
+  padding:24px 24px 24px 24px;min-height:0;border:1.5px solid rgba(255,255,255,.9)}
+a.portal-card::before{display:none}
+a.portal-card:hover{transform:translateY(-3px);border-color:var(--accent,var(--blue));box-shadow:0 18px 40px rgba(30,50,140,.14)}
+.portal-icon{grid-row:1/3;width:64px;height:64px;border-radius:18px}
+.portal-icon svg{width:30px;height:30px}
+.portal h2{grid-column:2;margin:0 0 2px;font-size:21px;line-height:1.35;align-self:end}
+.portal-card>p{grid-column:2;align-self:start;font-size:14.5px;color:var(--muted)}
+.portal-action{grid-column:3;grid-row:1/3;align-self:center;justify-self:end;width:44px;height:44px;min-height:0;margin:0;padding:0;
+  justify-content:center;border-radius:50%;background:var(--soft);color:var(--accent,var(--blue));transition:background .15s,color .15s}
+.portal-action span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.portal-action svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+a.portal-card:hover .portal-action{background:var(--accent,var(--blue));color:#fff}
+a.portal-card:hover .portal-action svg{transform:translateX(2px)}
+.portal-hint{margin:20px 0 0;text-align:center;font-size:13px;color:var(--muted)}
+.portal-login{display:flex;width:100%;min-height:0;padding:28px}
+@media(max-width:850px){.topbar{width:100%;margin:0}}
+@media(max-width:620px){.portal{justify-content:flex-start;padding:28px 16px 40px}.portal-hero{width:76px;height:76px}
+  .portal-card{padding:18px;column-gap:14px;grid-template-columns:52px minmax(0,1fr) 40px}.portal-icon{width:52px;height:52px;border-radius:15px}.portal-action{width:40px;height:40px}.portal h2{font-size:18px}}
+
+/* ===== Design system (UX/UI pass): tokens + interaction states. CSS only, no logic ===== */
+html:root{
+  /* palette: primary / neutral / success / warning / error */
+  --c-primary:#2443D6;--c-primary-hover:#16205C;--c-primary-50:#EEF2FF;
+  --c-ink:#121A4A;--c-ink-2:#38406A;--c-muted:#5A6387;--c-line:#E6EAF4;--c-line-2:#D5DCE7;--c-soft:#F3F5FA;--c-surface:#FFFFFF;
+  --c-success:#0F7A45;--c-success-50:#E7F8EF;
+  --c-warning:#7A5A00;--c-warning-50:#FFF4D1;
+  --c-error:#B91C1C;--c-error-50:#FEF2F2;
+  /* spacing scale (4/8) */
+  --sp-1:4px;--sp-2:8px;--sp-3:12px;--sp-4:16px;--sp-5:24px;--sp-6:32px;--sp-7:48px;
+  /* type scale */
+  --fs-caption:12.5px;--fs-small:13.5px;--fs-body:15px;--fs-h3:16px;--fs-h2:18px;--fs-h1:clamp(22px,2.6vw,28px);
+  --lh-tight:1.3;--lh-body:1.6;
+  /* shape, depth, motion */
+  --r-sm:8px;--r-md:12px;--r:16px;--r-pill:999px;
+  --ring:0 0 0 3px rgba(36,67,214,.32);
+  --dur:.16s;--ease:cubic-bezier(.2,.7,.2,1);
+  --tap:44px;
+  --muted:var(--c-muted);
+}
+html body{line-height:var(--lh-body);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:clip}
+img,svg,video,canvas{max-width:100%}
+h1,h2,h3{line-height:var(--lh-tight);text-wrap:balance}
+p{text-wrap:pretty}
+::selection{background:#C7D2FE;color:var(--c-ink)}
+
+/* motion: 150-200ms on interactive elements */
+a,button,input,select,textarea,summary,label,[role=tab],[role=button]{transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease),box-shadow var(--dur) var(--ease),transform var(--dur) var(--ease),opacity var(--dur) var(--ease)}
+
+/* focus-visible: one consistent ring */
+:focus{outline:none}
+:focus-visible{outline:3px solid var(--c-primary);outline-offset:2px}
+input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--c-primary);outline-offset:1px;box-shadow:var(--ring)}
+
+/* hover / active / disabled */
+button:not(:disabled),[role=button],[role=tab],summary,select{cursor:pointer}
+button:not(:disabled):active,a[class*=btn]:active,[role=button]:active{transform:translateY(1px) scale(.99)}
+button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled=true]{opacity:.5;cursor:not-allowed;filter:saturate(.6);transform:none!important;box-shadow:none!important}
+
+/* form fields: 44px tap target, visible hover, error & success states */
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]):not([type=color]),select{min-height:var(--tap)}
+@media(max-width:850px){input,select,textarea{font-size:max(16px,1em)}} /* stop iOS zoom on focus */
+input::placeholder,textarea::placeholder{color:#6B7394;opacity:1}
+input:not(:disabled):hover,select:not(:disabled):hover,textarea:not(:disabled):hover{border-color:#B6BFD3}
+input:user-invalid,select:user-invalid,textarea:user-invalid,[aria-invalid=true]{border-color:var(--c-error)!important;box-shadow:0 0 0 3px rgba(185,28,28,.14)!important;background-color:#FFFBFB}
+input:required:user-valid,select:required:user-valid,textarea:required:user-valid{border-color:var(--c-success)!important}
+.status.error,.error[role=alert],[role=alert].error{border-left:4px solid var(--c-error)}
+
+/* scrollbars: quiet but visible */
+*{scrollbar-width:thin;scrollbar-color:#C3CADB transparent}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
+
+/* clickable controls: full capsule */
+button[type=submit],.portal-back{border-radius:999px!important}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="brand-mark">
+    <img src="{% include 'incidents/_natee_src.html' %}" alt="นที ผู้ช่วยประสานเหตุ">
+  </span>
+  <div class="brand"><strong>ศูนย์ประสานเหตุประชาชน</strong><small>Citizen Emergency Coordination</small></div>
+</header>
+<main class="portal">
+  {% if selected %}
+    <div class="portal-intro">
+      <span class="eyebrow">เข้าสู่ระบบ</span>
+      <h1>เข้าสู่ระบบ{{ selected.label }}</h1>
+      <p>กรอกรหัสใดก็ได้เพื่อทดลองใช้งาน</p>
+    </div>
+    <form class="portal-card portal-login" method="post">
+      {% csrf_token %}
+      <label for="portal-code">รหัสเข้าใช้งาน</label>
+      <input type="password" id="portal-code" name="code" required autofocus
+             {% if error %}aria-invalid="true" aria-describedby="portal-error"{% endif %}>
+      {% if error %}<p id="portal-error" class="portal-error" role="alert">{{ error }}</p>{% endif %}
+      <button type="submit">เข้าสู่ระบบ</button>
+      <a class="portal-back" href="{% url 'landing' %}"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg> กลับไปเลือกบทบาท</a>
+    </form>
+  {% else %}
+    <div class="portal-intro">
+      <img class="portal-hero" src="{% include 'incidents/_natee_src.html' %}" alt="">
+      <span class="eyebrow">ยินดีต้อนรับ</span>
+      <h1>เลือกบทบาทเพื่อเข้าใช้งาน</h1>
+      <p>แจ้งเหตุและขอความช่วยเหลือ หรือติดตามสถานการณ์ผ่านแดชบอร์ด</p>
+    </div>
+    <div class="portal-grid">
+      <a class="portal-card" href="{% url 'citizen_login' %}">
+        <span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24">
+          <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M12 8v4M12 15.5v.5"/></svg></span>
+        <h2>ประชาชน</h2>
+        <p>แจ้งเหตุและขอความช่วยเหลือผ่านแชต</p>
+        <span class="portal-action"><span>เข้าสู่ระบบประชาชน</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a>
+      <a class="portal-card portal-staff" href="{% url 'staff_login' %}">
+        <span class="portal-icon" aria-hidden="true"><svg viewBox="0 0 24 24">
+          <rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/>
+          <rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>
+        </svg></span>
+        <h2>เจ้าหน้าที่</h2>
+        <p>ดูภาพรวมเหตุการณ์และแผนที่สถานการณ์</p>
+        <span class="portal-action"><span>เข้าสู่ระบบเจ้าหน้าที่</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+      </a>
+    </div>
+  {% endif %}
+</main>
+</body>
+</html>
+
+
+
