@@ -61,6 +61,7 @@ def voice_token(request):
         },
         "inputAudioTranscription": {},
         "outputAudioTranscription": {},
+        "realtimeInputConfig": {"activityHandling": "NO_INTERRUPTION"},
         "systemInstruction": {"parts": [{"text": (
             DisasterAgentSignature.__doc__ + "\n"
             "พูดภาษาไทยที่เป็นธรรมชาติ "

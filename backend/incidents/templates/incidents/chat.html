@@ -62,7 +62,7 @@
                 aria-label="โทรหา Agent" title="โทรหา Agent"
                 data-token-url="{% url 'voice_token' %}"
                 data-tool-url="{% url 'recommendation_tool' %}"
-                data-worklet-url="{% static 'incidents/voice-mic.js' %}">
+                data-worklet-url="{% static 'incidents/voice-mic.js' %}?v=voice-turn-taking">
           <svg class="voice-icon-start" viewBox="0 0 24 24" width="20" height="20" fill="none"
                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M7 3H4a1 1 0 0 0-1 1 17 17 0 0 0 17 17 1 1 0 0 0 1-1v-3l-5-2-2 2a13 13 0 0 1-7-7l2-2-2-5Z"/>
@@ -318,7 +318,7 @@ async function sendMessage(confirmedSummary, resume = false) {
 }
 </script>
 <script src="{% static 'incidents/natee/location.js' %}?v=editable-pin"></script>
-<script src="{% static 'incidents/voice-call.js' %}?v=voice-case-readback"></script>
+<script src="{% static 'incidents/voice-call.js' %}?v=voice-turn-taking"></script>
 <script>load();</script>
 </body>
 </html>

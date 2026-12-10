@@ -12,6 +12,7 @@ class VoiceMicrophone extends AudioWorkletProcessor {
         const samples = inputs[0]?.[0];
         if (!samples) return true;
         for (const sample of samples) {
+            if (this.offset === 0 && this.count === 0) this.capturedAt = currentTime;
             this.sum += sample;
             this.count++;
             this.phase += 16000;
@@ -21,7 +22,8 @@ class VoiceMicrophone extends AudioWorkletProcessor {
             this.chunk[this.offset++] = average * (average < 0 ? 32768 : 32767);
             this.sum = this.count = 0;
             if (this.offset === this.chunk.length) {
-                this.port.postMessage(this.chunk.buffer, [this.chunk.buffer]);
+                const buffer = this.chunk.buffer;
+                this.port.postMessage({buffer, capturedAt: this.capturedAt}, [buffer]);
                 this.chunk = new Int16Array(960);
                 this.offset = 0;
             }

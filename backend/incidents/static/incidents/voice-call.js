@@ -66,11 +66,38 @@
         if (!call?.ready || call.chat !== chat) return false;
         const landmark = chat.pin.landmark;
         ingestTranscript(chat, 'user', landmark ? `จุดเกิดเหตุ: ${landmark}` : 'ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว');
-        send(call, {realtimeInput: {text: landmark
+        const update = {realtimeInput: {text: landmark
             ? `ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว จุดสังเกต: ${landmark} ให้ถามต่อเฉพาะข้อมูลที่ยังขาด`
-            : 'ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว ให้ถามต่อเฉพาะข้อมูลที่ยังขาด'}});
+            : 'ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว ให้ถามต่อเฉพาะข้อมูลที่ยังขาด'}};
+        if (call.micBlocked) call.pendingPinUpdate = update;
+        else send(call, update);
         return true;
     };
+
+    function blockMicrophone(session) {
+        clearTimeout(session.micResumeTimer);
+        session.assistantTurn = true;
+        if (session.micBlocked) return;
+        session.micBlocked = true;
+        status('นทีกำลังพูด รอให้พูดจบก่อนนะคะ');
+    }
+
+    function resumeMicrophoneAfterPlayback(session) {
+        if (call !== session || !session.micBlocked || session.assistantTurn || session.playing.size) return;
+        clearTimeout(session.micResumeTimer);
+        // Allow for the audio device's playback latency and residual speaker echo.
+        const delay = ((session.audio.outputLatency || 0) + (session.audio.baseLatency || 0)) * 1000 + 120;
+        session.micResumeTimer = setTimeout(() => {
+            if (call !== session || session.assistantTurn || session.playing.size) return;
+            session.micAcceptAfter = session.audio.currentTime;
+            session.micBlocked = false;
+            status(session.muted ? 'ปิดไมค์อยู่' : 'พูดต่อได้เลย');
+            if (session.pendingPinUpdate) {
+                send(session, session.pendingPinUpdate);
+                delete session.pendingPinUpdate;
+            }
+        }, delay);
+    }
 
     function stopPlayback(session) {
         for (const source of session.playing) source.stop();
@@ -102,6 +129,7 @@
         if (call !== session) return;
         call = undefined;
         clearTimeout(session.timeout);
+        clearTimeout(session.micResumeTimer);
         session.socket?.close();
         session.stream?.getTracks().forEach(track => track.stop());
         session.mic?.disconnect();
@@ -132,7 +160,10 @@
         const source = session.audio.createBufferSource();
         source.buffer = buffer;
         source.connect(session.audio.destination);
-        source.onended = () => session.playing.delete(source);
+        source.onended = () => {
+            session.playing.delete(source);
+            resumeMicrophoneAfterPlayback(session);
+        };
         session.playing.add(source);
         const start = Math.max(session.audio.currentTime + 0.025, session.playAt);
         source.start(start);
@@ -218,8 +249,9 @@
         const content = message.serverContent;
         if (content) {
             if (content.interrupted) {
-                stopPlayback(session);
                 session.transcript.assistant = '';
+            } else if (content.outputTranscription?.text || content.modelTurn?.parts?.some(part => part.inlineData)) {
+                blockMicrophone(session);
             }
             for (const [role, transcription] of [
                 ['user', content.inputTranscription],
@@ -237,6 +269,10 @@
             if (content.turnComplete) {
                 appendTranscript(session, 'user');
                 appendTranscript(session, 'assistant');
+            }
+            if (content.turnComplete || content.interrupted) {
+                session.assistantTurn = false;
+                resumeMicrophoneAfterPlayback(session);
             }
         }
 
@@ -270,6 +306,7 @@
             : 'เริ่มสายโดยทักทายสั้น ๆ แล้วถามข้อมูลที่ยังขาด';
         const session = {
             chat, playing: new Set(), playAt: 0, transcript: {user: '', assistant: ''},
+            micAcceptAfter: 0,
             cancelledTools: new Set(),
             context: `ประวัติการสนทนา\n${history}\n${locationContext}\n${caseContext}`,
         };
@@ -317,8 +354,9 @@
 
             const input = session.audio.createMediaStreamSource(stream);
             session.mic = new AudioWorkletNode(session.audio, 'voice-microphone', {numberOfOutputs: 0});
-            session.mic.port.onmessage = ({data: buffer}) => {
-                if (call !== session || !session.ready || session.muted) return;
+            session.mic.port.onmessage = ({data: {buffer, capturedAt}}) => {
+                if (call !== session || !session.ready || session.muted || session.micBlocked
+                    || capturedAt < session.micAcceptAfter) return;
                 if (socket.bufferedAmount > 128000) {
                     end(session, 'การเชื่อมต่อช้าเกินไป กรุณาโทรใหม่หรือพิมพ์ต่อ');
                     return;
@@ -338,7 +376,9 @@
         if (!call?.ready) return;
         call.muted = !call.muted;
         call.stream.getAudioTracks().forEach(track => { track.enabled = !call.muted; });
-        if (call.muted) send(call, {realtimeInput: {audioStreamEnd: true}});
+        if (call.muted && !call.micBlocked) send(call, {realtimeInput: {audioStreamEnd: true}});
+        if (!call.muted) call.micAcceptAfter = call.audio.currentTime;
+        if (!call.micBlocked) status(call.muted ? 'ปิดไมค์อยู่' : 'พูดต่อได้เลย');
         muteButton.setAttribute('aria-pressed', String(call.muted));
         muteButton.textContent = call.muted ? 'เปิดไมค์' : 'ปิดไมค์';
     };
