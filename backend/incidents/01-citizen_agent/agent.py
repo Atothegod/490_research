@@ -87,6 +87,7 @@ class DisasterAgentSignature(dspy.Signature):
     wants_case_details: bool = dspy.OutputField(desc="true เมื่อผู้ใช้ถามว่าแจ้งเรื่องอะไรหรือขอทวนรายละเอียดเหตุของเคสที่แจ้งไว้ ไม่รวมคำถามสถานะอย่างเดียว")
     starts_new_incident: bool = dspy.OutputField(desc="true เฉพาะเมื่อมีเคสบันทึกแล้วและข้อความล่าสุดแจ้งเหตุใหม่ที่ไม่เกี่ยวกับเคสเดิม")
     problem: str = dspy.OutputField(desc="ข้อความสรุปสถานการณ์ทางกายภาพที่เกิดขึ้นจริงเพียงข้อความเดียว")
+    needs_vulnerability_followup: bool = dspy.OutputField(desc="true เมื่อรับแจ้งเหตุจริงและยังไม่ทราบว่ามีกลุ่มเปราะบางหรือผู้บาดเจ็บหรือไม่ และนทียังไม่ได้ถามเรื่องนี้ในบทสนทนานี้ คืน false เมื่อผู้ใช้ยืนยันว่าไม่มี ระบุว่ามี หรือมีคำถามนี้รอคำตอบแล้ว")
     vulnerable_people: List[str] = dspy.OutputField(desc="รายชื่อ/รายละเอียดกลุ่มเปราะบางที่ผู้ใช้ยืนยันเท่านั้น; ไม่มีให้คืน []")
     is_same_as_login_location: bool = dspy.OutputField(desc="จุดเกิดเหตุอยู่ที่พิกัดที่ส่งมา หรือยังไม่มีข้อมูลว่าต่างจากพิกัดนั้น")
     location: Optional[str] = dspy.OutputField(desc="จุดสังเกตหรือที่อยู่จุดเกิดเหตุที่ผู้แจ้งพิมพ์ไว้ เช่น ชื่อซอยหรืออาคาร ใช้เฉพาะข้อมูลจากผู้แจ้งและคืน null เมื่อไม่มีข้อมูล")

@@ -1,3 +1,4 @@
+from django import forms
 from django.contrib import admin
 from django.utils import timezone
 
@@ -26,8 +27,25 @@ class OperationsAssignmentAdmin(admin.ModelAdmin):
     search_fields = ("user__username", "amphoe", "tambon")
 
 
+class IncidentAdminForm(forms.ModelForm):
+    vulnerable_people = forms.JSONField(required=False, label="กลุ่มเปราะบาง")
+
+    class Meta:
+        model = Incident
+        fields = "__all__"
+
+    def clean_vulnerable_people(self):
+        value = self.cleaned_data["vulnerable_people"]
+        if value is None:
+            return []
+        if not isinstance(value, list):
+            raise forms.ValidationError("กรุณาระบุข้อมูลเป็นรายการ")
+        return value
+
+
 @admin.register(Incident)
 class IncidentAdmin(admin.ModelAdmin):
+    form = IncidentAdminForm
     list_display = (
         "id",
         "external_incident_id",

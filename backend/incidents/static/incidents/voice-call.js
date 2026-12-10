@@ -8,6 +8,7 @@
     let reviewChat;
     let confirming = false;
     const transcriptWrites = new WeakMap();
+    const voiceSaveStatus = new WeakMap();
     const locationChecks = {
         nearby_shelters: 'ตรวจสถานะศูนย์พักพิง',
         nearby_water_levels: 'ตรวจระดับน้ำจาก ThaiWater',
@@ -19,6 +20,18 @@
     };
 
     window.waitForVoiceTranscript = chat => transcriptWrites.get(chat);
+
+    function setVoiceSaveStatus(chat, message) {
+        voiceSaveStatus.set(chat, message);
+        if (activeChat() === chat) window.renderVoiceSaveStatus();
+    }
+
+    window.renderVoiceSaveStatus = () => {
+        const element = $('voiceSaveStatus');
+        const message = voiceSaveStatus.get(activeChat()) || '';
+        element.textContent = message;
+        element.hidden = !message;
+    };
 
     async function writeVoiceTranscript(payload) {
         for (let attempt = 0; attempt < 2; attempt++) {
@@ -45,7 +58,7 @@
         return {error: 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้หลังลองส่งอีกครั้ง'};
     }
 
-    function ingestTranscript(chat, role, content) {
+    function ingestTranscript(chat, role, content, {afterPin = false} = {}) {
         const pin = chat.pin;
         const messageId = crypto.randomUUID();
         const write = (transcriptWrites.get(chat) || Promise.resolve()).then(async () => {
@@ -53,7 +66,7 @@
                 conversation_id: chat.conversationId, role, content, pin, message_id: messageId,
             });
             if (data.error) {
-                if (activeChat() === chat) status(data.error + ' ข้อความยังอยู่ในแชตนี้');
+                setVoiceSaveStatus(chat, data.error + ' ข้อความนี้ยังอยู่ในแชตบนเครื่องของคุณ');
                 return;
             }
             chat.conversationId = data.conversation_id;
@@ -63,13 +76,22 @@
                 showStaffState(chat);
             }
             if (data.case) chat.incident = data.case;
+            if (afterPin && data.needs_vulnerability_followup && call?.chat === chat &&
+                !call.vulnerabilityPrompted && !call.locationLookupWaiting && !call.pendingPinUpdate) {
+                call.vulnerabilityPrompted = true;
+                const update = {realtimeInput: {text:
+                    'พิกัดบันทึกแล้ว และยังไม่มีคำตอบเรื่องกลุ่มเปราะบาง ให้ถามเพียงครั้งเดียวว่ามีเด็กเล็ก ' +
+                    'ผู้สูงอายุ ผู้พิการ ผู้ป่วยติดเตียง หรือผู้บาดเจ็บหรือไม่ แล้วรอผู้ใช้ตอบ ไม่ต้องทวนพิกัดหรือเปิดร่าง'}};
+                if (call.micBlocked) call.pendingPinUpdate = update;
+                else sendVoiceContext(call, update);
+            }
             save();
             if (activeChat() === chat) {
                 renderCaseSummary(chat);
-                if (data.extraction_failed) status('บันทึกข้อความแล้ว แต่ยังสกัดร่างไม่ได้');
+                if (data.extraction_failed) setVoiceSaveStatus(chat, 'บันทึกข้อความแล้ว แต่ยังสรุปร่างเคสไม่ได้');
             }
         }).catch(() => {
-            if (activeChat() === chat) status('อัปเดตหน้าจอจากผลบันทึกข้อความไม่ได้');
+            setVoiceSaveStatus(chat, 'อัปเดตหน้าจอจากผลบันทึกข้อความไม่ได้');
         });
         transcriptWrites.set(chat, write);
     }
@@ -121,9 +143,16 @@
         const pinKey = JSON.stringify([latitude, longitude, landmark]);
         if (call.pinKey === pinKey) return true;
         call.pinKey = pinKey;
-        if (record) ingestTranscript(chat, 'user', landmark ? `จุดเกิดเหตุ: ${landmark}` : 'ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว');
-        // Saving a pin during intake is not a new voice request.
-        if (!call.locationLookupWaiting) return true;
+        if (record) ingestTranscript(chat, 'user', landmark ? `จุดเกิดเหตุ: ${landmark}` : 'ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว', {afterPin: !call.locationLookupWaiting});
+        if (!call.locationLookupWaiting) {
+            send(call, {clientContent: {
+                turns: [{role: 'user', parts: [{text:
+                    'สถานะจากหน้าจอ: มีหมุดจุดเกิดเหตุที่ผู้ใช้บันทึกแล้ว ' +
+                    'ถ้าคำถามถัดไปต้องใช้พิกัด ให้เรียกเครื่องมือค้นตามหมุดนี้โดยไม่ขอพิกัดซ้ำ'}]}],
+                turnComplete: false,
+            }});
+            return true;
+        }
         call.locationLookupWaiting = false;
         const update = {realtimeInput: {text:
             `หมุดล่าสุดสำหรับเหตุเดิมพร้อมใช้แล้ว${landmark ? ` จุดสังเกต: ${landmark}` : ''} ` +
@@ -383,6 +412,7 @@
             session.ready = true;
             muteButton.hidden = false;
             if (!session.chat.pin) $('openChatLocation').classList.add('voice-pin-action');
+            else window.notifyVoicePin(session.chat, {record: false});
             // Send previous messages as context, followed by a request to greet the caller.
             sendVoiceContext(session, {realtimeInput: {text: session.context}});
         }
@@ -506,8 +536,15 @@
                     end(session, 'เกิดข้อผิดพลาดระหว่างโทร กรุณาลองใหม่หรือพิมพ์ต่อ');
                 }
             };
-            socket.onclose = () => end(session, 'สายสิ้นสุดแล้ว คุณโทรใหม่หรือพิมพ์ต่อได้');
-            socket.onerror = () => end(session, 'เชื่อมต่อสายไม่ได้ กรุณาลองใหม่หรือพิมพ์ต่อ');
+            socket.onclose = event => {
+                const message = event.code === 1000
+                    ? 'สายสิ้นสุดแล้ว คุณโทรใหม่หรือพิมพ์ต่อได้'
+                    : `การเชื่อมต่อสายเสียงสิ้นสุด (รหัส ${event.code}) พิมพ์ต่อในแชตหรือโทรใหม่ได้`;
+                end(session, message);
+            };
+            socket.onerror = () => {
+                if (call === session) status('สายเสียงมีปัญหาในการเชื่อมต่อ');
+            };
             session.timeout = setTimeout(() => end(session, 'เชื่อมต่อสายไม่สำเร็จ กรุณาลองใหม่'), 12000);
 
             const input = session.audio.createMediaStreamSource(stream);
