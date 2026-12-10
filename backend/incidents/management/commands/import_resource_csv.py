@@ -27,7 +27,8 @@ class Command(BaseCommand):
                 seen.add(resource_id)
                 defaults = {
                     HEADER_ALIASES.get(key.strip(), key.strip()): (value or "").strip()
-                    for key, value in row.items() if key and key.strip() != "resource_id"
+                    # The CSV's id belongs to the source database. Preserve Django's primary key.
+                    for key, value in row.items() if key and key.strip() not in {"id", "resource_id"}
                 }
                 defaults["status"] = defaults.get("status") or "Available"
                 for key in ("latitude", "longitude", "transport_mode", "payload_kg_per_unit", "weight_kg_per_unit"):
