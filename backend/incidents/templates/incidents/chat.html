@@ -1,60 +1,349 @@
 {% load static %}
-<!doctype html>
+<!DOCTYPE html>
 <html lang="th">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>นที · ผู้ช่วยรับแจ้งเหตุ</title>
-  <link rel="stylesheet" href="{% static 'incidents/natee/natee.css' %}">
-  <link rel="stylesheet" href="{% static 'incidents/natee/chat.css' %}?v=live-checks">
-  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+<meta charset="UTF-8">
+<meta name="viewport"
+  content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#FFFFFF">
+<title>นที · ศูนย์ประสานเหตุประชาชน</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anuphan:wght@400;500;600;700&family=IBM+Plex+Sans+Thai+Looped:wght@400;500;600&family=Outfit:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="{% static 'incidents/natee/natee.css' %}">
+<link rel="stylesheet" href="{% static 'incidents/natee/chat.css' %}?v=live-checks">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.2/dist/maplibre-gl.css">
+<style>
+:root {
+  --ink: #121A4A; --ink-2: #38406A; --muted: #5A6387; --edge: #8A93A5; --line: #E6EAF4; --line-2: #D5DCE7;
+  --soft: #F3F5FA; --bubble: #F6F8FC; --blue: #2F55F4; --blue-d: #2443D6; --blue-50: #EEF2FF; --navy: #16205C;
+  --ok: #16A34A; --warn: #6B5200; --err: #B91C1C; --open: #1D4FC4; --open-bg: #E8F0FF;
+  --r-sm: 8px; --r: 16px; --full: 999px; --app-h: 100dvh;
+  --shadow: 0 1px 2px rgba(18, 26, 74, .04), 0 16px 40px rgba(30, 50, 140, .07);
+  --ui: "Outfit", "Anuphan", "IBM Plex Sans Thai", "Noto Sans Thai", system-ui, sans-serif;
+  --read: "IBM Plex Sans Thai Looped", "Noto Sans Thai Looped", "Outfit", system-ui, sans-serif;
+  font-family: var(--ui);
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; overscroll-behavior: none; }
+body { margin: 0; color: var(--ink); overflow: hidden; }
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; line-height: 1.5; } button:disabled { cursor: not-allowed; }
+:focus-visible { outline: 3px solid var(--blue-d); outline-offset: 3px; }
+button { transition: transform .18s ease, background-color .18s ease, color .18s ease; }
+button:active:not(:disabled) { transform: scale(.97); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
+  stroke-linejoin: round; flex-shrink: 0; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(10px); } }
+@keyframes rpl { to { transform: scale(1); opacity: 0; } }
+@keyframes popin { 0% { transform: scale(.7); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes nudge { 40% { transform: translateY(-4px); } }
+@keyframes fly { 35% { transform: translateX(5px) scale(.96); } }
+@keyframes hop { 40% { transform: translateY(-5px); opacity: 1; } 0%, 80% { opacity: .3; } }
+
+.bg { position: fixed; z-index: -1; inset: 0; overflow: hidden; pointer-events: none;
+  background: linear-gradient(100deg, #8593F3 0%, #C3CBFA 9%, #F0F2FF 24%, #FBFCFF 40%, #FBFDFF 60%, #EDF7FE 78%, #B9E1F9 92%, #86C8F1 100%); }
+.blob { position: absolute; border-radius: 50%; filter: blur(240px); }
+.blob.b1 { left: -560px; top: -300px; width: 1100px; height: 1100px; background: #3F4FE0; opacity: .14; }
+.blob.b2 { right: -560px; top: 120px; width: 1100px; height: 1100px; background: #2FA4EC; opacity: .13; }
+.blob.b3 { display: none; }
+.water { position: fixed; z-index: 0; inset: auto 0 0; height: 170px; pointer-events: none; opacity: .7; }
+.waves { position: absolute; inset: 0; width: 100%; height: 100%; }
+.send, .new-case, .links a { position: relative; overflow: hidden; }
+.rpl { position: absolute; border-radius: 50%; pointer-events: none; background: currentColor; opacity: .2;
+  transform: scale(0); animation: rpl .6s ease-out forwards; }
+
+.stage { position: relative; z-index: 1; height: var(--app-h); transform: translateY(var(--vv-top, 0px)); max-width: 1480px; margin: 0 auto; padding: 20px;
+  display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; }
+.panel { background: rgba(255, 255, 255, .92); border: 1px solid rgba(255, 255, 255, .9); border-radius: var(--r);
+  box-shadow: var(--shadow); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.avatar { --accent: #7FC4FF; width: 48px; height: 48px; flex-shrink: 0; display: grid; place-items: center;
+  border-radius: var(--r-sm); color: #fff; background: var(--navy); }
+.avatar svg { width: 32px; height: 32px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+.avatar.xs { --accent: #5AA9F0; width: 32px; height: 32px; border-radius: var(--full); color: var(--blue-d);
+  background: #fff; border: 1px solid var(--line-2); }
+.avatar.xs svg { width: 22px; height: 22px; stroke-width: 2.4; }
+.icon-btn { width: 44px; height: 44px; display: none; place-items: center; flex-shrink: 0; border: 1px solid var(--line-2);
+  border-radius: var(--r-sm); background: #fff; color: var(--ink); }
+
+.side { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 24px; }
+.side-head { display: flex; align-items: center; gap: 14px; padding-bottom: 20px; }
+.who { flex: 1; min-width: 0; }
+.side-head h1 { margin: 0; font-size: 20px; font-weight: 700; line-height: 1.35; }
+.online { display: flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.online::before { content: ""; width: 8px; height: 8px; border-radius: var(--full); background: var(--ok);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, .18); }
+.blk { display: grid; gap: 8px; padding: 18px 0; border-top: 1px solid var(--line); }
+.lbl { margin: 0; font-size: 13px; font-weight: 500; color: var(--muted); }
+.ticket { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+.ticket.on { font-size: 32px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.ticket-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.copy { min-height: 44px; padding: 0 14px; border-radius: var(--full); border: 1px solid var(--line-2); background: #fff;
+  font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.copy:hover { border-color: var(--blue-d); color: var(--blue-d); }
+.copy[hidden] { display: none; }
+.sub { margin: 0; font-size: 14px; line-height: 1.55; color: var(--muted); }
+.sub:empty { display: none; }
+.pill { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px; border-radius: var(--full);
+  font-size: 15px; font-weight: 600; line-height: 1.6; background: var(--soft); color: var(--ink-2); }
+.pill[data-s="open"] { background: var(--open-bg); color: var(--open); }
+.pill[data-s="open"]::before { content: ""; width: 8px; height: 8px; border-radius: var(--full); background: currentColor; }
+.new-case { margin-top: auto; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+  border: 1px solid var(--line-2); border-radius: var(--r-sm); background: transparent; font-size: 15px; font-weight: 600;
+  color: var(--ink-2); }
+.new-case:hover { background: var(--soft); color: var(--ink); }
+.scrim { display: none; }
+
+main { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
+.chat-head { display: flex; align-items: center; gap: 12px; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+.links { display: flex; gap: 4px; order: 3; margin-left: auto; }
+.links a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: var(--r-sm);
+  font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: none; white-space: nowrap; }
+.links a:hover { color: var(--blue-d); background: var(--soft); }
+.links a.active { color: var(--blue-d); background: var(--blue-50); font-weight: 600; }
+.stepper { display: flex; align-items: center; flex-shrink: 0; margin: 0; padding: 0; list-style: none; }
+.stepper li { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+.stepper li + li::before { content: ""; width: 28px; height: 2px; margin: 0 10px; border-radius: 2px; background: var(--line-2); }
+.stepper li[data-st="done"] + li::before { background: var(--blue-d); }
+.stepper .dot { width: 26px; height: 26px; flex-shrink: 0; display: grid; place-items: center; border-radius: var(--full);
+  border: 2px solid var(--edge); background: #fff; font-size: 13px; font-weight: 700; color: var(--muted); }
+.stepper .dot svg { width: 14px; height: 14px; stroke-width: 3; }
+.stepper li[data-st="current"] { color: var(--ink); font-weight: 700; }
+.stepper li[data-st="current"] .dot { border-color: var(--blue-d); color: var(--blue-d); box-shadow: 0 0 0 4px rgba(36, 67, 214, .14); }
+.stepper li[data-st="done"] { color: var(--ink-2); }
+.stepper li[data-st="done"] .dot { border-color: var(--blue-d); background: var(--blue-d); color: #fff; }
+.mticket { display: none; }
+.side-links { display: none; }
+
+.messages { flex: 1; min-height: 0; overflow-y: auto; padding: 28px 24px 16px; }
+.feed { display: flex; flex-direction: column; gap: 16px; }
+.msg { display: flex; gap: 12px; align-items: flex-start; animation: rise .4s ease both; }
+.msg.user { justify-content: flex-end; }
+.msg.still { animation: none; }
+.bubble { max-width: min(65ch, 100%); min-width: 0; padding: 14px 18px; font-family: var(--read); font-size: 17px; line-height: 1.75;
+  white-space: pre-wrap; overflow-wrap: anywhere; border-radius: 4px var(--r) var(--r); background: var(--bubble);
+  border: 1px solid var(--line); }
+.user .bubble { max-width: min(60ch, 88%); border-radius: var(--r) 4px var(--r) var(--r); background: var(--blue-d); color: #fff;
+  border-color: transparent; }
+.t { display: block; margin-top: 4px; font-family: var(--ui); font-size: 12px; text-align: right; opacity: .8; }
+.err .bubble { background: #FFF5F5; border-color: #FECACA; color: var(--err); }
+.err .bubble button { display: block; min-height: 44px; margin-top: 8px; padding: 0 16px; border-radius: var(--full);
+  border: 1px solid currentColor; background: #fff; color: var(--err); font-weight: 600; }
+.dots { display: inline-flex; gap: 4px; margin-right: 8px; }
+.dots i { width: 6px; height: 6px; border-radius: var(--full); background: var(--blue-d); animation: hop 1.2s infinite; }
+.dots i:nth-child(2) { animation-delay: .15s; } .dots i:nth-child(3) { animation-delay: .3s; }
+.bot:not(.still) .avatar.xs { animation: popin .45s .1s ease both; }
+.pop { animation: popin .5s ease; }
+.loc.pop svg { animation: nudge .6s ease; }
+.send.fly { animation: fly .4s ease; }
+
+.foot { display: grid; gap: 10px; padding: 12px 24px 20px; border-top: 1px solid var(--line); }
+.loc { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.loc svg { color: var(--blue-d); }
+.loc span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.loc[data-s="pending"] { color: var(--warn); } .loc[data-s="pending"] svg { color: var(--warn); }
+.loc[data-s="err"] { color: var(--err); } .loc[data-s="err"] svg { color: var(--err); }
+.loc button { flex-shrink: 0; min-height: 44px; padding: 0 8px; border: 0; background: none; font-size: 14px; font-weight: 600;
+  color: var(--blue-d); text-decoration: underline; text-underline-offset: 3px; }
+.loc button:hover { color: var(--navy); }
+.loc button[hidden] { display: none; }
+.composer { display: flex; gap: 10px; align-items: flex-end; }
+.composer textarea { flex: 1; min-width: 0; min-height: 56px; max-height: 160px; padding: 14px 18px; resize: none;
+  border-radius: var(--r); border: 0; box-shadow: inset 0 0 0 1.5px var(--edge); background: #fff; font-family: var(--read);
+  font-size: 17px; line-height: 1.6; outline: 0; transition: box-shadow .2s; }
+.composer textarea:focus { box-shadow: inset 0 0 0 2px var(--blue-d), 0 0 0 4px rgba(36, 67, 214, .16); }
+.composer textarea::placeholder { color: #6B7280; }
+.send { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 96px; min-height: 56px;
+  padding: 0 22px; border: 0; border-radius: var(--r); background: var(--blue-d); color: #fff; font-size: 17px; font-weight: 700; }
+.send:hover:not(:disabled) { background: var(--navy); }
+.send:disabled { background: #E5E8EF; color: var(--muted); }
+
+dialog { width: min(620px, calc(100% - 24px)); padding: 0; overflow: hidden; color: var(--ink); border: 0;
+  border-radius: var(--r); background: #fff; box-shadow: 0 30px 80px rgba(18, 26, 74, .25); }
+dialog::backdrop { background: rgba(18, 26, 74, .4); }
+dialog[open] { animation: rise .3s ease both; }
+.dlg-head { display: flex; align-items: center; gap: 12px; padding: 18px 18px 4px 24px; }
+.dlg-head h2 { flex: 1; margin: 0; font-size: 20px; font-weight: 700; }
+.dlg-head button { width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid var(--line-2);
+  border-radius: var(--r-sm); background: #fff; }
+.dlg-hint { margin: 0; padding: 0 24px 12px; font-size: 15px; color: var(--muted); }
+#pinMap { height: min(380px, 52dvh); margin: 0 24px; border-radius: var(--r-sm); overflow: hidden; background: #E2E8F0;
+  border: 1px solid var(--line-2); }
+.map-msg { display: grid; place-items: center; height: 100%; font-size: 15px; color: var(--muted); }
+.pin-read { margin: 10px 24px 0; font-size: 14px; color: var(--muted); }
+.dlg-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 16px 24px 20px; }
+.dlg-foot .sp { flex: 1; }
+.ghost { min-height: 48px; padding: 0 18px; border-radius: var(--r-sm); border: 1px solid var(--line-2); background: #fff;
+  font-size: 15px; font-weight: 600; }
+.ghost:hover { border-color: var(--blue-d); color: var(--blue-d); }
+.ghost[hidden] { display: none; }
+.dlg-foot .send { min-height: 48px; font-size: 16px; }
+
+@media (max-width: 1440px) {
+  .stepper li:not([data-st="current"]) .lab { display: none; }
+  .stepper li + li::before { width: 16px; margin: 0 6px; }
+}
+@media (max-width: 1100px) {
+  .stage { grid-template-columns: 300px minmax(0, 1fr); gap: 14px; padding: 14px; }
+  .stepper li:not([data-st="current"]) .lab { display: none; }
+  .stepper li + li::before { width: 16px; margin: 0 6px; }
+  .links a { width: 44px; padding: 0; justify-content: center; } .links a span { display: none; }
+}
+@media (max-width: 860px) {
+  .blob { display: none; }
+  .stage { grid-template-columns: minmax(0, 1fr); padding: 0; }
+  .panel { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  main.panel { border-radius: 0; border: 0; background: #fff; }
+  .icon-btn { display: grid; }
+  .side { position: fixed; z-index: 40; inset: 0 auto 0 0; width: min(88vw, 360px); border-radius: 0 var(--r) var(--r) 0;
+    background: #fff; transform: translateX(-105%); visibility: hidden;
+    transition: transform .3s ease, visibility 0s .3s; }
+  .side.open { transform: none; visibility: visible; transition: transform .3s ease; }
+  .scrim.on { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(18, 26, 74, .35); }
+  .chat-head { gap: 6px; padding: 8px 10px; }
+  .links { gap: 0; }
+  .stepper .lab { display: none; }
+  .stepper .dot { width: 22px; height: 22px; font-size: 12px; }
+  .stepper li + li::before { width: 10px; margin: 0 4px; }
+  .mticket { display: inline-flex; align-items: center; min-height: 44px; padding: 0 12px; border-radius: var(--full); border: 0;
+    background: var(--blue-50); color: var(--blue-d); font-size: 15px; font-weight: 700; }
+  .mticket[hidden] { display: none; }
+  .messages { padding: 16px 12px 12px; }
+  .msg .avatar { display: none; }
+  .bubble { max-width: 86%; font-size: 16px; padding: 12px 15px; }
+  .user .bubble { max-width: 82%; }
+  .foot { padding: 8px 10px 12px; gap: 6px; }
+  .composer { gap: 8px; }
+  .composer textarea { min-height: 52px; padding: 12px 14px; font-size: 16px; }
+  .send { min-width: 72px; min-height: 52px; padding: 0 16px; font-size: 16px; }
+  dialog { width: 100%; max-width: none; margin: auto 0 0; border-radius: var(--r) var(--r) 0 0; }
+}
+@media (max-width: 860px) {
+  body { position: fixed; inset: 0; }
+  .links { gap: 0; }
+  .links a { width: 40px; min-height: 44px; }
+  .chat-head { min-height: 60px; padding: max(8px, env(safe-area-inset-top)) 12px 8px; gap: 10px; }
+  .mticket { margin-left: 0; }
+  .messages { background: #F5F7FB; }
+  .msg:not(.user) .bubble { background: #fff; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(18, 26, 74, .04); }
+  .foot { padding: 8px 12px max(12px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; }
+  .loc { gap: 6px; min-height: 36px; padding: 0 4px 0 10px; border-radius: var(--full); background: var(--soft); font-size: 13px; }
+  .loc[data-s="err"] { background: #FEF2F2; }
+  .loc[data-s="ok"], .loc[data-s="pin"] { background: var(--blue-50); }
+  .loc button { min-height: 36px; padding: 0 8px; font-size: 13px; }
+  .composer textarea { border-radius: 26px; padding: 13px 18px; }
+  .send { width: 52px; min-width: 52px; height: 52px; min-height: 52px; padding: 0; border-radius: 50%; }
+  .send span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .send svg { width: 22px; height: 22px; }
+  .side-links { display: none; gap: 4px; margin-top: auto; padding-top: 16px; border-top: 1px solid var(--line); }
+  .side-links a { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 12px; border-radius: var(--r-sm);
+    color: var(--ink-2); font-size: 15px; font-weight: 500; text-decoration: none; }
+  .side-links a:hover { background: var(--soft); color: var(--blue-d); }
+  .side-links + .new-case { margin-top: 8px; }
+}
+@media (max-width: 360px) { .links a.active { display: none; } }
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .panel { -webkit-backdrop-filter: none; backdrop-filter: none; background: #fff; }
+  .bg, .water { display: none; }
+  body { background: #F3F5FA; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+
+/* Apply the new layout to the existing live chat, case panel, and controls. */
+.side-head .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+.side-head .icon-btn { margin-inline-start: auto; }
+.side .new-case { flex-shrink: 0; }
+.side .history { min-height: auto; }
+.side .history-item { margin-bottom: 6px; }
+.side .session-actions { margin-top: auto; padding-top: 16px; }
+.chat-head .case-step { margin-inline-start: auto; }
+.chat-head .voice-toolbar { flex-shrink: 0; margin: 0; }
+.chat-head button:not([hidden]) { min-height: 44px; }
+#voiceStatus { margin: 0; padding: 6px 24px; }
+#voiceStatus[hidden] { display: none; }
+.messages { background: transparent; }
+.feed { max-width: 80ch; margin-inline: auto; }
+.feed .message { gap: 12px; margin: 0; }
+.feed .message.assistant .natee-bubble { background: var(--bubble); border-color: var(--line); font: 17px/1.75 var(--read); }
+.feed .message.user .bubble:not(.location-request) { background: var(--blue-d); border-radius: var(--r) 4px var(--r) var(--r); padding: 14px 18px; }
+#voiceDraftProblem:empty { display: none; }
+.foot .notice { margin: 0; }
+@media (max-width: 860px) {
+  .stage:has(.side.open) .scrim { display: block; position: fixed; inset: 0; z-index: 30; background: rgba(18,26,74,.35); }
+  .chat-head .case-step { font-size: 12px; }
+  .chat-head .voice-toolbar button { padding-inline: 8px; }
+  .chat-head .voice-toolbar .voice-call-icon { padding: 0; }
+  .chat-head .who h1 { font-size: 17px; }
+  .messages { background: #F5F7FB; }
+  .feed .message.assistant .natee-bubble { background: #fff; font-size: 16px; }
+}
+@media (max-width: 420px) {
+  .chat-head { gap: 6px; }
+  .chat-head .case-step { white-space: normal; }
+  .chat-head .case-step small { display: none; }
+}
+</style>
 </head>
 <body>
-<header class="portal-header">
-  <a class="portal-brand" href="{% url 'landing' %}">
-    <img src="{% static 'incidents/natee/natee-icon.svg' %}" alt="" width="36" height="36">
-    <strong>Citizen AI</strong>
-  </a>
-  <div class="portal-title">
-    <h1>ศูนย์ประสานเหตุประชาชน</h1>
-    <p>แจ้งเหตุและขอความช่วยเหลือ</p>
-  </div>
-  <form method="post" action="{% url 'portal_logout' %}">
-    {% csrf_token %}
-    <button class="secondary-button" type="submit">ออกจากระบบ</button>
-  </form>
-</header>
-<div class="app">
-  <aside class="sidebar" id="sidebar" aria-label="ข้อมูลเคส">
-    <div class="natee-profile case-profile">
-      <img src="{% static 'incidents/natee/natee-ready.svg' %}" alt="" width="56" height="56">
-      <span><strong>นที</strong><small class="availability">พร้อมรับแจ้งเหตุ</small></span>
+<svg width="0" height="0" style="position: absolute" aria-hidden="true">
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h10"/></symbol>
+  <symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" fill="currentColor" fill-opacity=".16"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="send" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+</svg>
+<div class="bg" aria-hidden="true">
+  <div class="blob b1"></div><div class="blob b2"></div><div class="blob b3"></div>
+</div>
+
+<div class="water" aria-hidden="true">
+  <svg class="waves" viewBox="0 0 400 160" preserveAspectRatio="none">
+    <path d="M0 60 C 60 30, 120 90, 200 60 S 340 30, 400 55 V160 H0 Z" fill="#2F55F4" opacity=".07"/>
+    <path d="M0 90 C 70 60, 140 120, 210 90 S 350 62, 400 88 V160 H0 Z" fill="#3B8BF5" opacity=".09"/>
+    <path d="M0 118 C 80 96, 150 140, 230 118 S 360 98, 400 116 V160 H0 Z" fill="#4FC3F7" opacity=".12"/>
+  </svg>
+</div>
+
+<div class="stage">
+  <div class="scrim" onclick="toggleSidebar()"></div>
+  <aside class="side panel" id="sidebar" aria-label="ข้อมูลเคส">
+    <div class="side-head">
+      <span class="avatar"><img src="{% static 'incidents/natee/natee-ready.svg' %}" alt=""></span>
+      <div class="who"><h1>แจ้งเหตุ</h1><div class="online">พร้อมรับแจ้งเหตุ</div></div>
+      <button class="icon-btn" type="button" aria-label="ปิดแผงข้อมูล" onclick="toggleSidebar()">
+        <svg class="i" aria-hidden="true"><use href="#x"/></svg>
+      </button>
     </div>
-    <p class="case-intro">เล่าเหตุที่พบ นทีจะช่วยเก็บรายละเอียดและตำแหน่งเพื่อส่งต่อให้เจ้าหน้าที่</p>
-
-    <dl class="case-facts">
-      <div><dt>เลขเคส</dt><dd id="caseNumber">รอเปิดเคส</dd></div>
-      <div><dt>สถานะเคส</dt><dd><span id="caseStatus" class="case-status">ยังไม่เปิดเคส</span></dd></div>
-      <div><dt>ความเร่งด่วน</dt><dd id="casePriority">รอประเมิน</dd></div>
-    </dl>
-    <p id="voiceDraftProblem" aria-live="polite"></p>
-
-    <button class="new-chat" type="button" onclick="newChat()">＋ แจ้งเหตุใหม่</button>
-    <div class="history-title">แชตของคุณ</div>
+    <div class="blk">
+      <h2 class="lbl">เลขเคส</h2>
+      <p class="ticket" id="caseNumber">รอเปิดเคส</p>
+    </div>
+    <div class="blk">
+      <h2 class="lbl">สถานะเคส</h2>
+      <span class="pill case-status" id="caseStatus">ยังไม่เปิดเคส</span>
+      <span class="sub">ความเร่งด่วน · <strong id="casePriority">รอประเมิน</strong></span>
+      <p class="sub" id="voiceDraftProblem" aria-live="polite"></p>
+    </div>
+    <button class="new-case" type="button" onclick="newChat()">
+      <svg class="i" aria-hidden="true"><use href="#plus"/></svg>แจ้งเหตุใหม่
+    </button>
+    <h2 class="history-title">แชตของคุณ</h2>
     <div class="history" id="history"></div>
+    <form class="session-actions" method="post" action="{% url 'portal_logout' %}">
+      {% csrf_token %}
+      <button class="secondary-button" type="submit">ออกจากระบบ</button>
+    </form>
   </aside>
-  <div class="overlay" onclick="toggleSidebar()"></div>
 
-  <main class="main">
-    <header class="header">
-      <button class="menu" type="button" aria-label="เปิดเมนูแชต" onclick="toggleSidebar()">☰</button>
-      <div class="header-title">
-        <div class="natee-profile">
-          <img src="{% static 'incidents/natee/natee-icon.svg' %}" alt="" width="36" height="36">
-          <span><strong>นที</strong><small>ผู้ช่วยรับแจ้งเหตุประชาชน</small></span>
-        </div>
-        <span class="gps" id="status" role="status">ยังไม่มีหมุด</span>
-      </div>
+  <main class="panel" aria-label="แชตแจ้งเหตุ">
+    <header class="chat-head">
+      <button class="icon-btn" type="button" aria-label="เปิดแผงข้อมูล" aria-controls="sidebar" onclick="toggleSidebar()">
+        <svg class="i" aria-hidden="true"><use href="#menu"/></svg>
+      </button>
+      <div class="who"><h1>นที</h1></div>
       <div class="case-step"><small>ขั้นตอน</small><strong id="caseStep">รอรับแจ้ง</strong></div>
       <div class="voice-toolbar">
         <button class="secondary-button" type="button" id="voiceMute" hidden aria-pressed="false">ปิดไมค์</button>
@@ -75,17 +364,19 @@
       </div>
     </header>
     <p id="voiceStatus" role="status" hidden></p>
-
     <section class="messages" id="messages" aria-label="ข้อความแชต">
-      <div class="chat-content" id="chatContent"></div>
+      <div class="feed" id="chatContent" role="log" aria-live="polite"></div>
     </section>
-
-    <div class="composer-wrapper">
+    <div class="foot">
+      <div class="loc" role="status">
+        <svg class="i" aria-hidden="true"><use href="#pin"/></svg><span id="status">ยังไม่มีหมุด</span>
+      </div>
       <div class="notice">หากมีอันตรายเร่งด่วน โปรดออกจากพื้นที่เสี่ยงและติดต่อบริการฉุกเฉินทันที</div>
       <form class="composer" id="chatForm">
         {% csrf_token %}
-        <textarea id="prompt" aria-label="ข้อความแจ้งเหตุ" placeholder="เล่าเหตุที่พบ สถานที่ และเวลาที่เกิดเหตุ…" rows="2"></textarea>
-        <button class="send-btn" id="sendBtn" type="submit" aria-label="ส่งข้อความ">ส่ง</button>
+        <label class="sr-only" for="prompt">ข้อความแจ้งเหตุ</label>
+        <textarea id="prompt" rows="1" placeholder="เล่าเหตุที่พบ สถานที่ และเวลาที่เกิดเหตุ…"></textarea>
+        <button class="send" id="sendBtn" type="submit"><span>ส่ง</span><svg class="i" aria-hidden="true"><use href="#send"/></svg></button>
       </form>
     </div>
   </main>
