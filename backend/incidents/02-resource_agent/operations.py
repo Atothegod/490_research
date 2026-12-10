@@ -350,6 +350,30 @@ def change_province_plan(request, pk):
         raise Http404
     if assignment.level != LEVEL.PROVINCE and not (assignment.level == LEVEL.DISTRICT and draft.district == assignment.amphoe):
         raise PermissionDenied
+    if action == "continue_demo":
+        if (assignment.level != LEVEL.PROVINCE or draft.district
+                or draft.payload.get("solver_status") != "FEASIBLE"
+                or not draft.payload.get("staged")):
+            return HttpResponse("แผนนี้ไม่เข้าเงื่อนไขสำหรับดำเนินการสาธิต", status=409)
+        try:
+            with transaction.atomic():
+                locked = ResourcePlanDraft.objects.select_for_update().get(pk=pk)
+                if locked.status == STATUS.DRAFT:
+                    apply_stock_transfer(locked)
+                    _plans(assignment).filter(pk=pk, status=STATUS.DRAFT).update(
+                        status=STATUS.APPROVED, approved_by=request.user, approved_at=timezone.now(),
+                    )
+                elif locked.status != STATUS.APPROVED:
+                    return HttpResponse("สถานะแผนเปลี่ยนไปแล้ว", status=409)
+        except StockChanged:
+            return HttpResponse("สต็อกเปลี่ยนหลังสร้างร่าง กรุณาสร้างแผนใหม่", status=409)
+        districts = list(draft.quotas.filter(receipt__isnull=False)
+                         .values_list("amphoe", flat=True).distinct().order_by("amphoe"))
+        if districts:
+            return redirect(reverse("dashboard") + "?" + urlencode({
+                "amphoe": districts[0], "plan": pk, "demo_continue": "1",
+            }))
+        return redirect("dashboard_plan_document", pk=pk)
     if action == "approve":
         if draft.status == STATUS.APPROVED:
             return redirect("dashboard_plan_document", pk=pk)

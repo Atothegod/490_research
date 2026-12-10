@@ -81,7 +81,7 @@
       <section class="card plans" role="status">
         <h2>ดูยอดและเส้นทางได้ · ยังอนุมัติไม่ได้</h2>
         <p>ระบบพบแผนที่ผ่านข้อจำกัด แต่หมดเวลาก่อนยืนยันว่าเป็นผลจัดสรรที่ดีที่สุด</p>
-        {% if draft.payload.province_only %}<p>อำเภอจะเริ่มแบ่งทรัพยากรลงตำบลและรายเคสได้หลังจังหวัดอนุมัติและโอนสต็อก</p>{% endif %}
+        {% if draft.payload.province_only %}<p>เลือกดำเนินการสาธิตเพื่อโอนยอดที่แผนจัดสรรได้ แล้วเปิดขั้นแบ่งทรัพยากรลงตำบลและรายเคส</p>{% endif %}
       </section>
     {% elif draft.status == 'DRAFT' and draft.payload.solver_status != 'OPTIMAL' %}
       <p class="note" role="status">ร่างนี้ยังไม่พร้อมอนุมัติ{% if draft.payload.solver_status %} · ผลคำนวณ {{ draft.payload.solver_status }}{% endif %}</p>
@@ -145,7 +145,12 @@
       </section>
     {% endif %}
     {% if assignment.level == 'province' or assignment.level == 'amphoe' and draft.district %}
-      {% if draft.status == 'DRAFT' and can_approve %}
+      {% if draft.status == 'DRAFT' and draft.payload.province_only and draft.payload.solver_status == 'FEASIBLE' and assignment.level == 'province' %}
+      <form method="post" action="{% url 'dashboard_plan_status' draft.pk %}" class="heading-actions">
+        {% csrf_token %}<button class="button primary" name="action" value="continue_demo">ดำเนินการสาธิตต่อไปยังอำเภอ</button>
+      </form>
+    {% endif %}
+    {% if draft.status == 'DRAFT' and can_approve %}
         <form class="approval" method="post" action="{% url 'dashboard_plan_status' draft.pk %}">
           {% csrf_token %}<button class="button primary" name="action" value="approve">{% if overview %}เผยแพร่ภาพรวมให้อำเภอ{% elif draft.payload.province_only %}อนุมัติและย้ายสต็อกให้อำเภอ{% else %}อนุมัติแผน{% endif %}</button>
           <p>อำเภอและตำบลจะเห็นข้อมูลส่วนที่อยู่ในพื้นที่รับผิดชอบ</p>
