@@ -122,7 +122,7 @@ def _warehouse_reason(option, stock_by_warehouse, routable, selected_warehouses,
 
 
 def build_optimized_dispatch(assessments, incidents, resources, planned_at, scores, components,
-                             *, require_equipment_transport=False, route_lookup=None):
+                             *, require_equipment_transport=False, route_lookup=None, keep_feasible=False):
     config_error = None
     try:
         warehouses, weights, vehicles = _transport_config(resources)
@@ -210,7 +210,7 @@ def build_optimized_dispatch(assessments, incidents, resources, planned_at, scor
                 })
 
     stock = {r.resource_id: r.quantity for r in resources}
-    solution = None if config_error else solve_allocation(needs, candidates, stock, vehicles)
+    solution = None if config_error else solve_allocation(needs, candidates, stock, vehicles, keep_feasible=keep_feasible)
     status = solution.status if solution else "INVALID_CONFIGURATION"
     allocations = solution.allocations if solution else []
     by_need, selected_warehouses = defaultdict(list), defaultdict(set)

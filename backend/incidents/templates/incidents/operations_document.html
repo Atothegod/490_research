@@ -1,14 +1,34 @@
 {% extends 'incidents/operations_base.html' %}
 {% block title %}แผนจัดส่ง #{{ draft.pk }} · สงขลา{% endblock %}
+{% block head %}
+  {{ block.super }}
+  <script>
+    if (window.parent !== window) {
+      document.documentElement.classList.add('plan-in-drawer');
+      document.addEventListener('keydown', event => {
+        if (event.key === 'Escape') window.parent.postMessage('close-plan-drawer', location.origin);
+      });
+    }
+  </script>
+  <style>
+    .plan-in-drawer .topbar,.plan-in-drawer .plan-document-index{display:none}
+    .plan-in-drawer body{background:#fff}
+    .plan-in-drawer .page>.frame{width:auto;margin:0;padding:16px}
+  </style>
+{% endblock %}
 {% block operations_content %}
   {% url 'dashboard_plan_document' draft.pk as scope_url %}
   {% include 'incidents/operations_scope.html' %}
   <section class="heading">
-    <div><h1>{% if overview %}ภาพรวมจัดสรรทรัพยากร{% else %}แผนจัดส่ง{% endif %} #{{ draft.pk }}</h1>
+    <div><h1>{% if overview %}ภาพรวมจัดสรรทรัพยากร{% elif draft.payload.province_only %}แผนส่งทรัพยากรให้อำเภอ{% else %}แผนจัดส่ง{% endif %} #{{ draft.pk }}</h1>
       <p>{% if draft.cutoff_at %}ข้อมูล ณ {{ draft.cutoff_at|date:"d/m/Y H:i" }} · {% endif %}{% if overview and draft.status == 'APPROVED' %}เผยแพร่ภาพรวมแล้ว{% elif draft.job_state == 'READY' %}{{ draft.get_status_display }}{% else %}{{ draft.get_job_state_display }}{% endif %}
       {% if draft.approved_by %} · อนุมัติโดย {{ draft.approved_by.get_full_name|default:draft.approved_by.username }}{% endif %}</p>
     </div>
-    <a class="button" href="{% url 'dashboard' %}?tab=documents">กลับรายการเอกสาร</a>
+    {% if draft.parent_id %}
+      <a class="button" href="{% url 'dashboard_plan_document' draft.parent_id %}">กลับแผนจังหวัด · เลือกอำเภออื่น</a>
+    {% else %}
+      <a class="button plan-document-index" href="{% url 'dashboard' %}?tab=documents">กลับรายการเอกสาร</a>
+    {% endif %}
   </section>
   {% if draft.job_state == 'QUEUED' or draft.job_state == 'RUNNING' %}
     <section class="card plans">
@@ -27,12 +47,20 @@
       {% endif %}
     </section>
   {% else %}
-    {% if can_split %}
-      <form class="approval" method="post" action="{% url 'dashboard_plan_create' %}">
-        {% csrf_token %}<input type="hidden" name="parent" value="{{ draft.pk }}">
-        <input type="hidden" name="district" value="{{ amphoe }}">
-        <button class="button primary">ร่างจัดสรร {{ amphoe }} ลงตำบลและเคส</button>
-      </form>
+    {% if receiving_districts %}
+      <section class="card plans">
+        <h2>ขั้นถัดไป · แบ่งลงตำบลและรายเคส</h2>
+        <p>จังหวัดโอนสต็อกแล้ว เลือกอำเภอเพื่อร่างแผนจากยอดที่อำเภอได้รับ เมื่อร่างพร้อม เปิดชื่อตำบลเพื่อดูผลรายเคส</p>
+        <form class="heading-actions" method="post" action="{% url 'dashboard_plan_create' %}">
+          {% csrf_token %}<input type="hidden" name="parent" value="{{ draft.pk }}">
+          <label for="next-district">อำเภอที่ได้รับสต็อก</label>
+          <select id="next-district" name="district" required>
+            {% if receiving_districts|length > 1 %}<option value="">เลือกอำเภอ</option>{% endif %}
+            {% for district in receiving_districts %}<option value="{{ district }}">{{ district }}</option>{% endfor %}
+          </select>
+          <button class="button primary">ร่างแผนอำเภอ</button>
+        </form>
+      </section>
     {% endif %}
     {% if not hierarchical and assignment.level == 'province' %}
       <p class="note">ร่างนี้สร้างก่อนใช้การกระจายผ่านอำเภอและตำบล เปิดดูยอดเดิมได้ หรือกลับไปสร้างร่างใหม่บน Dashboard</p>
@@ -49,14 +77,20 @@
     {% if not draft.payload.province_only %}<section class="metrics" aria-label="ผลการจัดสรร">
       {% for outcome in outcomes %}<div><strong>{{ outcome.count }}</strong><span>{{ outcome.label }}</span></div>{% empty %}<div><strong>0</strong><span>เคสในขอบเขตนี้</span></div>{% endfor %}
     </section>{% endif %}
-    {% if assignment.level == 'province' and draft.payload.solver_status != 'OPTIMAL' %}
-      <p class="note" role="status">ยังยืนยันผลการจัดสรรไม่ได้ กรุณาตรวจข้อมูลต้นทางหรือสร้างร่างใหม่</p>
+    {% if draft.status == 'DRAFT' and draft.payload.solver_status == 'FEASIBLE' %}
+      <section class="card plans" role="status">
+        <h2>ดูยอดและเส้นทางได้ · ยังอนุมัติไม่ได้</h2>
+        <p>ระบบพบแผนที่ผ่านข้อจำกัด แต่หมดเวลาก่อนยืนยันว่าเป็นผลจัดสรรที่ดีที่สุด</p>
+        {% if draft.payload.province_only %}<p>อำเภอจะเริ่มแบ่งทรัพยากรลงตำบลและรายเคสได้หลังจังหวัดอนุมัติและโอนสต็อก</p>{% endif %}
+      </section>
+    {% elif draft.status == 'DRAFT' and draft.payload.solver_status != 'OPTIMAL' %}
+      <p class="note" role="status">ร่างนี้ยังไม่พร้อมอนุมัติ{% if draft.payload.solver_status %} · ผลคำนวณ {{ draft.payload.solver_status }}{% endif %}</p>
     {% endif %}
     {% if not overview and assignment.level == 'province' and draft.payload.routing_status == 'NOT_CONFIGURED' %}
       <p class="note" role="status">ยังไม่ได้เชื่อมระบบคำนวณเส้นทาง จึงยืนยันเที่ยวจัดส่งจากร่างนี้ไม่ได้</p>
     {% endif %}
     <section class="card plans">
-      <h2>{% if tambon %}ของที่ตำบลได้รับและยอดที่จัดลงเคส{% elif amphoe %}การแบ่งทรัพยากรให้แต่ละตำบล{% else %}การจัดทรัพยากรให้แต่ละอำเภอ{% endif %}</h2>
+      <h2>{% if draft.payload.province_only %}ยอดจัดสรร{% if amphoe %}ให้{{ amphoe }}{% else %}ให้แต่ละอำเภอ{% endif %}{% elif tambon %}ของที่ตำบลได้รับและยอดที่จัดลงเคส{% elif amphoe %}การแบ่งทรัพยากรให้แต่ละตำบล{% else %}การจัดทรัพยากรให้แต่ละอำเภอ{% endif %}</h2>
       {% if areas %}
         <nav class="scope" aria-label="เลือกพื้นที่ในแผน">
           {% for area in areas %}
@@ -67,15 +101,15 @@
       {% endif %}
       <div class="table-scroll"><table>
         <thead><tr><th scope="col">พื้นที่</th><th scope="col">ทรัพยากร</th><th scope="col">ต้องการ</th>
-          {% if hierarchical %}<th scope="col">{% if overview %}โควตาที่เสนอ{% else %}โควตาที่ได้รับ{% endif %}</th><th scope="col">{% if amphoe %}แบ่งลงเคส{% else %}แบ่งลงตำบล{% endif %}</th>
+          {% if hierarchical %}<th scope="col">{% if overview or draft.status == 'DRAFT' %}ยอดเสนอจัดสรร{% else %}โควตาที่ได้รับ{% endif %}</th>{% if not draft.payload.province_only %}<th scope="col">{% if amphoe %}แบ่งลงเคส{% else %}แบ่งลงตำบล{% endif %}</th>{% endif %}
           {% else %}<th scope="col">{% if overview %}เสนอจัด{% else %}จัดให้{% endif %}</th>{% endif %}<th scope="col">ยังขาด</th></tr></thead>
         <tbody>{% for row in summary_page %}
           <tr><td>{% if not amphoe and row.amphoe %}<a href="?amphoe={{ row.amphoe|urlencode }}">{{ row.amphoe }}</a>
               {% elif row.tambon and not tambon %}<a href="?amphoe={{ row.amphoe|urlencode }}&amp;tambon={{ row.tambon|urlencode }}">{{ row.tambon }}</a>
               {% else %}{{ row.tambon|default:row.amphoe|default:"รอยืนยันพื้นที่" }}{% endif %}</td>
               <td>{{ row.resource }}{% if row.unit %} ({{ row.unit }}){% endif %}</td>
-              <td>{{ row.total_requested }}</td>{% if hierarchical %}<td>{{ row.quota }}</td><td>{{ row.distributed }}</td>{% else %}<td>{{ row.total_allocated }}</td>{% endif %}<td>{{ row.shortage }}</td></tr>
-        {% empty %}<tr><td colspan="{% if hierarchical %}6{% else %}5{% endif %}">ไม่มีข้อมูลความต้องการในขอบเขตนี้</td></tr>{% endfor %}</tbody>
+              <td>{{ row.total_requested }}</td>{% if hierarchical %}<td>{{ row.quota }}</td>{% if not draft.payload.province_only %}<td>{{ row.distributed }}</td>{% endif %}{% else %}<td>{{ row.total_allocated }}</td>{% endif %}<td>{{ row.shortage }}</td></tr>
+        {% empty %}<tr><td colspan="{% if hierarchical and not draft.payload.province_only %}6{% else %}5{% endif %}">ไม่มีข้อมูลความต้องการในขอบเขตนี้</td></tr>{% endfor %}</tbody>
       </table></div>
       {% include 'incidents/operations_pagination.html' with items=summary_page page_key='summary_page' %}
     </section>

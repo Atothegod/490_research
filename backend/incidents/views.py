@@ -77,7 +77,7 @@ def shelter_logo(request):
     )
 
 
-def dashboard(request, *, province="สงขลา", amphoe="", tambon="", plan=None, plan_parent=None, can_draft=False):
+def dashboard(request, *, province="สงขลา", amphoe="", tambon="", plan=None, plan_parent=None, can_draft=False, plan_choices=(), district_actions=None):
     reports_tab = request.GET.get("tab") == "reports"
     cases = Incident.objects.filter(province__in=(province, f"จ.{province}"))
     inventory = Resource.objects.filter(province__in=(province, f"จ.{province}"))
@@ -185,7 +185,7 @@ def dashboard(request, *, province="สงขลา", amphoe="", tambon="", plan
         "reports_tab": reports_tab, "province": province, "incidents": incidents, "resource_centers": resource_centers,
         "published_run": published, "taxonomy_categories": categories, "preview_mode": preview_mode,
         "district_resources": list(areas.values()), "area_geometry": {"type": "FeatureCollection", "features": features},
-        "amphoe": amphoe, "tambon": tambon, "plan": plan, "plan_routes": routes,
+        "amphoe": amphoe, "tambon": tambon, "plan": plan, "plan_routes": routes, "plan_choices": plan_choices, "district_actions": district_actions or {},
         "district_hubs": district_hubs, "district_geometry": district_geometry, "tambon_context": tambon_context,
         "can_draft": can_draft, "plan_parent": plan_parent,
     })

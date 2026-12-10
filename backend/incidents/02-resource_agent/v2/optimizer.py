@@ -126,7 +126,7 @@ def _add_cargo_trip_constraints(model, candidates, cargo_groups, allocated, stoc
     return trips
 
 
-def solve_allocation(needs, candidates, stock, vehicles, *, timeout_seconds=30):
+def solve_allocation(needs, candidates, stock, vehicles, *, timeout_seconds=30, keep_feasible=False):
     if not candidates:
         objectives = {f"fulfillment_{p.lower()}": "0" for p in PRIORITIES}
         return Solution("OPTIMAL", objectives={
@@ -201,11 +201,16 @@ def solve_allocation(needs, candidates, stock, vehicles, *, timeout_seconds=30):
             cost += sum(getattr(option, attribute) * used for _, option, used, _ in trips)
             objectives[field_name] = lock(field_name, cost)
     except UnprovenOptimum as exc:
-        return Solution(exc.status, exc.stage, objectives)
+        if not keep_feasible or exc.status != "FEASIBLE":
+            return Solution(exc.status, exc.stage, objectives)
+        result = Solution(exc.status, exc.stage, objectives)
+    else:
+        result = Solution("OPTIMAL", objectives=objectives)
 
     allocations = [(option, solver.Value(amount), None)
                    for option, amount in direct if solver.Value(amount)]
     allocations.extend((candidates[i], solver.Value(load), vehicle)
                        for vehicle, _, used, loads in trips if solver.Value(used)
                        for i, load, _ in loads if solver.Value(load))
-    return Solution("OPTIMAL", objectives=objectives, allocations=allocations)
+    result.allocations = allocations
+    return result

@@ -103,18 +103,40 @@ def dashboard(request):
     can_draft = (not amphoe and assignment.level == LEVEL.PROVINCE) or (
         parent is not None and assignment.level in (LEVEL.PROVINCE, LEVEL.DISTRICT)
     )
+    scoped_plans = plans.filter(district=amphoe)
     plan_key = request.GET.get("plan", "")
-    current = plans.filter(pk=plan_key).first() if plan_key.isascii() and plan_key.isdigit() and len(plan_key) <= 18 else None
-    if not current and request.session.get("active_plan_id"):
-        current = plans.filter(pk=request.session["active_plan_id"], district=amphoe).first()
-    if current and current.district and current.district != amphoe:
-        current = None
-    if not current and amphoe:
-        current = plans.filter(district=amphoe, job_state=JOB.READY).order_by("-pk").first()
-    if not current and not amphoe:
-        current = plans.filter(district="", job_state=JOB.READY).order_by("-pk").first()
+    current = None
+    if plan_key.isascii() and plan_key.isdigit() and len(plan_key) <= 18:
+        current = plans.filter(pk=plan_key, district__in=("", amphoe)).first()
+    if plan_key != "none":
+        if not current and request.session.get("active_plan_id"):
+            current = scoped_plans.filter(pk=request.session["active_plan_id"]).first()
+        if not current:
+            current = scoped_plans.filter(job_state=JOB.READY).order_by("-pk").first()
+    district_actions = {}
+    if not amphoe and assignment.level == LEVEL.PROVINCE:
+        approved = plans.filter(district="", status=STATUS.APPROVED).order_by("-pk").first()
+        if approved:
+            destinations = approved.quotas.filter(receipt__isnull=False).values_list("amphoe", flat=True)
+            district_actions = {name: {"parent": approved.pk} for name in destinations}
+            district_drafts = plans.filter(parent=approved, job_state=JOB.READY).order_by("-pk")
+            for child in district_drafts:
+                action = district_actions.get(child.district)
+                if action is not None and "url" not in action:
+                    action["url"] = reverse("dashboard") + "?" + urlencode({
+                        "amphoe": child.district, "plan": child.pk, "preview": "1",
+                    })
+                    action["routes"] = [route for route in child.payload.get("route_previews", [])
+                                        if route.get("stage") == "amphoe"]
+                    action["shipments"] = list(child.quotas.filter(
+                        amphoe=child.district, tambon="",
+                    ).values("resource", "unit").annotate(
+                        quantity=Sum("reserved_quantity"),
+                    ).order_by("resource"))
+    plan_choices = scoped_plans.filter(job_state=JOB.READY).order_by("-pk")[:30]
     return incident_dashboard(request, province=assignment.province, amphoe=amphoe, tambon=tambon,
-                              plan=current, plan_parent=parent, can_draft=can_draft)
+                              plan=current, plan_parent=parent, can_draft=can_draft,
+                              plan_choices=plan_choices, district_actions=district_actions)
 
 
 @login_required(login_url="dashboard_login")
@@ -194,7 +216,7 @@ def create_province_plan(request):
         request.session["active_plan_id"] = draft.pk
         query = {"plan": draft.pk}
         if district:
-            query["amphoe"] = district
+            query.update(amphoe=district, preview="1")
         return redirect(reverse("dashboard") + "?" + urlencode(query))
     return redirect("dashboard_plan_document", pk=draft.pk)
 
@@ -250,6 +272,11 @@ def _document_context(draft, assignment, rows, request):
         can_approve = not _plans(assignment).filter(district=draft.district).exclude(pk=draft.pk).filter(
             Q(status=STATUS.APPROVED) | Q(approved_at__gte=draft.cutoff_at),
         ).exists()
+    receiving_districts = []
+    if province_only and draft.status == STATUS.APPROVED and assignment.level != LEVEL.SUBDISTRICT:
+        receiving_districts = list(_scope(
+            draft.quotas.filter(receipt__isnull=False), amphoe, "",
+        ).order_by("amphoe").values_list("amphoe", flat=True).distinct())
     return {
         "assignment": assignment, "draft": draft, "amphoe": amphoe, "tambon": tambon,
         "areas": [] if province_only and amphoe else _area_totals(rows, amphoe, tambon),
@@ -260,9 +287,7 @@ def _document_context(draft, assignment, rows, request):
         "case_page": case_page,
         "can_approve": can_approve,
         "overview": overview,
-        "can_split": bool(amphoe and not draft.district and draft.status == STATUS.APPROVED
-                          and assignment.level != LEVEL.SUBDISTRICT
-                          and draft.quotas.filter(amphoe=amphoe, receipt__isnull=False).exists()),
+        "receiving_districts": receiving_districts,
         "hierarchical": hierarchical,
     }
 
