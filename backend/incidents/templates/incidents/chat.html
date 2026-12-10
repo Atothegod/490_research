@@ -473,6 +473,7 @@ input:required:user-valid,select:required:user-valid,textarea:required:user-vali
     <div class="foot">
       <div class="loc" role="status">
         <svg class="i" aria-hidden="true"><use href="#pin"/></svg><span id="status">ยังไม่มีหมุด</span>
+        <button type="button" id="openChatLocation">เลือกตำแหน่ง</button>
       </div>
       <div class="notice">หากมีอันตรายเร่งด่วน โปรดออกจากพื้นที่เสี่ยงและติดต่อบริการฉุกเฉินทันที</div>
       <form class="composer" id="chatForm">
@@ -648,6 +649,19 @@ $('prompt').addEventListener('keydown', event => {
         sendMessage();
     }
 });
+$('openChatLocation').onclick = () => {
+    const chat = activeChat();
+    if (chat.pin) {
+        [...$('chatContent').querySelectorAll('.location-request .location-action')]
+            .findLast(button => button.textContent === 'แก้ไขหมุด')?.click();
+        return;
+    }
+    if (!chat.messages.some(entry => entry.action === 'choose_location' && !entry.completed)) {
+        requestIncidentLocation(chat);
+    }
+    const buttons = $('chatContent').querySelectorAll('.location-request .location-action');
+    [...buttons].findLast(button => button.textContent === 'ใช้ตำแหน่งปัจจุบัน')?.focus();
+};
 $('chatForm').onsubmit = event => { event.preventDefault(); sendMessage(); };
 
 function addUserLocationAction(bubble, entry, chat) {
@@ -700,7 +714,7 @@ async function sendMessage(confirmedSummary, resume = false, localLookup = null)
     busy = true;
     $('sendBtn').disabled = true;
     const pin = chat.pin;
-    const message = resume && chat.conversationId ? 'ส่งหมุดจุดเกิดเหตุแล้ว' : text;
+    const message = text;
     if (!resume && !localLookup) chat.messages.push({role: 'user', content: text});
     if (chat.title === 'แชตใหม่') chat.title = text.slice(0, 40);
     if (!confirmedSummary && !resume && !localLookup) input.value = '';
@@ -754,8 +768,8 @@ async function sendMessage(confirmedSummary, resume = false, localLookup = null)
     }
 }
 </script>
-<script src="{% static 'incidents/natee/location.js' %}?v=pin-reply"></script>
-<script src="{% static 'incidents/voice-call.js' %}?v=locked-voice-turn"></script>
+<script src="{% static 'incidents/natee/location.js' %}?v=incident-location-options"></script>
+<script src="{% static 'incidents/voice-call.js' %}?v=voice-receipt"></script>
 <script>load();</script>
 </body>
 </html>

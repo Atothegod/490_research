@@ -56,6 +56,7 @@ select:disabled,.stat{background:var(--paper)}
 .metric select{background:#243475;border-color:#7888c7;color:#fff}
 .average,.metric-caption{color:#e3e9ff}
 #trend{border-bottom-color:#6575ad}
+.critical-stat{grid-column:1/-1;background:var(--blue-50,#e9f4f0)}
 </style>
 </head>
 <body>
@@ -117,6 +118,7 @@ select:disabled,.stat{background:var(--paper)}
           <div class="stat"><b id="allocated">0</b><span>จัดสรรแล้ว</span></div>
           <div class="stat"><b class="delivered" id="arrived">0</b><span>ถึงจุดส่งแล้ว</span></div>
           <div class="stat"><b class="missing" id="unallocated">0</b><span>ขาดถุงยังชีพ</span></div>
+          <div class="stat critical-stat"><b id="criticalDelivered">0 / 0</b><span>เคสวิกฤตที่ส่งถึง / เคสวิกฤตทั้งหมด</span></div>
         </div>
         <p class="notice" id="unrouted" hidden></p>
       </section>
@@ -201,7 +203,7 @@ for (const item of world.cases) {
 const duration = Math.max(1, Math.ceil(Math.max(...world.cases.map(item => item.end ?? 0))));
 slider.max = duration;
 $('timeEnd').textContent = number.format(duration) + ' นาที';
-let areas = [], rows = [], selected = null, allArrivals = [], criticalArrivals = [];
+let areas = [], rows = [], selected = null, allArrivals = [], criticalArrivals = [], criticalDemand = 0;
 let pointsByRoute = new Map(), completedRoutes = new Set(), fixedMarkers = [];
 let project, trailTime = -1, time = 0, frame = null, previous = 0;
 let viewWidth = 1, viewHeight = 1, pixelRatio = 1;
@@ -247,6 +249,7 @@ function changeIncident() {
   allArrivals = arrivalSeries(routed);
   criticalArrivals = arrivalSeries(routed.filter(item => item.priority === 0));
   const withoutRoute = allocated.length - routed.length;
+  criticalDemand = items.filter(item => item.priority === 0).length;
   $('demand').textContent = number.format(items.length);
   $('allocated').textContent = number.format(allocated.length);
   $('unallocated').textContent = number.format(items.length - allocated.length);
@@ -563,6 +566,8 @@ function render() {
   const series = $('metricScope').value === 'critical' ? criticalArrivals : allArrivals;
   const count = upperBound(series, time, getTime);
   $('arrived').textContent = number.format(upperBound(allArrivals, time, getTime));
+  const criticalDelivered = upperBound(criticalArrivals, time, getTime);
+  $('criticalDelivered').textContent = number.format(criticalDelivered) + ' / ' + number.format(criticalDemand);
   $('average').textContent = count ? decimal.format(series[count - 1].average) : '—';
   $('averageCount').textContent = (count ? 'จาก ' + number.format(count) + ' เคสที่ถึงจุดส่ง' : 'ยังไม่มีเคสถึงจุดส่ง') + ' · รวมเวลารอ';
   if (selected) {

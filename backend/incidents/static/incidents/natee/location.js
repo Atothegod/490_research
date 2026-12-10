@@ -41,20 +41,34 @@ function addLocationAction(bubble, message, chat) {
     const button = document.createElement('button');
     button.type = 'button';
     button.className = (editing ? 'secondary-button' : 'call-button') + ' location-action';
-    button.textContent = editing ? 'แก้ไขหมุด' : 'เลือกจุดเกิดเหตุ';
+    button.textContent = editing ? 'แก้ไขหมุด' : 'ปักหมุดบนแผนที่';
     button.onclick = () => {
         resetLocationCard();
-        openLocationCard(bubble, button, message, chat);
+        openLocationCard(bubble, actions, message, chat);
     };
-    bubble.appendChild(button);
+    const actions = document.createElement('div');
+    actions.appendChild(button);
+    if (!editing) {
+        const current = document.createElement('button');
+        current.type = 'button';
+        current.className = 'call-button location-action';
+        current.textContent = 'ใช้ตำแหน่งปัจจุบัน';
+        current.onclick = () => {
+            resetLocationCard();
+            openLocationCard(bubble, actions, message, chat, true);
+        };
+        actions.prepend(current);
+        button.classList.replace('call-button', 'secondary-button');
+    }
+    bubble.appendChild(actions);
     if (locationSelection?.message === message) {
-        locationSelection.button = button;
-        button.hidden = true;
+        locationSelection.button = actions;
+        actions.hidden = true;
         bubble.appendChild(locationSelection.card);
     }
 }
 
-function openLocationCard(bubble, button, message, chat) {
+function openLocationCard(bubble, button, message, chat, useDeviceLocation = false) {
     const card = $('locationTemplate').content.firstElementChild.cloneNode(true);
     const mapElement = card.querySelector('.location-map');
     const status = card.querySelector('.location-status');
@@ -121,7 +135,7 @@ function openLocationCard(bubble, button, message, chat) {
         }, {timeout: 10000});
     }
     current.onclick = () => useCurrentLocation();
-    if (!chat.pin) useCurrentLocation(true);
+    if (useDeviceLocation) useCurrentLocation(true);
 
     card.onsubmit = async event => {
         event.preventDefault();

@@ -7,7 +7,6 @@
     let call;
     let reviewChat;
     let confirming = false;
-    let readback;
     const transcriptWrites = new WeakMap();
 
     window.waitForVoiceTranscript = chat => transcriptWrites.get(chat);
@@ -66,7 +65,7 @@
     }
 
     function updateMicrophone(session) {
-        const open = Boolean(session.ready && !session.muted && !session.micBlocked);
+        const open = Boolean(session.ready && !session.muted && !session.micBlocked && !session.savingReceipt);
         for (const track of session.stream.getAudioTracks()) track.enabled = open;
         muteButton.disabled = session.micBlocked;
         confirm.disabled = confirming || session.micBlocked;
@@ -84,9 +83,9 @@
         if (call.pinKey === pinKey) return true;
         call.pinKey = pinKey;
         ingestTranscript(chat, 'user', landmark ? `จุดเกิดเหตุ: ${landmark}` : 'ผู้ใช้ส่งหมุดจุดเกิดเหตุแล้ว');
-        const update = {realtimeInput: {text: landmark
-            ? `บันทึกหมุดบนหน้าจอแล้ว จุดสังเกต: ${landmark} ใช้ข้อมูลนี้และถามเฉพาะข้อมูลที่ยังขาด โดยไม่ทวนหมุด`
-            : 'บันทึกหมุดบนหน้าจอแล้ว ถามต่อเฉพาะข้อมูลที่ยังขาด โดยไม่ทวนหมุด'}};
+        const update = {realtimeInput: {text:
+            `ผู้ใช้ส่งหมุดแล้ว${landmark ? ` จุดสังเกต: ${landmark}` : ''} ` +
+            'ให้ทำคำขอก่อนหน้าที่ต้องใช้พิกัดต่อทันที ตอบผลครั้งเดียว ไม่ต้องพูดรับหมุด ทวนหมุด หรือขอพิกัดซ้ำ'}};
         if (call.micBlocked) call.pendingPinUpdate = update;
         else sendVoiceContext(call, update);
         return true;
@@ -152,18 +151,15 @@
     };
 
     function appendTranscript(session, role) {
-        let content = session.transcript[role].trim();
+        const content = session.transcript[role].trim();
         session.transcript[role] = '';
         updateTranscriptPreview(session, role);
-        const needsPin = role === 'assistant' && session.locationRequested && !session.chat.pin;
-        if (role === 'assistant') session.locationRequested = false;
-        if (needsPin && !content) content = 'กรุณาเลือกจุดเกิดเหตุจากปุ่มด้านล่างค่ะ';
         if (!content) return;
         const previous = session.chat.messages.at(-1);
         const normalize = text => text.normalize('NFC').replace(/[\s\p{P}]/gu, '');
-        if (role === 'assistant' && !needsPin && previous?.role === role
+        if (role === 'assistant' && previous?.role === role
             && normalize(previous.content) === normalize(content)) return;
-        session.chat.messages.push({role, content, ...(needsPin && {action: 'choose_location'})});
+        session.chat.messages.push({role, content});
         ingestTranscript(session.chat, role, content);
         if (role === 'user' && session.chat.title === 'แชตใหม่') {
             session.chat.title = content.slice(0, 40);
@@ -255,6 +251,7 @@
                         if (entry.action === 'choose_location') entry.completed = true;
                     }
                     session.chat.pin = currentPin;
+                    session.pinKey = JSON.stringify([latitude, longitude, currentPin.landmark]);
                     session.chat.messages.push({
                         role: 'user', content: 'จุดเกิดเหตุ: ตำแหน่งปัจจุบัน',
                         pin: currentPin, action: 'saved_location',
@@ -265,13 +262,13 @@
                     return {id, name, response: {status: 'pin_saved'}};
                 }
             }
-            if (session.locationRequested || session.chat.messages.some(
-                entry => entry.action === 'choose_location' && !entry.completed
-            )) return {id, name, response: {status: 'already_requested'}};
-            session.locationRequested = true;
-            return {id, name, response: {status: 'requested'}};
+            return {id, name, response: {status: showVoiceLocationOptions(session.chat)}};
         }
-        if (!pin) return {id, name, response: {status: 'location_unavailable'}};
+        if (!pin) {
+            const location = activeChat() === session.chat
+                ? showVoiceLocationOptions(session.chat) : 'chat_not_open';
+            return {id, name, response: {status: 'location_unavailable', location_options: location}};
+        }
         try {
             const result = await fetch(callButton.dataset.toolUrl, {
                 method: 'POST',
@@ -283,6 +280,14 @@
         } catch {
             return {id, name, response: {status: 'tool_unavailable'}};
         }
+    }
+
+    function showVoiceLocationOptions(chat) {
+        if (chat.messages.some(entry => entry.action === 'choose_location' && !entry.completed)) {
+            return 'already_requested';
+        }
+        requestIncidentLocation(chat);
+        return 'requested';
     }
 
     function handleMessage(session, message) {
@@ -312,7 +317,8 @@
                 ['user', content.inputTranscription],
                 ['assistant', content.outputTranscription],
             ]) {
-                if (!transcription || (role === 'assistant' && (content.interrupted || session.ignoreAssistantTurn))) continue;
+                if (!transcription || (role === 'assistant'
+                    && (content.interrupted || session.ignoreAssistantTurn || session.receiptReadback))) continue;
                 session.transcript[role] += transcription.text || '';
                 if (role === 'user' && transcription.finished) appendTranscript(session, role);
                 else updateTranscriptPreview(session, role);
@@ -328,6 +334,7 @@
                     session.ignoreAssistantTurn = false;
                 } else {
                     appendTranscript(session, 'assistant');
+                    session.receiptReadback = false;
                     session.assistantTurn = false;
                     resumeMicrophoneAfterPlayback(session);
                 }
@@ -347,7 +354,7 @@
     }
 
     async function start() {
-        if (busy || readback) return;
+        if (busy || confirming) return;
         if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
             status('เบราว์เซอร์นี้เปิดไมค์ไม่ได้ กรุณาใช้ HTTPS หรือ localhost');
             return;
@@ -414,7 +421,7 @@
             const input = session.audio.createMediaStreamSource(stream);
             session.mic = new AudioWorkletNode(session.audio, 'voice-microphone', {numberOfOutputs: 0});
             session.mic.port.onmessage = ({data: {buffer, capturedAt}}) => {
-                if (call !== session || !session.ready || session.muted || session.micBlocked
+                if (call !== session || !session.ready || session.muted || session.micBlocked || session.savingReceipt
                     || capturedAt < session.micAcceptAfter) return;
                 if (socket.bufferedAmount > 128000) {
                     end(session, 'การเชื่อมต่อช้าเกินไป กรุณาโทรใหม่หรือพิมพ์ต่อ');
@@ -448,30 +455,30 @@
         confirming = true;
         confirm.disabled = true;
         $('voiceDiscard').disabled = true;
+        const session = call?.ready && call.chat === reviewOwner ? call : null;
+        if (session) {
+            session.savingReceipt = true;
+            updateMicrophone(session);
+        }
         try {
-            if (reviewOwner.pin && call?.chat === reviewOwner) end(call, 'กำลังบันทึกข้อมูลที่ยืนยัน');
             const result = await sendMessage(summary.value.trim());
-            if (result?.incident_id) {
-                clearReview();
-                if (activeChat() === reviewOwner) {
-                    status('บันทึกเหตุแล้ว');
-                    if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
-                        const utterance = new SpeechSynthesisUtterance(
-                            result.reply.replace(/0[\d -]{8,13}\d/g, number => number.replace(/\D/g, '').split('').join(' '))
-                        );
-                        utterance.lang = 'th-TH';
-                        readback = utterance;
-                        callButton.disabled = true;
-                        utterance.onend = utterance.onerror = () => {
-                            if (readback !== utterance) return;
-                            readback = undefined;
-                            callButton.disabled = false;
-                        };
-                        window.speechSynthesis.speak(utterance);
-                    }
-                }
+            if (!result?.incident_id) return;
+            clearReview();
+            if (activeChat() !== reviewOwner) return;
+            status('บันทึกเหตุแล้ว');
+            if (session && call === session && result.case_reference) {
+                session.receiptReadback = true;
+                sendVoiceContext(session, {realtimeInput: {text:
+                    `ระบบบันทึกเคสสำเร็จแล้ว เลขรับแจ้ง ${result.case_reference} ` +
+                    'พูดแจ้งว่ารับเรื่องแล้วและอ่านเลขรับแจ้งนี้สั้น ๆ เพียงครั้งเดียว ' +
+                    'ไม่ต้องทวนรายละเอียดเหตุ เบอร์โทร หรือถามคำถามต่อในรอบนี้'}});
             }
         } finally {
+            if (session && call === session) {
+                session.savingReceipt = false;
+                session.micAcceptAfter = session.audio.currentTime;
+                updateMicrophone(session);
+            }
             confirming = false;
             confirm.disabled = Boolean(call?.micBlocked);
             $('voiceDiscard').disabled = false;
@@ -483,9 +490,6 @@
         const navigate = window[name];
         window[name] = (...args) => {
             if (call) end(call, '');
-            readback = undefined;
-            callButton.disabled = false;
-            window.speechSynthesis?.cancel();
             navigate(...args);
             if (reviewChat !== activeChat()) clearReview();
         };
