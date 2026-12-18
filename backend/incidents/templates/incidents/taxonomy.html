@@ -17,6 +17,11 @@
 .card-head h2{font-size:17px;margin:0;color:var(--ink)}
 .card-head p{margin:4px 0 0}
 .form-body,.results,.history-body{padding:16px 20px 20px}
+.scope-fields{display:grid;gap:10px;margin:0 0 18px;padding:0;border:0;min-width:0}
+.scope-fields legend{margin-bottom:10px;font-weight:700;color:var(--ink)}
+.scope-field{display:grid;grid-template-columns:55px minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.scope-field select{width:100%;min-height:40px;padding:6px 10px;border:1px solid var(--line-2);border-radius:var(--r-sm);background:#fff;color:var(--ink);font:inherit}
+.scope-count{margin:0;color:var(--muted);font-size:14px}
 .field label{display:block;margin-bottom:8px;font-weight:600;color:var(--ink)}
 .presets,.actions,.history-actions{display:flex;flex-wrap:wrap;gap:8px}
 .presets{margin-bottom:10px}
@@ -26,7 +31,7 @@
 .run,.action{min-height:44px;border:0;border-radius:var(--r-sm);padding:8px 14px;font-size:14px;font-weight:600;cursor:pointer}
 .run,.publish{background:var(--blue);color:#fff}
 .run{width:100%;margin-top:12px}
-.run:disabled{opacity:.55;cursor:progress}
+.run:disabled{opacity:.55;cursor:default}
 .cancel{background:var(--soft);color:var(--ink-2)}
 .map-preview{background:var(--blue-50);color:var(--blue)}
 .hint{margin:10px 0 0;line-height:1.6}
@@ -80,18 +85,106 @@ body:has(.tax-page) .nav{flex:1;flex-wrap:wrap;justify-content:flex-end}
 </style>{% endblock %}
 {% block content %}<div class="tax-page">
 <header class="page-head"><div class="ph-title"><h1>จัดกลุ่มเหตุ</h1><span class="ph-meta">{{ incident_rows|length }} เรื่อง</span></div><ol class="flow" id="flow" aria-label="ขั้นตอนการเผยแพร่กลุ่มเหตุ"><li data-k="draft" data-st="current" aria-current="step"><span class="dot">1</span>สร้างร่าง</li><li data-k="review"><span class="dot">2</span>ตรวจสอบ</li><li data-k="live"><span class="dot">3</span>เผยแพร่บนแผนที่</li></ol></header>
-<div class="tax-grid"><section class="card setup"><header class="card-head"><h2>ตั้งค่าการจัดกลุ่ม</h2></header><div class="form-body"><form id="taxonomyForm"><div class="field"><label for="prompt">ต้องการจัดกลุ่มแบบไหน</label><div class="presets" role="group" aria-label="ตัวเลือกสำเร็จรูป"><button type="button" class="preset" data-p="จัดกลุ่มตามประเภทปัญหา โดยค้นหาจำนวนกลุ่มเอง">ตามประเภทปัญหา</button><button type="button" class="preset" data-p="จัดกลุ่มตามความเร่งด่วนและความเสี่ยงต่อชีวิต โดยค้นหาจำนวนกลุ่มเอง">ตามความเร่งด่วน</button><button type="button" class="preset" data-p="จัดกลุ่มตามทรัพยากรที่ต้องใช้ เช่น เรือ อาหาร ยา เครื่องกำเนิดไฟฟ้า โดยค้นหาจำนวนกลุ่มเอง">ตามทรัพยากรที่ต้องใช้</button></div><textarea id="prompt">จัดกลุ่มตามประเภทปัญหาและความเร่งด่วน โดยค้นหาจำนวนกลุ่มเอง</textarea></div><button id="runButton" class="run">เริ่มวิเคราะห์</button><p class="hint">ผลจะถูกบันทึกเป็นร่างก่อนเสมอ ยังไม่แสดงบนแผนที่จนกว่าจะกดเผยแพร่</p></form></div></section>
+<div class="tax-grid"><section class="card setup"><header class="card-head"><h2>ตั้งค่าการจัดกลุ่ม</h2></header><div class="form-body"><form id="taxonomyForm">
+<fieldset class="scope-fields"><legend>พื้นที่ที่จะวิเคราะห์</legend>
+<label class="scope-field">จังหวัด<select id="province"><option value="">ทุกจังหวัด</option></select></label>
+<label class="scope-field">อำเภอ<select id="amphoe"><option value="">ทุกอำเภอ</option></select></label>
+<label class="scope-field">ตำบล<select id="tambon"><option value="">ทุกตำบล</option></select></label>
+<p class="scope-count" id="scopeCount" aria-live="polite"></p></fieldset><div class="field"><label for="prompt">ต้องการจัดกลุ่มแบบไหน</label><div class="presets" role="group" aria-label="ตัวเลือกสำเร็จรูป"><button type="button" class="preset" data-p="จัดกลุ่มตามประเภทปัญหา โดยค้นหาจำนวนกลุ่มเอง">ตามประเภทปัญหา</button><button type="button" class="preset" data-p="จัดกลุ่มตามความเร่งด่วนและความเสี่ยงต่อชีวิต โดยค้นหาจำนวนกลุ่มเอง">ตามความเร่งด่วน</button><button type="button" class="preset" data-p="จัดกลุ่มตามทรัพยากรที่ต้องใช้ เช่น เรือ อาหาร ยา เครื่องกำเนิดไฟฟ้า โดยค้นหาจำนวนกลุ่มเอง">ตามทรัพยากรที่ต้องใช้</button></div><textarea id="prompt">จัดกลุ่มตามประเภทปัญหาและความเร่งด่วน โดยค้นหาจำนวนกลุ่มเอง</textarea></div><button id="runButton" class="run">เริ่มวิเคราะห์</button><p class="hint">ผลจะถูกบันทึกเป็นร่างก่อนเสมอ ยังไม่แสดงบนแผนที่จนกว่าจะกดเผยแพร่</p></form></div></section>
 <section class="card"><header class="card-head"><h2>ผลการจัดกลุ่ม</h2></header><div id="results" class="results" aria-live="polite"><div class="empty"><p>เลือกวิธีจัดกลุ่มแล้วกดเริ่มวิเคราะห์ ผลร่างจะแสดงที่นี่</p></div></div></section>
-<section class="card source-list"><header class="card-head"><h2>รายการเหตุที่ใช้จัดกลุ่ม</h2></header><div class="history-body"><div class="preview table-scroll" tabindex="0" role="region" aria-label="รายการเหตุที่จะนำมาจัดกลุ่ม"><table><thead><tr><th scope="col">เรื่อง</th><th scope="col">พื้นที่</th><th scope="col">ปัญหา</th></tr></thead><tbody>{% for row in incident_rows %}<tr><td><span class="id">#{{ row.case_id }}</span><br><span class="priority p-{{ row.priority }}">{% if row.priority == "CRITICAL" %}◆ วิกฤต{% elif row.priority == "HIGH" %}▲ สูง{% elif row.priority == "MEDIUM" %}● ปานกลาง{% elif row.priority == "LOW" %}○ ต่ำ{% else %}{{ row.priority }}{% endif %}</span></td><td>{{ row.area }}</td><td>{{ row.problem|default:"-" }}</td></tr>{% endfor %}</tbody></table></div></div></section>
+<section class="card source-list"><header class="card-head"><h2>รายการเหตุที่ใช้จัดกลุ่ม</h2></header><div class="history-body"><div class="preview table-scroll" tabindex="0" role="region" aria-label="รายการเหตุที่จะนำมาจัดกลุ่ม"><table><thead><tr><th scope="col">เรื่อง</th><th scope="col">พื้นที่</th><th scope="col">ปัญหา</th></tr></thead><tbody>{% for row in incident_rows %}<tr data-province="{{ row.province }}" data-amphoe="{{ row.amphoe }}" data-tambon="{{ row.tambon }}"><td><span class="id">#{{ row.id }}</span><br><span class="priority p-{{ row.priority }}">{% if row.priority == "CRITICAL" %}◆ วิกฤต{% elif row.priority == "HIGH" %}▲ สูง{% elif row.priority == "MEDIUM" %}● ปานกลาง{% elif row.priority == "LOW" %}○ ต่ำ{% else %}{{ row.priority }}{% endif %}</span></td><td>ต.{{ row.tambon|default:"–" }} อ.{{ row.amphoe|default:"–" }} จ.{{ row.province|default:"–" }}</td><td>{{ row.problem|default:"-" }}</td></tr>{% endfor %}<tr id="scopeEmpty" hidden><td colspan="3">ไม่พบเรื่องร้องเรียนในพื้นที่ที่เลือก</td></tr></tbody></table></div></div></section>
 <section class="card history"><header class="card-head"><h2>ประวัติการจัดกลุ่ม</h2><p>แผนที่สถานการณ์ใช้เฉพาะเวอร์ชันที่เผยแพร่แล้ว</p></header><div class="history-body"><div class="table-scroll" tabindex="0" role="region" aria-label="ประวัติการจัดกลุ่ม"><table class="history-table"><thead><tr><th scope="col">เวอร์ชัน</th><th scope="col">สถานะ</th><th scope="col">เรื่อง</th><th scope="col">กลุ่ม</th><th scope="col">สร้างเมื่อ</th><th scope="col">จัดการ</th></tr></thead><tbody id="historyBody"></tbody></table></div></div></section></div></div>
 {{ taxonomy_runs|json_script:"taxonomy-runs" }}{% endblock %}
 {% block scripts %}<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script><script>
 const form=document.querySelector('#taxonomyForm'),button=document.querySelector('#runButton'),results=document.querySelector('#results'),historyBody=document.querySelector('#historyBody');let chart=null,runs=JSON.parse(document.querySelector('#taxonomy-runs').textContent);
 function csrf(){return document.cookie.split('; ').find(x=>x.startsWith('csrftoken='))?.split('=')[1]||''}function esc(v){const d=document.createElement('div');d.textContent=String(v??'');return d.innerHTML}function fmt(v){return v?new Date(v).toLocaleString('th-TH'):'-'}
+const scopeFields = ['province', 'amphoe', 'tambon'];
+const scopeSelects = scopeFields.map(field => document.getElementById(field));
+const previewRows = [...document.querySelectorAll('.preview tr[data-province]')];
+let matchingRows = previewRows.length;
+let submitting = false;
+
+function updateScope() {
+    let rows = previewRows;
+    scopeSelects.forEach((select, index) => {
+        const previous = select.value;
+        const field = scopeFields[index];
+        const values = [...new Set(rows.map(row => row.dataset[field]).filter(Boolean))];
+        values.sort((a, b) => a.localeCompare(b, 'th'));
+        select.replaceChildren(select.options[0], ...values.map(value => new Option(value, value)));
+        select.value = values.includes(previous) ? previous : '';
+        if (select.value) rows = rows.filter(row => row.dataset[field] === select.value);
+    });
+    const visibleRows = new Set(rows);
+    previewRows.forEach(row => { row.hidden = !visibleRows.has(row); });
+    matchingRows = rows.length;
+    document.getElementById('scopeCount').textContent = `${matchingRows} เรื่องที่จะส่งไปวิเคราะห์`;
+    document.getElementById('scopeEmpty').hidden = matchingRows > 0;
+    button.disabled = submitting || matchingRows === 0;
+}
+
+scopeSelects.forEach((select, index) => {
+    select.addEventListener('change', () => {
+        scopeSelects.slice(index + 1).forEach(child => { child.value = ''; });
+        updateScope();
+    });
+});
+updateScope();
+
+function scopeLabel(scope) {
+    return [['province', 'จ.'], ['amphoe', 'อ.'], ['tambon', 'ต.']]
+        .filter(([field]) => scope?.[field])
+        .map(([field, prefix]) => prefix + scope[field])
+        .join(' ');
+}
+
+const clusterEllipses = {
+    id: 'clusterEllipses',
+    beforeDatasetsDraw(chart) {
+        const {ctx, chartArea} = chart;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(chartArea.left, chartArea.top, chartArea.width, chartArea.height);
+        ctx.clip();
+        chart.data.datasets.forEach((dataset, index) => {
+            if (!chart.isDatasetVisible(index)) return;
+            const points = chart.getDatasetMeta(index).data;
+            if (!points.length) return;
+            let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+            for (const {x, y} of points) {
+                left = Math.min(left, x);
+                right = Math.max(right, x);
+                top = Math.min(top, y);
+                bottom = Math.max(bottom, y);
+            }
+            const x = (left + right) / 2;
+            const y = (top + bottom) / 2;
+            const width = Math.max((right - left) / 2, 1);
+            const height = Math.max((bottom - top) / 2, 1);
+            let scale = 1;
+            for (const point of points) {
+                scale = Math.max(scale, Math.hypot((point.x - x) / width, (point.y - y) / height));
+            }
+            ctx.save();
+            ctx.beginPath();
+            ctx.ellipse(x, y, width * scale + 9, height * scale + 9, 0, 0, Math.PI * 2);
+            ctx.fillStyle = dataset.backgroundColor;
+            ctx.globalAlpha = 0.12;
+            ctx.fill();
+            ctx.strokeStyle = dataset.backgroundColor;
+            ctx.globalAlpha = 0.65;
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+            ctx.restore();
+        });
+        ctx.restore();
+    },
+};
+
 function statusLabel(status) {
     return ({DRAFT:'ร่าง', PUBLISHED:'เผยแพร่แล้ว', ARCHIVED:'เก็บถาวร', CANCELLED:'ยกเลิกแล้ว'})[status] || 'ไม่ทราบสถานะ';
 }
-function renderHistory(){historyBody.innerHTML=runs.length?runs.map(r=>`<tr><td><b>v${r.version}</b></td><td><span class="state state-${r.status}">${statusLabel(r.status)}</span></td><td>${r.source_incident_count}</td><td>${r.category_count}</td><td>${fmt(r.created_at)}</td><td><div class="history-actions"><button class="link-button" onclick="loadRun(${r.id})">ดูผล</button>${r.status==='DRAFT'?`<button class="link-button" onclick="runAction(${r.id},'publish')">เผยแพร่</button><button class="link-button" onclick="runAction(${r.id},'cancel')">ยกเลิก</button>`:r.status==='ARCHIVED'?`<button class="link-button" onclick="runAction(${r.id},'publish')">กู้คืน</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="6">ยังไม่มีประวัติ</td></tr>'}
+function renderHistory(){historyBody.innerHTML=runs.length?runs.map(r=>`<tr><td><b>v${r.version}</b></td><td><span class="state state-${r.status}">${statusLabel(r.status)}</span></td><td>${r.source_incident_count}${scopeLabel(r.area_scope) ? `<div class="ph-meta">${esc(scopeLabel(r.area_scope))}</div>` : ''}</td><td>${r.category_count}</td><td>${fmt(r.created_at)}</td><td><div class="history-actions"><button class="link-button" onclick="loadRun(${r.id})">ดูผล</button>${r.status==='DRAFT'?`<button class="link-button" onclick="runAction(${r.id},'publish')">เผยแพร่</button><button class="link-button" onclick="runAction(${r.id},'cancel')">ยกเลิก</button>`:r.status==='ARCHIVED'?`<button class="link-button" onclick="runAction(${r.id},'publish')">กู้คืน</button>`:''}</div></td></tr>`).join(''):'<tr><td colspan="6">ยังไม่มีประวัติ</td></tr>'}
 async function loadRun(id) {
     chart?.destroy();
     chart = null;
@@ -110,7 +203,7 @@ async function loadRun(id) {
         results.scrollIntoView({block: 'start'});
     }
 }
-async function runAction(id,action){const question=action==='publish'?'เผยแพร่เวอร์ชันนี้และแทนที่เวอร์ชันปัจจุบันหรือไม่?':'ยกเลิกร่างนี้หรือไม่?';if(!confirm(question))return;const r=await fetch(`/api/taxonomy-runs/${id}/action/`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({action})}),data=await r.json();if(!r.ok){alert(data.error||'ดำเนินการไม่สำเร็จ');return}location.reload()}
+async function runAction(id,action){const question=action==='publish'?'เผยแพร่เวอร์ชันนี้และแทนที่เวอร์ชันปัจจุบันหรือไม่?':'ยกเลิกร่างนี้หรือไม่?';const area=scopeLabel(runs.find(run=>run.id===id)?.area_scope);if(!confirm(action==='publish'&&area?`${question} ผลชุดนี้ครอบคลุมเฉพาะ ${area}`:question))return;const r=await fetch(`/api/taxonomy-runs/${id}/action/`,{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({action})}),data=await r.json();if(!r.ok){alert(data.error||'ดำเนินการไม่สำเร็จ');return}location.reload()}
 function showFlowStage(status) {
     const stage = status === 'PUBLISHED' ? 2 : 1;
     document.querySelectorAll('#flow li').forEach((step, index) => {
@@ -159,7 +252,7 @@ function render(payload) {
     }));
     const hasChart = typeof Chart !== 'undefined' && datasets.some(dataset => dataset.data.length);
     results.innerHTML = `
-        <div class="status ${isDraft ? 'draft' : ''}"><b>v${run.version} · ${statusLabel(run.status)}</b> · ${payload.input_count} เรื่อง</div>
+        <div class="status ${isDraft ? 'draft' : ''}"><b>v${run.version} · ${statusLabel(run.status)}</b> · ${payload.input_count} เรื่อง${scopeLabel(run.area_scope) ? ` · ${esc(scopeLabel(run.area_scope))}` : ''}</div>
         <div class="actions">${actions}</div>
         ${hasChart ? '<h3>การกระจายของกลุ่มเหตุ</h3><div class="chart-wrap"><canvas id="taxonomyChart" role="img" aria-label="กราฟการกระจายของกลุ่มเหตุ"></canvas></div>' : ''}
         <h3>กลุ่มเหตุและสมาชิก</h3>
@@ -176,12 +269,27 @@ function render(payload) {
         chart = new Chart(document.querySelector('#taxonomyChart'), {
             type: 'scatter',
             data: {datasets},
+            plugins: [clusterEllipses],
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                layout: {padding: 12},
+                layout: {padding: 16},
+                animation: false,
+                scales: {
+                    x: {grace: '12%', ticks: {display: false}},
+                    y: {grace: '12%', ticks: {display: false}},
+                },
                 plugins: {
-                    legend: {display: false},
+                    legend: {
+                        position: 'bottom',
+                        labels: {
+                            usePointStyle: true,
+                            generateLabels(chart) {
+                                return Chart.defaults.plugins.legend.labels.generateLabels(chart)
+                                    .map(label => ({...label, text: `C${groups[label.datasetIndex].id}`}));
+                            },
+                        },
+                    },
                     tooltip: {callbacks: {label: context => `#${context.raw.id} ${context.raw.content || ''}`}},
                 },
             },
@@ -189,7 +297,35 @@ function render(payload) {
     }
 }
 function previewMap(runId,isDraft){location.href=isDraft?`/dashboard/?tab=reports&preview_run=${runId}`:'/dashboard/?tab=reports'}
-form.onsubmit=async e=>{e.preventDefault();button.disabled=true;chart?.destroy();chart=null;results.innerHTML='<div class="empty"><div class="spinner"></div><p>กำลังวิเคราะห์และสร้างร่าง อาจใช้เวลาหลายนาที…</p></div>';try{const r=await fetch('/api/taxonomy/',{method:'POST',headers:{'Content-Type':'application/json','X-CSRFToken':csrf()},body:JSON.stringify({prompt:document.querySelector('#prompt').value})}),data=await r.json();if(!r.ok)throw Error(data.error || 'กรุณาลองอีกครั้ง');runs.unshift(data.run);renderHistory();render(data)}catch(err){results.innerHTML=`<div class="status error"><b>ไม่สามารถวิเคราะห์ได้</b><br>${esc(err.message)}</div>`}finally{button.disabled=false;results.scrollIntoView({block:'nearest'})}};renderHistory();
+form.onsubmit = async event => {
+    event.preventDefault();
+    if (submitting || !matchingRows) return;
+    const area = Object.fromEntries(scopeSelects.map(select => [select.id, select.value]));
+    submitting = true;
+    button.disabled = true;
+    chart?.destroy();
+    chart = null;
+    results.innerHTML = '<div class="empty"><div class="spinner"></div><p>กำลังวิเคราะห์และสร้างร่าง อาจใช้เวลาหลายนาที…</p></div>';
+    try {
+        const response = await fetch('/api/taxonomy/', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf()},
+            body: JSON.stringify({...area, prompt: document.querySelector('#prompt').value}),
+        });
+        const data = await response.json();
+        if (!response.ok) throw Error(data.error || 'กรุณาลองอีกครั้ง');
+        runs.unshift(data.run);
+        renderHistory();
+        render(data);
+    } catch (err) {
+        results.innerHTML = `<div class="status error"><b>ไม่สามารถวิเคราะห์ได้</b><br>${esc(err.message)}</div>`;
+    } finally {
+        submitting = false;
+        button.disabled = matchingRows === 0;
+        results.scrollIntoView({block: 'nearest'});
+    }
+};
+renderHistory();
 
 const promptInput = document.getElementById('prompt');
 const presetButtons = [...document.querySelectorAll('.preset')];

@@ -31,6 +31,7 @@ def _run_summary(run, *, include_model=True):
         "status": run.status,
         "prompt": run.prompt,
         "source_incident_count": run.source_incident_count,
+        "area_scope": run.metadata.get("area_scope") or {},
         "category_count": run.categories.count(),
         "created_at": timezone.localtime(run.created_at).isoformat(),
         "published_at": timezone.localtime(run.published_at).isoformat() if run.published_at else None,
@@ -194,7 +195,9 @@ def dashboard(request, *, province="สงขลา", amphoe="", tambon="", plan
 @require_role("staff")
 @ensure_csrf_cookie
 def taxonomy_page(request):
-    incident_rows = [{"case_id": row.id, "area": f"ต.{row.tambon} อ.{row.amphoe} จ.{row.province}", "priority": row.priority, "problem": row.problem} for row in Incident.objects.all()]
+    incident_rows = Incident.objects.values(
+        "id", "province", "amphoe", "tambon", "priority", "problem",
+    )
     runs = [
         _run_summary(run, include_model=False)
         for run in TaxonomyRun.objects.prefetch_related("categories")[:20]
@@ -214,10 +217,19 @@ def taxonomy_api(request):
         payload = json.loads(request.body or "{}")
     except json.JSONDecodeError:
         return JsonResponse({"error": "รูปแบบ request ไม่ถูกต้อง"}, status=400)
+    if not isinstance(payload, dict):
+        return JsonResponse({"error": "รูปแบบ request ไม่ถูกต้อง"}, status=400)
+    area_scope = {}
+    for field in ("province", "amphoe", "tambon"):
+        value = payload.get(field, "")
+        if not isinstance(value, str) or len(value) > 120:
+            return JsonResponse({"error": "รูปแบบพื้นที่ไม่ถูกต้อง"}, status=400)
+        if value:
+            area_scope[field] = value
     prompt = str(payload.get("prompt") or "จัดกลุ่มตามประเภทปัญหาและความเร่งด่วน โดยค้นหาจำนวนกลุ่มเอง").strip()
-    incidents = list(Incident.objects.all())
+    incidents = list(Incident.objects.filter(**area_scope))
     if not incidents:
-        return JsonResponse({"error": "ไม่มีข้อมูล Incident สำหรับจัดกลุ่ม"}, status=400)
+        return JsonResponse({"error": "ไม่พบเรื่องร้องเรียนในพื้นที่ที่เลือก"}, status=400)
     stream = io.StringIO(newline="")
     writer = csv.DictWriter(stream, fieldnames=["case_id", "problem"])
     writer.writeheader()
@@ -248,7 +260,7 @@ def taxonomy_api(request):
             prompt=prompt,
             model_name=str(normalized["metadata"].get("gemini_model") or ""),
             source_incident_count=len(incidents),
-            metadata=normalized["metadata"],
+            metadata={**normalized["metadata"], "area_scope": area_scope},
             raw_response=result,
         )
         store_taxonomy(run, normalized, incident_by_id, assignments)
