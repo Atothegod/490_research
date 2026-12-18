@@ -392,6 +392,7 @@ def voice_transcript(request):
 @require_role("citizen", api=True)
 @require_POST
 def chat_api(request):
+    received_at = timezone.now()
     try:
         data = json.loads(request.body)
         message = str(data["message"]).strip()
@@ -484,6 +485,9 @@ def chat_api(request):
                 conversation=conversation, role="assistant", content=reply
             )
         return JsonResponse({"reply": reply, "area": area})
+
+    if data.get("confirmed_voice_incident") is True:
+        Conversation.objects.filter(pk=conversation.pk, confirmed_at__isnull=True).update(confirmed_at=received_at)
 
     wants_stream = "application/x-ndjson" in request.headers.get("Accept", "")
     events = _chat_turn(

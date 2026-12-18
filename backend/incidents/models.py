@@ -2,7 +2,7 @@ import uuid
 from decimal import Decimal
 
 from django.conf import settings
-from django.core.validators import MaxValueValidator, MinValueValidator
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 
@@ -23,6 +23,7 @@ class Conversation(models.Model):
         related_name="handled_conversations",
     )
     voice_draft = models.JSONField(default=dict, blank=True)
+    confirmed_at = models.DateTimeField(null=True, blank=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -150,6 +151,12 @@ class Shelter(models.Model):
         ACTIVE = "ACTIVE", "Active"
         INACTIVE = "INACTIVE", "Inactive"
 
+    class IntakeStatus(models.TextChoices):
+        UNKNOWN = "unknown", "ยังไม่ยืนยัน"
+        OPEN = "open", "เปิดรับ"
+        FULL = "full", "เต็ม"
+        CLOSED = "closed", "ปิด"
+
     resource_id = models.CharField(max_length=20, unique=True)
     resource_name = models.CharField(max_length=200)
     area_location = models.TextField(blank=True)
@@ -164,6 +171,14 @@ class Shelter(models.Model):
     quantity = models.PositiveIntegerField(default=0, verbose_name="Capacity (people)")
     status = models.CharField(max_length=8, choices=Status.choices, default=Status.ACTIVE)
     transport_mode = models.CharField(max_length=5, choices=Resource.TransportMode.choices, null=True, blank=True)
+    intake_status = models.CharField(max_length=10, choices=IntakeStatus.choices, default=IntakeStatus.UNKNOWN)
+    available_spaces = models.PositiveIntegerField(null=True, blank=True)
+    accessibility = models.TextField(blank=True)
+    source = models.CharField(max_length=200, blank=True)
+    source_url = models.URLField(blank=True)
+    status_verified_at = models.DateTimeField(null=True, blank=True)
+    access_notes = models.TextField(blank=True)
+    access_verified_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         ordering = ["province", "amphoe", "tambon", "resource_id"]
@@ -242,31 +257,6 @@ class IncidentClassification(models.Model):
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["run", "incident"], name="unique_incident_classification_per_run")]
-
-
-class EvacuationShelter(models.Model):
-    class Status(models.TextChoices):
-        UNKNOWN = "unknown", "ยังไม่ยืนยัน"
-        OPEN = "open", "เปิดรับ"
-        FULL = "full", "เต็ม"
-        CLOSED = "closed", "ปิด"
-
-    name = models.CharField(max_length=200)
-    address = models.TextField()
-    latitude = models.DecimalField(max_digits=9, decimal_places=6, validators=[MinValueValidator(-90), MaxValueValidator(90)])
-    longitude = models.DecimalField(max_digits=9, decimal_places=6, validators=[MinValueValidator(-180), MaxValueValidator(180)])
-    status = models.CharField(max_length=10, choices=Status.choices, default=Status.UNKNOWN)
-    available_spaces = models.PositiveIntegerField(null=True, blank=True)
-    contact = models.CharField(max_length=120, blank=True)
-    accessibility = models.TextField(blank=True)
-    source = models.CharField(max_length=200, help_text="หน่วยงานหรือผู้ยืนยันข้อมูล")
-    source_url = models.URLField(blank=True)
-    status_verified_at = models.DateTimeField(null=True, blank=True)
-    access_notes = models.TextField(blank=True, help_text="ข้อจำกัดหรือทางเข้าที่หน่วยงานแจ้ง")
-    access_verified_at = models.DateTimeField(null=True, blank=True)
-
-    def __str__(self):
-        return self.name
 
 
 class ResourcePlanDraft(models.Model):

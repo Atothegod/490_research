@@ -1,0 +1,1403 @@
+{
+  "intake": {
+    "area": {
+      "amphoe": "หาดใหญ่",
+      "planned_coordinates_checked": 1000,
+      "planned_tambon_counts": {
+        "คลองแห": 333,
+        "คอหงส์": 333,
+        "หาดใหญ่": 334
+      },
+      "province": "สงขลา",
+      "recorded_incidents_tambon_counts": {
+        "คลองแห": 233,
+        "คอหงส์": 232,
+        "หาดใหญ่": 235
+      }
+    },
+    "confirmations_saved": 700,
+    "conversations_saved": 1000,
+    "distinct_confirmed_sessions": 700,
+    "elapsed_seconds": 394.953,
+    "incidents_saved": 700,
+    "max_active_sessions": 50,
+    "missing_pin_prompts": 150,
+    "pacing": {
+      "arrival_spread_seconds": 20,
+      "conversation_seconds_by_profile": {
+        "complete": {
+          "n": 600,
+          "p50": 324.329,
+          "p95": 353.5282
+        },
+        "missing_pin": {
+          "n": 150,
+          "p50": 318.9807,
+          "p95": 351.2013
+        },
+        "stop_after_confirmation": {
+          "n": 100,
+          "p50": 344.4078,
+          "p95": 375.4193
+        },
+        "stop_before_confirmation": {
+          "n": 150,
+          "p50": 322.1965,
+          "p95": 351.2037
+        }
+      },
+      "max_in_flight_http_requests": 50,
+      "mode": "reference_wall_clock",
+      "pace_factor_range": [
+        0.9,
+        1.1
+      ],
+      "reference_user_offsets_seconds": [
+        0,
+        20.077,
+        46.75,
+        64.996,
+        83.584,
+        92.051,
+        99.519,
+        142.103,
+        184.972,
+        196.102,
+        214.609,
+        270.058,
+        282.644,
+        322.179,
+        324.305
+      ]
+    },
+    "requests": {
+      "access": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.0162,
+          "p95": 0.034
+        },
+        "total": 1000
+      },
+      "all_intake": {
+        "outcomes": {
+          "ok": 14800
+        },
+        "seconds_for_success": {
+          "n": 14800,
+          "p50": 0.018,
+          "p95": 0.1244
+        },
+        "total": 14800
+      },
+      "confirmation": {
+        "outcomes": {
+          "ok": 700
+        },
+        "seconds_for_success": {
+          "n": 700,
+          "p50": 0.0248,
+          "p95": 0.0419
+        },
+        "total": 700
+      },
+      "contact_update": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.0183,
+          "p95": 0.0346
+        },
+        "total": 1000
+      },
+      "event_details": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.0228,
+          "p95": 0.0415
+        },
+        "total": 1000
+      },
+      "first_message": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.1278,
+          "p95": 0.2165
+        },
+        "total": 1000
+      },
+      "household_check": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.0155,
+          "p95": 0.0243
+        },
+        "total": 1000
+      },
+      "landmark": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.0165,
+          "p95": 0.0679
+        },
+        "total": 1000
+      },
+      "landmark_check": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.017,
+          "p95": 0.0297
+        },
+        "total": 1000
+      },
+      "nearby_obstacle": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.016,
+          "p95": 0.0238
+        },
+        "total": 1000
+      },
+      "need": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.021,
+          "p95": 0.0653
+        },
+        "total": 1000
+      },
+      "need_check": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.0163,
+          "p95": 0.0314
+        },
+        "total": 1000
+      },
+      "people": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.0144,
+          "p95": 0.0235
+        },
+        "total": 1000
+      },
+      "retry_confirmation": {
+        "outcomes": {
+          "ok": 100
+        },
+        "seconds_for_success": {
+          "n": 100,
+          "p50": 0.022,
+          "p95": 0.0387
+        },
+        "total": 100
+      },
+      "safe_location": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.0156,
+          "p95": 0.0244
+        },
+        "total": 1000
+      },
+      "secondary_access": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.0159,
+          "p95": 0.0265
+        },
+        "total": 1000
+      },
+      "update_water": {
+        "outcomes": {
+          "ok": 1000
+        },
+        "seconds_for_success": {
+          "n": 1000,
+          "p50": 0.0508,
+          "p95": 0.0833
+        },
+        "total": 1000
+      }
+    },
+    "retry_same_incident": 100,
+    "scenarios": {
+      "complete": {
+        "confirmations_saved": 600,
+        "conversations_saved": 600,
+        "incidents_saved": 600,
+        "target": 600
+      },
+      "missing_pin": {
+        "confirmations_saved": 0,
+        "conversations_saved": 150,
+        "incidents_saved": 0,
+        "target": 150
+      },
+      "stop_after_confirmation": {
+        "confirmations_saved": 100,
+        "conversations_saved": 100,
+        "incidents_saved": 100,
+        "target": 100
+      },
+      "stop_before_confirmation": {
+        "confirmations_saved": 0,
+        "conversations_saved": 150,
+        "incidents_saved": 0,
+        "target": 150
+      }
+    },
+    "server_exceptions": {},
+    "target_sessions": 1000,
+    "transcripts": {
+      "complete": [
+        {
+          "action": null,
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ช่วยด้วยค่ะ",
+          "reply": "เล่าก่อนนะคะว่าเกิดเหตุอะไรขึ้น เกิดบริเวณไหนคร่าว ๆ และต้องการความช่วยเหลืออะไร ยังไม่ต้องส่งพิกัดค่ะ",
+          "sent_after_first_seconds": 0.001,
+          "stage": "first_message"
+        },
+        {
+          "action": null,
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "น้ำไหลจากคลองเข้าบ้านเมื่อคืน อยู่ตรอกริมคลองจำลอง ต.หาดใหญ่ อ.หาดใหญ่ จ.สงขลา จุดแจ้งจำลอง 0",
+          "reply": "รับทราบค่ะ ขอถามเพิ่มว่ามีเด็กเล็ก ผู้สูงอายุ ผู้พิการ ผู้ป่วยติดเตียง หรือผู้บาดเจ็บอยู่ด้วยไหมคะ? หากไม่มี ตอบว่าไม่มีได้เลยค่ะ",
+          "sent_after_first_seconds": 18.074,
+          "stage": "event_details"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "มีผู้ป่วยติดเตียง 1 คนและผู้ดูแล 1 คน",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 42.091,
+          "stage": "people"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ทางเข้าหลักมีน้ำขัง รถเล็กผ่านไม่ได้ แต่ถนนใหญ่ด้านหน้าโล่งค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 58.496,
+          "stage": "access"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอรถยกสูง 2 คัน ช่วยรับคนออกไปที่จุดปลอดภัยค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 75.229,
+          "stage": "need"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "จุดสังเกตคือหน้าศาลาชุมชนจำลอง พิกัดมือถืออยู่ตรงจุดเกิดเหตุค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 82.848,
+          "stage": "landmark"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ระดับน้ำยังสูงอยู่ค่ะ น้ำเข้าถึงทางหน้าบ้านแล้ว",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 89.57,
+          "stage": "update_water"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ถ้าเข้าจากถนนใหญ่ให้มาทางปากซอยด้านหน้าค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 127.9,
+          "stage": "secondary_access"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ตอนนี้ทุกคนรออยู่บนชั้นสองค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 166.48,
+          "stage": "safe_location"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอทวนจำนวนคนค่ะ มีผู้ป่วยติดเตียง 1 คนและผู้ดูแล 1 คน",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 176.493,
+          "stage": "household_check"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ตรงหน้าซอยมีรถจอดอยู่หนึ่งคัน เหลือทางด้านขวาค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 193.149,
+          "stage": "nearby_obstacle"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "โทรศัพท์ยังใช้ได้ จะรออ่านข้อความในแชตนี้ค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 243.055,
+          "stage": "contact_update"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอยืนยันประเภทที่ต้องการก่อนนะคะ ขอรถยกสูง 2 คัน",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 254.381,
+          "stage": "need_check"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "เช็กอีกครั้ง จุดเกิดเหตุอยู่บริเวณหน้าศาลาชุมชนจำลองค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 289.965,
+          "stage": "landmark_check"
+        },
+        {
+          "action": null,
+          "confirmation": true,
+          "coordinates": [
+            7.005955,
+            100.47206
+          ],
+          "incident_id": 103,
+          "message": "ยืนยันแจ้งเหตุ น้ำไหลจากคลองเข้าบ้านเมื่อคืน ที่ตรอกริมคลองจำลอง หน้าศาลาชุมชนจำลอง มีผู้ป่วยติดเตียง 1 คนและผู้ดูแล 1 คน ขอรถยกสูง 2 คัน",
+          "reply": "บันทึกเคส CIT-20261211-6GU4Z9T5 แล้วค่ะ ขอทวนข้อมูลที่คุณยืนยันนะคะ\nยืนยันแจ้งเหตุ น้ำไหลจากคลองเข้าบ้านเมื่อคืน ที่ตรอกริมคลองจำลอง หน้าศาลาชุมชนจำลอง มีผู้ป่วยติดเตียง 1 คนและผู้ดูแล 1 คน ขอรถยกสูง 2 คัน",
+          "sent_after_first_seconds": 291.877,
+          "stage": "confirmation"
+        }
+      ],
+      "missing_pin": [
+        {
+          "action": null,
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ช่วยด้วยค่ะ",
+          "reply": "เล่าก่อนนะคะว่าเกิดเหตุอะไรขึ้น เกิดบริเวณไหนคร่าว ๆ และต้องการความช่วยเหลืออะไร ยังไม่ต้องส่งพิกัดค่ะ",
+          "sent_after_first_seconds": 0.004,
+          "stage": "first_message"
+        },
+        {
+          "action": null,
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "น้ำเอ่อหน้าร้านตั้งแต่เช้า ตอนนี้สูงถึงเข่า อยู่ซอยตลาดจำลอง ต.คลองแห อ.หาดใหญ่ จ.สงขลา จุดแจ้งจำลอง 4",
+          "reply": "รับทราบค่ะ ขอถามเพิ่มว่ามีเด็กเล็ก ผู้สูงอายุ ผู้พิการ ผู้ป่วยติดเตียง หรือผู้บาดเจ็บอยู่ด้วยไหมคะ? หากไม่มี ตอบว่าไม่มีได้เลยค่ะ",
+          "sent_after_first_seconds": 18.874,
+          "stage": "event_details"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "มีผู้ใหญ่ 2 คน ไม่มีผู้เปราะบาง",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 43.947,
+          "stage": "people"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ทางเข้าหลักมีน้ำขัง รถเล็กผ่านไม่ได้ แต่ถนนใหญ่ด้านหน้าโล่งค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 61.097,
+          "stage": "access"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอรถยกสูง 1 คัน ช่วยรับคนออกไปที่จุดปลอดภัยค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 78.571,
+          "stage": "need"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "จุดสังเกตคือฝั่งตรงข้ามตลาดจำลอง โทรศัพท์ส่งหมุดไม่ได้ค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 86.531,
+          "stage": "landmark"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ระดับน้ำยังสูงอยู่ค่ะ น้ำเข้าถึงทางหน้าบ้านแล้ว",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 93.551,
+          "stage": "update_water"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ถ้าเข้าจากถนนใหญ่ให้มาทางปากซอยด้านหน้าค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 133.584,
+          "stage": "secondary_access"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ตอนนี้ทุกคนรออยู่บนชั้นสองค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 173.876,
+          "stage": "safe_location"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอทวนจำนวนคนค่ะ มีผู้ใหญ่ 2 คน ไม่มีผู้เปราะบาง",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 184.339,
+          "stage": "household_check"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ตรงหน้าซอยมีรถจอดอยู่หนึ่งคัน เหลือทางด้านขวาค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 201.734,
+          "stage": "nearby_obstacle"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "โทรศัพท์ยังใช้ได้ จะรออ่านข้อความในแชตนี้ค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 253.861,
+          "stage": "contact_update"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอยืนยันประเภทที่ต้องการก่อนนะคะ ขอรถยกสูง 1 คัน",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 265.687,
+          "stage": "need_check"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "จุดสังเกตยังเป็นฝั่งตรงข้ามตลาดจำลอง แต่ยังส่งหมุดไม่ได้ค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 302.852,
+          "stage": "landmark_check"
+        }
+      ],
+      "stop_after_confirmation": [
+        {
+          "action": null,
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอแจ้งเหตุหน่อยครับ",
+          "reply": "รับทราบค่ะ ขอถามเพิ่มว่ามีเด็กเล็ก ผู้สูงอายุ ผู้พิการ ผู้ป่วยติดเตียง หรือผู้บาดเจ็บอยู่ด้วยไหมคะ? หากไม่มี ตอบว่าไม่มีได้เลยค่ะ",
+          "sent_after_first_seconds": 0.002,
+          "stage": "first_message"
+        },
+        {
+          "action": null,
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "น้ำไหลจากคลองเข้าบ้านเมื่อคืน อยู่ตรอกริมคลองจำลอง ต.หาดใหญ่ อ.หาดใหญ่ จ.สงขลา จุดแจ้งจำลอง 9",
+          "reply": "รับทราบค่ะ ขอถามเพิ่มว่ามีเด็กเล็ก ผู้สูงอายุ ผู้พิการ ผู้ป่วยติดเตียง หรือผู้บาดเจ็บอยู่ด้วยไหมคะ? หากไม่มี ตอบว่าไม่มีได้เลยค่ะ",
+          "sent_after_first_seconds": 19.88,
+          "stage": "event_details"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "มีผู้ใหญ่ 2 คน ไม่มีผู้เปราะบาง",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 46.284,
+          "stage": "people"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ทางเข้าหลักมีน้ำขัง รถเล็กผ่านไม่ได้ แต่ถนนใหญ่ด้านหน้าโล่งค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 64.347,
+          "stage": "access"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอรถยกสูง 1 คัน ช่วยรับคนออกไปที่จุดปลอดภัยค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 82.749,
+          "stage": "need"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "จุดสังเกตคือหน้าศาลาชุมชนจำลอง พิกัดมือถืออยู่ตรงจุดเกิดเหตุค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 91.132,
+          "stage": "landmark"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ระดับน้ำยังสูงอยู่ค่ะ น้ำเข้าถึงทางหน้าบ้านแล้ว",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 98.526,
+          "stage": "update_water"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ถ้าเข้าจากถนนใหญ่ให้มาทางปากซอยด้านหน้าค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 140.684,
+          "stage": "secondary_access"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ตอนนี้ทุกคนรออยู่บนชั้นสองค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 183.125,
+          "stage": "safe_location"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอทวนจำนวนคนค่ะ มีผู้ใหญ่ 2 คน ไม่มีผู้เปราะบาง",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 194.142,
+          "stage": "household_check"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ตรงหน้าซอยมีรถจอดอยู่หนึ่งคัน เหลือทางด้านขวาค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 212.462,
+          "stage": "nearby_obstacle"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "โทรศัพท์ยังใช้ได้ จะรออ่านข้อความในแชตนี้ค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 267.359,
+          "stage": "contact_update"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอยืนยันประเภทที่ต้องการก่อนนะคะ ขอรถยกสูง 1 คัน",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 279.82,
+          "stage": "need_check"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "เช็กอีกครั้ง จุดเกิดเหตุอยู่บริเวณหน้าศาลาชุมชนจำลองค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 318.963,
+          "stage": "landmark_check"
+        },
+        {
+          "action": null,
+          "confirmation": true,
+          "coordinates": [
+            7.005955,
+            100.472135
+          ],
+          "incident_id": 365,
+          "message": "ยืนยันแจ้งเหตุ น้ำไหลจากคลองเข้าบ้านเมื่อคืน ที่ตรอกริมคลองจำลอง หน้าศาลาชุมชนจำลอง มีผู้ใหญ่ 2 คน ไม่มีผู้เปราะบาง ขอรถยกสูง 1 คัน",
+          "reply": "บันทึกเคส CIT-20261211-UC2QH2LM แล้วค่ะ ขอทวนข้อมูลที่คุณยืนยันนะคะ\nยืนยันแจ้งเหตุ น้ำไหลจากคลองเข้าบ้านเมื่อคืน ที่ตรอกริมคลองจำลอง หน้าศาลาชุมชนจำลอง มีผู้ใหญ่ 2 คน ไม่มีผู้เปราะบาง ขอรถยกสูง 1 คัน",
+          "sent_after_first_seconds": 321.068,
+          "stage": "confirmation"
+        },
+        {
+          "action": null,
+          "confirmation": true,
+          "coordinates": [
+            7.005955,
+            100.472135
+          ],
+          "incident_id": 365,
+          "message": "ยืนยันแจ้งเหตุ น้ำไหลจากคลองเข้าบ้านเมื่อคืน ที่ตรอกริมคลองจำลอง หน้าศาลาชุมชนจำลอง มีผู้ใหญ่ 2 คน ไม่มีผู้เปราะบาง ขอรถยกสูง 1 คัน",
+          "reply": "บันทึกเคส CIT-20261211-UC2QH2LM แล้วค่ะ ขอทวนข้อมูลที่คุณยืนยันนะคะ\nยืนยันแจ้งเหตุ น้ำไหลจากคลองเข้าบ้านเมื่อคืน ที่ตรอกริมคลองจำลอง หน้าศาลาชุมชนจำลอง มีผู้ใหญ่ 2 คน ไม่มีผู้เปราะบาง ขอรถยกสูง 1 คัน",
+          "sent_after_first_seconds": 340.937,
+          "stage": "retry_confirmation"
+        }
+      ],
+      "stop_before_confirmation": [
+        {
+          "action": null,
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ช่วยด้วยค่ะ",
+          "reply": "เล่าก่อนนะคะว่าเกิดเหตุอะไรขึ้น เกิดบริเวณไหนคร่าว ๆ และต้องการความช่วยเหลืออะไร ยังไม่ต้องส่งพิกัดค่ะ",
+          "sent_after_first_seconds": 0.005,
+          "stage": "first_message"
+        },
+        {
+          "action": null,
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "น้ำไหลจากคลองเข้าบ้านเมื่อคืน อยู่ตรอกริมคลองจำลอง ต.หาดใหญ่ อ.หาดใหญ่ จ.สงขลา จุดแจ้งจำลอง 6",
+          "reply": "รับทราบค่ะ ขอถามเพิ่มว่ามีเด็กเล็ก ผู้สูงอายุ ผู้พิการ ผู้ป่วยติดเตียง หรือผู้บาดเจ็บอยู่ด้วยไหมคะ? หากไม่มี ตอบว่าไม่มีได้เลยค่ะ",
+          "sent_after_first_seconds": 19.278,
+          "stage": "event_details"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "มีผู้ใหญ่ 2 คน ไม่มีผู้เปราะบาง",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 44.883,
+          "stage": "people"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ทางเข้าหลักมีน้ำขัง รถเล็กผ่านไม่ได้ แต่ถนนใหญ่ด้านหน้าโล่งค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 62.567,
+          "stage": "access"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอรถยกสูง 1 คัน ช่วยรับคนออกไปที่จุดปลอดภัยค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 80.24,
+          "stage": "need"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "จุดสังเกตคือหน้าศาลาชุมชนจำลอง พิกัดมือถืออยู่ตรงจุดเกิดเหตุค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 88.37,
+          "stage": "landmark"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ระดับน้ำยังสูงอยู่ค่ะ น้ำเข้าถึงทางหน้าบ้านแล้ว",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 95.539,
+          "stage": "update_water"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ถ้าเข้าจากถนนใหญ่ให้มาทางปากซอยด้านหน้าค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 136.419,
+          "stage": "secondary_access"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ตอนนี้ทุกคนรออยู่บนชั้นสองค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 177.575,
+          "stage": "safe_location"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอทวนจำนวนคนค่ะ มีผู้ใหญ่ 2 คน ไม่มีผู้เปราะบาง",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 188.261,
+          "stage": "household_check"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ตรงหน้าซอยมีรถจอดอยู่หนึ่งคัน เหลือทางด้านขวาค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 206.026,
+          "stage": "nearby_obstacle"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "โทรศัพท์ยังใช้ได้ จะรออ่านข้อความในแชตนี้ค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 259.258,
+          "stage": "contact_update"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "ขอยืนยันประเภทที่ต้องการก่อนนะคะ ขอรถยกสูง 1 คัน",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 271.345,
+          "stage": "need_check"
+        },
+        {
+          "action": "choose_location",
+          "confirmation": false,
+          "coordinates": null,
+          "incident_id": null,
+          "message": "เช็กอีกครั้ง จุดเกิดเหตุอยู่บริเวณหน้าศาลาชุมชนจำลองค่ะ",
+          "reply": "ขอบคุณค่ะ ต่อไปช่วยเลือกหรือส่งตำแหน่งจุดเกิดเหตุค่ะ จะใช้ตำแหน่งปัจจุบันหรือเลือกจุดบนแผนที่ก็ได้",
+          "sent_after_first_seconds": 309.293,
+          "stage": "landmark_check"
+        }
+      ]
+    },
+    "user_message_counts": {
+      "14": 300,
+      "15": 600,
+      "16": 100
+    }
+  },
+  "planning": {
+    "area": {
+      "amphoe": "หาดใหญ่",
+      "planned_coordinates_checked": 1000,
+      "planned_tambon_counts": {
+        "คลองแห": 333,
+        "คอหงส์": 333,
+        "หาดใหญ่": 334
+      },
+      "province": "สงขลา",
+      "recorded_incidents_tambon_counts": {
+        "คลองแห": 233,
+        "คอหงส์": 232,
+        "หาดใหญ่": 235
+      }
+    },
+    "critical": 20,
+    "high": 80,
+    "sample_size": 100,
+    "scenarios": {
+      "no_route": {
+        "critical_full": [
+          0,
+          20
+        ],
+        "draft_id": 39,
+        "forwarded": [
+          100,
+          100
+        ],
+        "outcomes": {
+          "none_with_reason": 100
+        },
+        "planning_api_seconds": 0.0461,
+        "planning_to_save_seconds": 0.0265,
+        "reasons": {
+          "NO_VALID_ROUTE": 100
+        },
+        "seconds": {
+          "confirm_to_draft": {
+            "n": 100,
+            "p50": 59.7084,
+            "p95": 94.4937
+          },
+          "message_to_confirm": {
+            "n": 100,
+            "p50": 324.2302,
+            "p95": 356.6105
+          },
+          "total": {
+            "n": 100,
+            "p50": 386.3125,
+            "p95": 395.3431
+          }
+        },
+        "stock": 120
+      },
+      "scarce": {
+        "critical_full": [
+          10,
+          20
+        ],
+        "draft_id": 38,
+        "forwarded": [
+          100,
+          100
+        ],
+        "outcomes": {
+          "full": 10,
+          "none_with_reason": 89,
+          "partial": 1
+        },
+        "planning_api_seconds": 0.069,
+        "planning_to_save_seconds": 0.0472,
+        "reasons": {
+          "INSUFFICIENT_STOCK": 90
+        },
+        "seconds": {
+          "confirm_to_draft": {
+            "n": 100,
+            "p50": 59.4494,
+            "p95": 94.2348
+          },
+          "message_to_confirm": {
+            "n": 100,
+            "p50": 324.2302,
+            "p95": 356.6105
+          },
+          "total": {
+            "n": 100,
+            "p50": 386.0535,
+            "p95": 395.0842
+          }
+        },
+        "stock": 21
+      },
+      "sufficient": {
+        "critical_full": [
+          20,
+          20
+        ],
+        "draft_id": 37,
+        "forwarded": [
+          100,
+          100
+        ],
+        "outcomes": {
+          "full": 100
+        },
+        "planning_api_seconds": 0.0917,
+        "planning_to_save_seconds": 0.0567,
+        "reasons": {},
+        "seconds": {
+          "confirm_to_draft": {
+            "n": 100,
+            "p50": 59.1279,
+            "p95": 93.9132
+          },
+          "message_to_confirm": {
+            "n": 100,
+            "p50": 324.2302,
+            "p95": 356.6105
+          },
+          "total": {
+            "n": 100,
+            "p50": 385.7319,
+            "p95": 394.7626
+          }
+        },
+        "stock": 120
+      }
+    },
+    "source_sessions": 1000
+  },
+  "smoke": {
+    "load": {
+      "1": {
+        "critical_full": [
+          1,
+          1
+        ],
+        "forwarded": [
+          1,
+          1
+        ],
+        "intake": {
+          "failures": 0,
+          "seconds": {
+            "n": 7,
+            "p50": 0.0258,
+            "p95": 0.0301
+          },
+          "timeouts": 0,
+          "total": 7
+        },
+        "outcomes": {
+          "full": 1
+        },
+        "planning": {
+          "failures": 0,
+          "seconds": {
+            "n": 1,
+            "p50": 0.0194,
+            "p95": 0.0194
+          },
+          "timeouts": 0,
+          "total": 1
+        },
+        "reasons": {},
+        "seconds": {
+          "confirm_to_draft": {
+            "n": 1,
+            "p50": 0.0301,
+            "p95": 0.0301
+          },
+          "message_to_confirm": {
+            "n": 1,
+            "p50": 0.8906,
+            "p95": 0.8906
+          },
+          "total": {
+            "n": 1,
+            "p50": 0.9207,
+            "p95": 0.9207
+          }
+        }
+      },
+      "5": {
+        "critical_full": [
+          2,
+          2
+        ],
+        "forwarded": [
+          5,
+          5
+        ],
+        "intake": {
+          "failures": 0,
+          "seconds": {
+            "n": 35,
+            "p50": 0.0171,
+            "p95": 0.0335
+          },
+          "timeouts": 0,
+          "total": 35
+        },
+        "outcomes": {
+          "full": 5
+        },
+        "planning": {
+          "failures": 0,
+          "seconds": {
+            "n": 1,
+            "p50": 0.018,
+            "p95": 0.018
+          },
+          "timeouts": 0,
+          "total": 1
+        },
+        "reasons": {},
+        "seconds": {
+          "confirm_to_draft": {
+            "n": 5,
+            "p50": 0.2928,
+            "p95": 0.5349
+          },
+          "message_to_confirm": {
+            "n": 5,
+            "p50": 0.827,
+            "p95": 1.0895
+          },
+          "total": {
+            "n": 5,
+            "p50": 1.1197,
+            "p95": 1.1245
+          }
+        }
+      },
+      "10": {
+        "critical_full": [
+          3,
+          3
+        ],
+        "forwarded": [
+          10,
+          10
+        ],
+        "intake": {
+          "failures": 0,
+          "seconds": {
+            "n": 70,
+            "p50": 0.0246,
+            "p95": 0.0616
+          },
+          "timeouts": 0,
+          "total": 70
+        },
+        "outcomes": {
+          "full": 10
+        },
+        "planning": {
+          "failures": 0,
+          "seconds": {
+            "n": 1,
+            "p50": 0.0205,
+            "p95": 0.0205
+          },
+          "timeouts": 0,
+          "total": 1
+        },
+        "reasons": {},
+        "seconds": {
+          "confirm_to_draft": {
+            "n": 10,
+            "p50": 0.2581,
+            "p95": 0.4916
+          },
+          "message_to_confirm": {
+            "n": 10,
+            "p50": 0.8631,
+            "p95": 1.0852
+          },
+          "total": {
+            "n": 10,
+            "p50": 1.1222,
+            "p95": 1.1292
+          }
+        }
+      },
+      "25": {
+        "critical_full": [
+          7,
+          7
+        ],
+        "forwarded": [
+          25,
+          25
+        ],
+        "intake": {
+          "failures": 0,
+          "seconds": {
+            "n": 175,
+            "p50": 0.0619,
+            "p95": 0.1332
+          },
+          "timeouts": 0,
+          "total": 175
+        },
+        "outcomes": {
+          "full": 25
+        },
+        "planning": {
+          "failures": 0,
+          "seconds": {
+            "n": 1,
+            "p50": 0.0265,
+            "p95": 0.0265
+          },
+          "timeouts": 0,
+          "total": 1
+        },
+        "reasons": {},
+        "seconds": {
+          "confirm_to_draft": {
+            "n": 25,
+            "p50": 0.3746,
+            "p95": 0.6777
+          },
+          "message_to_confirm": {
+            "n": 25,
+            "p50": 1.0412,
+            "p95": 1.3408
+          },
+          "total": {
+            "n": 25,
+            "p50": 1.405,
+            "p95": 1.4586
+          }
+        }
+      }
+    }
+  },
+  "confirmation_burst": {
+    "area": {
+      "amphoe": "หาดใหญ่",
+      "planned_coordinates_checked": 1000,
+      "province": "สงขลา"
+    },
+    "attempt_start_seconds_from_release": {
+      "max": 0.0442,
+      "n": 1000,
+      "p50": 0.0262,
+      "p95": 0.0425
+    },
+    "case_receipts_verified": 837,
+    "client_in_flight_limit": null,
+    "confirmations_saved": 837,
+    "elapsed_seconds": 9.4849,
+    "incidents_saved": 837,
+    "outcomes": {
+      "http_500": 163,
+      "ok": 837
+    },
+    "requests_at_barrier": 1000,
+    "requests_total": 1000,
+    "seconds_for_success_from_release": {
+      "n": 837,
+      "p50": 9.4652,
+      "p95": 9.4749
+    },
+    "socket_write_seconds_from_release": {
+      "n": 1000,
+      "p50": 4.6432,
+      "p95": 8.4002
+    },
+    "timeout_seconds_from_release": 30
+  },
+  "postgres_observation": {
+    "test_instance_max_connections": 100,
+    "observed_message": "FATAL: sorry, too many clients already"
+  },
+  "priority_validation": {
+    "sample_size": 100,
+    "critical": 20,
+    "high": 80,
+    "source_sessions": 1000,
+    "area": {
+      "amphoe": "หาดใหญ่",
+      "planned_coordinates_checked": 1000,
+      "planned_tambon_counts": {
+        "คลองแห": 333,
+        "คอหงส์": 333,
+        "หาดใหญ่": 334
+      },
+      "province": "สงขลา",
+      "recorded_incidents_tambon_counts": {
+        "คลองแห": 233,
+        "คอหงส์": 232,
+        "หาดใหญ่": 235
+      }
+    },
+    "intake_pacing": "compressed",
+    "scenarios": {
+      "mixed_priority": {
+        "stock": 45,
+        "draft_id": 39,
+        "forwarded": [
+          100,
+          100
+        ],
+        "critical_full": [
+          20,
+          20
+        ],
+        "priority_order": {
+          "critical_before_first_high": 20,
+          "critical_dispatched": 20,
+          "critical_shortage_units": 0,
+          "first_high_case_rank": 21,
+          "high_before_critical_pairs": 0,
+          "high_dispatched": 5,
+          "high_units_while_critical_short": null,
+          "shared_stock_critical_units": 40,
+          "shared_stock_high_units": 5
+        }
+      },
+      "no_route": {
+        "stock": 120,
+        "draft_id": 40,
+        "forwarded": [
+          100,
+          100
+        ],
+        "critical_full": [
+          0,
+          20
+        ],
+        "priority_order": {
+          "critical_before_first_high": null,
+          "critical_dispatched": 0,
+          "critical_shortage_units": 40,
+          "first_high_case_rank": null,
+          "high_before_critical_pairs": null,
+          "high_dispatched": 0,
+          "high_units_while_critical_short": null,
+          "shared_stock_critical_units": 0,
+          "shared_stock_high_units": 0
+        }
+      },
+      "scarce": {
+        "stock": 21,
+        "draft_id": 38,
+        "forwarded": [
+          100,
+          100
+        ],
+        "critical_full": [
+          10,
+          20
+        ],
+        "priority_order": {
+          "critical_before_first_high": null,
+          "critical_dispatched": 11,
+          "critical_shortage_units": 19,
+          "first_high_case_rank": null,
+          "high_before_critical_pairs": null,
+          "high_dispatched": 0,
+          "high_units_while_critical_short": 0,
+          "shared_stock_critical_units": 21,
+          "shared_stock_high_units": 0
+        }
+      },
+      "sufficient": {
+        "stock": 120,
+        "draft_id": 37,
+        "forwarded": [
+          100,
+          100
+        ],
+        "critical_full": [
+          20,
+          20
+        ],
+        "priority_order": {
+          "critical_before_first_high": 20,
+          "critical_dispatched": 20,
+          "critical_shortage_units": 0,
+          "first_high_case_rank": 21,
+          "high_before_critical_pairs": 0,
+          "high_dispatched": 80,
+          "high_units_while_critical_short": null,
+          "shared_stock_critical_units": 40,
+          "shared_stock_high_units": 80
+        }
+      }
+    }
+  }
+}

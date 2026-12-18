@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import requests
 
-from ..models import EvacuationShelter, Shelter
+from ..models import Shelter
 from . import recommendations
 
 NOW = datetime(2026, 12, 9, 16, 30, tzinfo=recommendations.BANGKOK)
@@ -81,9 +81,9 @@ def fixed_sources(scenario, directory=()):
     verified_at = NOW - timedelta(minutes=scenario.age_minutes)
     shelters = []
     if scenario.shelter_status:
-        shelters.append(EvacuationShelter(
-            name="ศูนย์ทดสอบ", address="ตำแหน่งจำลองหาดใหญ่",
-            latitude=LAT + 0.01, longitude=LON, status=scenario.shelter_status,
+        shelters.append(Shelter(
+            resource_name="ศูนย์ทดสอบ", area_location="ตำแหน่งจำลองหาดใหญ่",
+            latitude=LAT + 0.01, longitude=LON, intake_status=scenario.shelter_status,
             available_spaces=0 if scenario.shelter_status == "full" else 12,
             source="เทศบาลจำลองสำหรับทดสอบ", status_verified_at=verified_at,
             access_notes="ทางเข้าฝั่งเหนือเปิดตามประกาศจำลอง" if scenario.has_access_notice else "",
@@ -100,8 +100,7 @@ def fixed_sources(scenario, directory=()):
     }]
     with (
         patch.object(recommendations.timezone, "now", return_value=NOW),
-        patch.object(EvacuationShelter.objects, "filter", return_value=shelters),
-        patch.object(Shelter.objects, "filter", return_value=directory),
+        patch.object(Shelter.objects, "filter", return_value=[*shelters, *directory]),
         patch.object(
             recommendations, "water_feed", return_value=water,
             side_effect=requests.Timeout if scenario.water_unavailable else None,
@@ -158,7 +157,7 @@ class RecommendationToolTests(TestCase):
                           contact="0123456789", quantity=100)
         with fixed_sources(SCENARIOS["no_nearby_shelter"], directory=[shelter]):
             row = scenario_context()["nearby_shelters"]["shelters"][0]
-        self.assertEqual(row["status"], EvacuationShelter.Status.UNKNOWN)
+        self.assertEqual(row["status"], Shelter.IntakeStatus.UNKNOWN)
         self.assertEqual(row["contact"], shelter.contact)
         self.assertIsNone(row["available_spaces"])
         self.assertIsNone(row["verified_at"])

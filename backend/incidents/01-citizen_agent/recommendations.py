@@ -11,7 +11,7 @@ from django.core.cache import cache
 from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
-from ..models import EvacuationShelter, Shelter
+from ..models import Shelter
 
 THAIWATER_URL = "https://api-v3.thaiwater.net/api/v1/thaiwater30/public/waterlevel"
 BANGKOK = ZoneInfo("Asia/Bangkok")
@@ -72,31 +72,6 @@ class LocalRecommendations:
 
     @cached_property
     def shelters(self):
-        nearby = []
-        # Latitude bounds exclude rows that cannot be within 20 km.
-        for shelter in EvacuationShelter.objects.filter(latitude__range=(self.lat - 0.181, self.lat + 0.181)):
-            distance = self.distance(float(shelter.latitude), float(shelter.longitude))
-            if distance <= 20:
-                nearby.append((distance, shelter))
-        return sorted(nearby, key=lambda item: item[0])
-
-    def nearby_shelters(self):
-        results = []
-        for distance, shelter in self.shelters:
-            recent = is_recent(shelter.status_verified_at, self.now, hours=2)
-            status = shelter.status if recent else EvacuationShelter.Status.UNKNOWN
-            if status == EvacuationShelter.Status.OPEN and shelter.available_spaces == 0:
-                status = EvacuationShelter.Status.FULL
-            results.append({
-                "name": shelter.name, "address": shelter.address,
-                "latitude": float(shelter.latitude), "longitude": float(shelter.longitude),
-                "distance_km_straight_line": round(distance, 1),
-                "status": status, "verified_at": local_timestamp(shelter.status_verified_at),
-                "available_spaces": shelter.available_spaces if status == EvacuationShelter.Status.OPEN else None,
-                "contact": shelter.contact, "accessibility": shelter.accessibility,
-                "source": shelter.source, "source_url": shelter.source_url,
-            })
-        known_names = {row["name"].strip().casefold() for row in results}
         directory = Shelter.objects.filter(
             status=Shelter.Status.ACTIVE,
             mock_coordinates=False,
@@ -106,27 +81,35 @@ class LocalRecommendations:
         nearby = []
         for shelter in directory:
             distance = self.distance(float(shelter.latitude), float(shelter.longitude))
-            if distance <= 20 and shelter.resource_name.strip().casefold() not in known_names:
+            if distance <= 20:
                 nearby.append((distance, shelter))
-        for distance, shelter in sorted(nearby, key=lambda item: item[0]):
-            name_key = shelter.resource_name.strip().casefold()
-            if name_key in known_names:
-                continue
-            known_names.add(name_key)
+        return sorted(nearby, key=lambda item: item[0])
+
+    def nearby_shelters(self):
+        results = []
+        for distance, shelter in self.shelters:
+            recent = is_recent(shelter.status_verified_at, self.now, hours=2)
+            status = shelter.intake_status if recent else Shelter.IntakeStatus.UNKNOWN
+            if status == Shelter.IntakeStatus.OPEN and shelter.available_spaces == 0:
+                status = Shelter.IntakeStatus.FULL
             results.append({
                 "name": shelter.resource_name, "address": shelter.area_location,
                 "latitude": float(shelter.latitude), "longitude": float(shelter.longitude),
                 "distance_km_straight_line": round(distance, 1),
-                "status": EvacuationShelter.Status.UNKNOWN, "verified_at": None,
-                "available_spaces": None, "contact": shelter.contact,
-                "source": "ทะเบียนศูนย์พักพิง", "source_url": None,
+                "status": status, "verified_at": local_timestamp(shelter.status_verified_at),
+                "available_spaces": shelter.available_spaces if status == Shelter.IntakeStatus.OPEN else None,
+                "contact": shelter.contact, "accessibility": shelter.accessibility,
+                "source": shelter.source or "ทะเบียนศูนย์พักพิง", "source_url": shelter.source_url or None,
             })
-        results.sort(key=lambda row: row["status"] != EvacuationShelter.Status.OPEN)
-        return {"status": "available" if results else "no_nearby_data", "shelters": results[:5]}
+        results.sort(key=lambda row: row["status"] != Shelter.IntakeStatus.OPEN)
+        by_name = {}
+        for row in results:
+            by_name.setdefault(row["name"].strip().casefold(), row)
+        return {"status": "available" if by_name else "no_nearby_data", "shelters": list(by_name.values())[:5]}
 
     def shelter_access_updates(self):
         updates = [{
-            "shelter": shelter.name, "notice": shelter.access_notes,
+            "shelter": shelter.resource_name, "notice": shelter.access_notes,
             "verified_at": local_timestamp(shelter.access_verified_at),
             "source": shelter.source, "source_url": shelter.source_url,
         } for _, shelter in self.shelters

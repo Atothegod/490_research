@@ -5,7 +5,6 @@ from django.utils import timezone
 from .models import (
     AccessReport,
     Conversation,
-    EvacuationShelter,
     Incident,
     IncidentClassification,
     Message,
@@ -86,12 +85,13 @@ class IncidentAdmin(admin.ModelAdmin):
 
 @admin.register(Conversation)
 class ConversationAdmin(admin.ModelAdmin):
-    list_display = ("id", "channel", "created_at", "updated_at")
+    list_display = ("id", "channel", "created_at", "confirmed_at", "updated_at")
     list_filter = ("channel",)
     readonly_fields = (
         "channel",
         "line_user_id",
         "voice_draft",
+        "confirmed_at",
         "created_at",
         "updated_at",
     )
@@ -186,20 +186,6 @@ class TaxonomyCategoryAdmin(admin.ModelAdmin):
 class IncidentClassificationAdmin(admin.ModelAdmin):
     list_display = ("incident", "category", "run", "confidence", "manually_overridden")
     list_filter = ("run", "category", "manually_overridden")
-
-
-@admin.register(EvacuationShelter)
-class EvacuationShelterAdmin(admin.ModelAdmin):
-    list_display = (
-        "name",
-        "status",
-        "available_spaces",
-        "status_verified_at",
-        "access_verified_at",
-        "source",
-    )
-    list_filter = ("status",)
-    search_fields = ("name", "address", "source")
 
 
 @admin.register(AccessReport)
